@@ -5,9 +5,12 @@ All Architectural Decision Records for the Agentic Assembly Line project.
 **Canonical file:** `/docs/INDEX.md`
 **Owner / ratification authority:** Joseph Childree
 
+## Accepted ADRs
+
+- [[ADR-001 Multi-Provider Agent Federation]] -- orchestration, adapters, provider assignment (ACCEPTED 2026-05-28; secret-scan precondition pending, see Mitigations Pending)
+
 ## Active ADRs (PROPOSED)
 
-- [[ADR-001 Multi-Provider Agent Federation]] -- orchestration, adapters, provider assignment
 - [[ADR-001A Input AI Provider Selection]] -- Gemini, terminal loop, native search, session compression
 - [[ADR-002 Vault ACL Architecture]] -- single vault, folder zones, ACL hook
 - [[ADR-003 Handover Protocol]] -- YAML envelope schema, validation pipeline
@@ -19,6 +22,7 @@ All Architectural Decision Records for the Agentic Assembly Line project.
 - [[ADR-009 Sorter Memory Routing]] -- deterministic routing script, LLM fallback, global vs project enforcement
 - [[ADR-010 Demand-Driven Build Scaffolding]] -- Lazy Scaffolding pattern, no upfront stubs
 - [[ADR-011 QA Event-Driven Monitoring]] -- event-driven QA invocation, Staging List, Checkpoint
+- [[ADR-012 Unified Cross-Provider Cost Report]] -- adapter costEstimate shape, per-run aggregation, USD canonical
 
 ## Draft ADRs (not yet ratified)
 

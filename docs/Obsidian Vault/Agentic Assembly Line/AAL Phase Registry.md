@@ -25,6 +25,8 @@ If ADR-001, ADR-002, ADR-003, ADR-004 all ratified in this batch:
 - Phase 02 -> UNBLOCKED (memory substrate engineering may begin)
 - Phase 03 partially unblocked (still waiting on ADR-001A and ADR-007)
 
+**Batch progress (2026-05-28):** ADR-001 ACCEPTED (Owner ratified). ADR-002, ADR-003, ADR-004 still PROPOSED -- the batch is incomplete, so no phase transition fires yet. Phase 02 needs ADR-001 plus ADR-002; ADR-002 is pending. Phase 01 remains FOCUS.
+
 ## Status Lexicon
 
 | Status | Meaning |
@@ -49,6 +51,7 @@ If ADR-001, ADR-002, ADR-003, ADR-004 all ratified in this batch:
 | ADR-007 | 03 | Phase 03 secondary gate |
 | ADR-008 | 04 | Phase 04 secondary gate |
 | ADR-001A | 03 | Phase 03 final gate |
+| ADR-012 | 02-07 | Cost report contract; supports ADR-001 cost cap; cross-cutting, no single gate |
 
 ---
 

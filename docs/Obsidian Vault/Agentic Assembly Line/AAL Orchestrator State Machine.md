@@ -30,9 +30,20 @@ INPUT_RUNNING --> INPUT_COMPLETE --> BUILD_RUNNING --> BUILD_COMPLETE
                                    PHASE_COMPLETE                          INPUT_RUNNING
 ```
 
+## Abort and Resume
+
+Any `*_RUNNING` state can transition to `ABORTED` when the orchestrator detects a terminal fault at an agent boundary: the cumulative cost cap is breached (ADR-001 Cost Cap and Abort), or an adapter returns `ERROR` after the retry budget is exhausted (30 min or 6 retries).
+
+```text
+{any}_RUNNING --(cost-cap breach | adapter ERROR)--> ABORTED
+ABORTED --(Owner raises cap / provider recovers)--> resume at last good envelope
+```
+
+`ABORTED` is a terminal-but-resumable state. The orchestrator writes a checkpoint (last good envelope plus cumulative cost) and notifies the Owner. The Owner resumes from the checkpoint; there is no full restart. Adapter `status` is the four-value enum `OK`/`BLOCKED`/`RETRYABLE`/`ERROR` defined in ADR-001.
+
 ## Orchestrator Responsibilities
 
-- Owns the run state machine (six transitions)
+- Owns the run state machine, including the `ABORTED` terminal/resume path
 - Sets `AAL_AGENT_ID` env var before each adapter invocation
 - Validates handover envelope on read before invoking next adapter
 - Surfaces unified cost report per run

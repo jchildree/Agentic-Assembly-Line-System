@@ -13,7 +13,7 @@
 
 ## ADRs
 
-- [[ADR Registry]] -- all ADRs with status (12 PROPOSED, 0 Draft remaining)
+- [[ADR Registry]] -- all ADRs with status (12 PROPOSED, 1 ACCEPTED, 0 Draft remaining)
 - [[ADR-001 Multi-Provider Agent Federation]] -- orchestration, adapters, provider assignment
 - [[ADR-001A Input AI Provider Selection]] -- Gemini, terminal loop, session compression
 - [[ADR-002 Vault ACL Architecture]] -- single vault, folder zones, ACL hook
@@ -26,6 +26,7 @@
 - [[ADR-009 Sorter Memory Routing]] -- deterministic routing, LLM fallback
 - [[ADR-010 Demand-Driven Build Scaffolding]] -- Lazy Scaffolding, no upfront stubs
 - [[ADR-011 QA Event-Driven Monitoring]] -- Report Events, Staging List, Checkpoint
+- [[ADR-012 Unified Cross-Provider Cost Report]] -- costEstimate shape, per-run aggregation, USD canonical
 
 ## Requirements
 

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Pre-commit gate: block secrets from entering the repo (ADR-001 Mitigations Pending).
+# Install: bash .audit/install-hook.sh
+set -euo pipefail
+
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-commit] gitleaks scan (staged)..."
+  if ! gitleaks protect --staged --redact --no-banner; then
+    echo "[pre-commit] BLOCKED: gitleaks found a secret. Remove it, then commit again."
+    echo "[pre-commit] override (not recommended): git commit --no-verify"
+    exit 1
+  fi
+  echo "[pre-commit] gitleaks passed."
+  exit 0
+fi
+
+echo "[pre-commit] gitleaks not installed; using built-in provider-key scan..."
+staged="$(git diff --cached --no-color --unified=0 | grep '^+' | grep -v '^+++' || true)"
+patterns='sk-ant-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+if echo "$staged" | grep -nEq "$patterns"; then
+  echo "[pre-commit] BLOCKED: staged changes look like a credential:"
+  echo "$staged" | grep -nE "$patterns" | sed 's/^/  /'
+  echo "[pre-commit] If this is a false positive, override: git commit --no-verify"
+  exit 1
+fi
+echo "[pre-commit] no provider-key patterns found."
+exit 0
