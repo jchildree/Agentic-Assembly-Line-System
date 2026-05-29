@@ -1,6 +1,6 @@
 ---
 name: adr
-version: "2.0"
+version: "2.1"
 category: utilities
 execution_speed: medium
 token_efficiency: medium
@@ -10,7 +10,7 @@ triggers:
   - "architectural trade-offs"
   - "design pivots"
   - "what ADRs exist"
-cache_key: "adr-2.0"
+cache_key: "adr-2.1"
 dependencies: []
 disable-model-invocation: true
 description: >
@@ -160,6 +160,43 @@ CI counts ADR files vs INDEX rows and fails on mismatch.
 
 ---
 
+## Knowledge Graph Grounding (Understand Anything)
+
+Optional enhancement. If the Understand Anything plugin has built a graph at
+`.understand-anything/knowledge-graph.json`, the ADR skill reads it to fill three
+fields it would otherwise guess: Affected Layers, Affected Components (for
+Implementation Notes), and Related ADRs candidates. If the file is absent, skip this
+section entirely -- every step is conditional and the skill behaves exactly as before.
+
+### When it runs
+- `/adr create` -- step 4 of the create flow, before drafting, so Affected Layers and
+  Related ADRs come from the graph instead of memory.
+- `/adr review` -- to cross-check the Affected Layers field against the graph.
+
+### Read protocol (cheap, grep-based -- does NOT run the `/understand` pipeline)
+1. Check `.understand-anything/knowledge-graph.json` exists. If not, STOP this section:
+   tell the user once "No knowledge graph found -- Affected Layers will be manual. Run
+   `/understand-anything:understand` to enable grounding." Then continue the normal flow.
+2. Collect the file paths the decision touches (the code locations destined for
+   Implementation Notes). For each path, Grep the graph for matching `"filePath"`
+   values and note the node `id` values. Do NOT read the whole JSON -- grep first.
+3. Affected Components: for each matched node id, Grep the `"edges"` array for that id
+   to get 1-hop neighbors (`imports` / `calls` / `depends_on` / `configures`). These
+   are what the decision may break or require updating.
+4. Affected Layers: Grep the `"layers"` section for the matched and neighbor node ids.
+   The `name` of each layer containing them is the grounded Affected Layers value.
+5. Related ADRs candidates: among matched and neighbor nodes, collect `document:` nodes
+   whose path matches `ADR-*`. Offer them as Related ADRs links for the author to confirm.
+
+### Output discipline
+- The graph informs the draft; it does not overwrite author intent. Present grounded
+  values as proposed and let the author confirm or override.
+- Never block ADR creation on a missing or stale graph. Grounding is additive.
+- If the graph's `gitCommitHash` (in the `project` block) is far behind HEAD, note
+  "graph may be stale" once -- do not auto-rebuild (that is the heavy pipeline).
+
+---
+
 ## `/adr create` Flow
 
 Applying Karpathy Guideline 1 (Think Before Coding) to ADR creation:
@@ -167,10 +204,11 @@ Applying Karpathy Guideline 1 (Think Before Coding) to ADR creation:
 1. **State the problem** in one sentence -- what are we deciding?
 2. **Name alternatives** -- at least two. Don't omit the option you're rejecting.
 3. **Identify constraints** -- what makes this non-trivial or hard to reverse?
-4. **Find the next ADR number** -- run `bash .claude/skills/adr/next-adr-number.sh docs/adr`.
-5. **Draft using template** -- fill Context and Decision first; Consequences follow.
-6. **Run the review checklist** before saving.
-7. **Update INDEX.md** in the same edit.
+4. **Ground in the knowledge graph** -- run the read protocol in "Knowledge Graph Grounding" to propose Affected Layers, Affected Components, and Related ADRs. Skips itself if no graph exists.
+5. **Find the next ADR number** -- run `bash .claude/skills/adr/next-adr-number.sh docs/adr`.
+6. **Draft using template** -- fill Context and Decision first; Consequences follow. Use the grounded values from step 4 for Affected Layers and Related ADRs.
+7. **Run the review checklist** before saving.
+8. **Update INDEX.md** in the same edit.
 
 ---
 
@@ -186,6 +224,8 @@ Applying Karpathy Guideline 1 (Think Before Coding) to ADR creation:
 - [ ] Consequences table has at least one concrete negative
 - [ ] Implementation Notes are specific enough to act on
 - [ ] Related ADRs cross-linked
+- [ ] Affected Layers cross-checked against the knowledge graph when `.understand-anything/knowledge-graph.json` exists (see Knowledge Graph Grounding)
+- [ ] Related ADRs include graph-suggested neighbors, or the graph is absent / yielded none
 - [ ] INDEX.md has been updated
 - [ ] **Create or Update SUMMARY.HTML** add a full HTML file that is a full summary of the project requirements and ADRs. Put file in `docs/Obsidian Vault/`, ensure you format to match project first then users esthetics.
 
@@ -234,3 +274,4 @@ See `/karpathy` for guidelines. Applied here:
 ## Integration with Other Skills
 
 - **`/obsidian-vault`** -- Complementary skill. ADRs create and maintain requirements; Obsidian Vault stores project info. Add `/docs/` to `.gitignore`.
+- **Understand Anything** (`/understand-anything:understand`) -- Optional grounding. When a knowledge graph exists at `.understand-anything/knowledge-graph.json`, `/adr create` and `/adr review` read it to fill Affected Layers, Affected Components, and Related ADRs from real code structure instead of memory (see Knowledge Graph Grounding). Reuses the `/understand-diff` read pattern. Falls back to manual when the graph is absent.
