@@ -1,0 +1,25 @@
+{
+	"metadata":{
+		"version":"1.0-1.0",
+		"frontmatter":{
+			"tags":["AAL"],
+			"description":"Proposed Dashboard for the Agentic Assembly Line Application."
+		},
+		"startNode":"36c6adbf6d1e4058"
+	},
+	"nodes":[
+		{"id":"53fcbfdc49c62954","type":"file","file":"Project Map.canvas","x":-2000,"y":-480,"width":660,"height":600,"color":"4"},
+		{"id":"f5c9ea5ff81af8b1","type":"file","file":"docs/Agentic-Assembly-Line System GitHub.md","x":-2000,"y":260,"width":660,"height":800},
+		{"id":"b04b74ce8e4f3285","type":"file","file":"docs/Project_Proposal_Summary_AAL_v1.1.html","x":-2070,"y":-660,"width":400,"height":80},
+		{"id":"eca93c39c535b5c0","type":"file","file":"Excalidraw/Concept Design AAL.md","x":-1670,"y":-880,"width":400,"height":400},
+		{"id":"cd52cdda86d4edf5","type":"file","file":"docs/ADR-001-orchestration-multi-provider-federation.md","x":-1270,"y":-660,"width":600,"height":500},
+		{"id":"09d4a6e07dd19d89","type":"file","file":"docs/ADR-002-memory-vault-acl-hook.md","x":-640,"y":-660,"width":620,"height":500},
+		{"id":"d7bdaecbaca5e922","type":"file","file":"docs/ADR-003-handover-provider-neutral-envelope.md","x":-1270,"y":0,"width":600,"height":520},
+		{"id":"60f32bed5f082b41","type":"file","file":"docs/ADR-004-phase-registry-binding.md","x":-640,"y":0,"width":620,"height":520},
+		{"id":"8a0fe0b1f7b301fc","type":"file","file":"docs/DECISION-2026-05-25-qa-memory-vault-acl.md","x":40,"y":560,"width":400,"height":560},
+		{"id":"73ee168355ca9d58","type":"file","file":"docs/DECISION-2026-05-25-repo-structure-separate.md","x":40,"y":-80,"width":400,"height":560},
+		{"id":"6154749ec49d6d0f","type":"file","file":"docs/DECISION-2026-05-25-orchestration-multi-provider.md","x":40,"y":-720,"width":400,"height":560},
+		{"id":"051c0d4587adf525","type":"file","file":"docs/LLM-WIKI-INTEGRATION-GUIDE.md","x":-1285,"y":580,"width":1230,"height":480}
+	],
+	"edges":[]
+}

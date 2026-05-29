@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAL v1.1 — Project Proposal Briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-full:    #00e676;
+    --green-dim:     #00c853;
+    --green-dark:    #1b4332;
+    --green-glow:    rgba(0, 230, 118, 0.18);
+    --bg-base:       #0a0e0c;
+    --bg-panel:      #0f1612;
+    --bg-elevated:   #141b17;
+    --line:          #1f2a23;
+    --line-bright:   #2d3d33;
+    --text-main:     #d9e3dc;
+    --text-dim:      #8a9a90;
+    --text-faint:    #5a6862;
+    --warn:          #ffb84d;
+    --danger:        #ff6b6b;
+    --info:          #4dd0e1;
+    --mono:          'JetBrains Mono', ui-monospace, Menlo, monospace;
+    --serif:         'Fraunces', Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background:
+      radial-gradient(circle at 12% 8%, var(--green-glow), transparent 38%),
+      radial-gradient(circle at 88% 92%, rgba(0, 200, 83, 0.08), transparent 42%),
+      var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+    padding: 48px 32px 96px;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(0,230,118,0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0,230,118,0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header.briefing {
+    border: 1px solid var(--line-bright);
+    background: linear-gradient(135deg, var(--bg-panel), var(--bg-elevated));
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  header.briefing::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--green-full);
+    box-shadow: 0 0 24px var(--green-full);
+  }
+  .tag-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.18em; color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+  .tag { border: 1px solid var(--line-bright); padding: 4px 10px; }
+  .tag.live { color: var(--green-full); border-color: var(--green-dim); }
+  .tag.live::before {
+    content: "●"; margin-right: 6px;
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  .tag.new { color: var(--info); border-color: var(--info); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  h1.title {
+    font-family: var(--mono); font-weight: 800;
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.05; letter-spacing: -0.02em;
+    color: var(--text-main); margin-bottom: 10px;
+  }
+  h1.title .accent { color: var(--green-full); text-shadow: 0 0 20px var(--green-glow); }
+  .subtitle {
+    font-family: var(--serif); font-style: italic;
+    font-size: 16px; color: var(--text-dim);
+    margin-bottom: 22px; max-width: 720px;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px; padding-top: 18px;
+    border-top: 1px dashed var(--line-bright);
+  }
+  .meta-grid .cell .label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.22em; color: var(--text-faint); margin-bottom: 4px; }
+  .meta-grid .cell .val   { font-size: 13px; color: var(--text-main); }
+  .meta-grid .cell .val.focus { color: var(--green-full); font-weight: 700; }
+
+  section { margin-top: 40px; }
+  h2.sec {
+    font-family: var(--mono); font-weight: 700;
+    font-size: 13px; text-transform: uppercase;
+    letter-spacing: 0.28em; color: var(--green-full);
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  h2.sec::before { content: ""; width: 24px; height: 1px; background: var(--green-full); }
+  h2.sec::after  { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, var(--line-bright), transparent); }
+
+  .changelog {
+    border-left: 3px solid var(--info);
+    background: rgba(77, 208, 225, 0.05);
+    padding: 18px 22px;
+    margin-bottom: 30px;
+  }
+  .changelog .clog-head {
+    font-size: 10px; color: var(--info);
+    text-transform: uppercase; letter-spacing: 0.22em;
+    margin-bottom: 10px;
+  }
+  .changelog ul { list-style: none; }
+  .changelog li {
+    color: var(--text-main); padding: 4px 0;
+    font-size: 13px;
+  }
+  .changelog li::before {
+    content: "▸"; color: var(--info);
+    margin-right: 10px;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    padding: 22px;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+  }
+  .card:hover { border-color: var(--green-dim); transform: translateY(-2px); }
+  .card .card-tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.22em; color: var(--text-faint); margin-bottom: 8px; }
+  .card .provider {
+    display: inline-block;
+    font-size: 9px;
+    color: var(--green-full);
+    border: 1px solid var(--green-dim);
+    padding: 2px 8px;
+    margin-bottom: 8px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .card .provider.tbd { color: var(--warn); border-color: var(--warn); }
+  .card h3 {
+    font-family: var(--mono); font-weight: 700;
+    font-size: 16px; color: var(--text-main); margin-bottom: 10px;
+  }
+  .card h3 .num { color: var(--green-full); margin-right: 8px; }
+  .card p { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+
+  .phase-list { border: 1px solid var(--line); background: var(--bg-panel); }
+  .phase-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 140px 240px;
+    gap: 16px; padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    align-items: center; font-size: 13px;
+  }
+  .phase-row:last-child { border-bottom: 0; }
+  .phase-row .pnum { font-weight: 700; color: var(--text-faint); font-size: 14px; }
+  .phase-row .ptitle { color: var(--text-main); }
+  .phase-row .pstat {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em;
+    padding: 4px 10px; border: 1px solid currentColor; justify-self: start;
+  }
+  .pstat.focus    { color: var(--green-full); background: var(--green-glow); }
+  .pstat.dormant  { color: var(--text-faint); }
+  .pstat.unblocked{ color: var(--green-dim); }
+  .phase-row .padr { color: var(--text-dim); font-size: 12px; }
+  @media (max-width: 720px) {
+    .phase-row { grid-template-columns: 40px 1fr 100px; }
+    .phase-row .padr { display: none; }
+  }
+
+  .adr-list { display: grid; gap: 8px; }
+  .adr-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 110px 120px;
+    gap: 14px; padding: 12px 16px;
+    background: var(--bg-panel); border: 1px solid var(--line);
+    font-size: 12.5px; align-items: center;
+  }
+  .adr-row.proposed { border-left: 3px solid var(--green-full); }
+  .adr-row.draft { border-left: 3px solid var(--warn); }
+  .adr-row.planned { border-left: 3px solid var(--text-faint); }
+  .adr-row .aid { color: var(--green-full); font-weight: 700; }
+  .adr-row .atitle { color: var(--text-main); }
+  .adr-row .astatus { font-size: 9px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--warn); }
+  .adr-row .astatus.shipped { color: var(--green-full); }
+  .adr-row .astatus.planned { color: var(--text-faint); }
+  .adr-row .aunblock { color: var(--text-dim); font-size: 11px; }
+  @media (max-width: 720px) {
+    .adr-row { grid-template-columns: 70px 1fr; }
+    .adr-row .astatus, .adr-row .aunblock { display: none; }
+  }
+
+  .risk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 12px;
+  }
+  .risk {
+    background: var(--bg-panel); border: 1px solid var(--line);
+    border-left: 3px solid var(--warn);
+    padding: 14px 18px; font-size: 12.5px;
+  }
+  .risk.high { border-left-color: var(--danger); }
+  .risk.med  { border-left-color: var(--warn); }
+  .risk.low  { border-left-color: var(--green-dim); }
+  .risk.new  { background: linear-gradient(135deg, var(--bg-panel) 60%, rgba(77, 208, 225, 0.08)); }
+  .risk .rhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .risk .rnum { font-size: 10px; color: var(--text-faint); letter-spacing: 0.2em; }
+  .risk .rnum .new-badge {
+    color: var(--info); margin-left: 8px;
+    font-size: 8px; border: 1px solid var(--info);
+    padding: 1px 5px;
+  }
+  .risk .rsev { font-size: 9px; text-transform: uppercase; letter-spacing: 0.2em; padding: 2px 8px; border: 1px solid currentColor; }
+  .rsev.high { color: var(--danger); }
+  .rsev.med  { color: var(--warn); }
+  .rsev.low  { color: var(--green-dim); }
+  .risk .rdesc { color: var(--text-main); margin-bottom: 6px; font-weight: 600; }
+  .risk .rmit  { color: var(--text-dim); font-size: 11.5px; }
+
+  .q-block { background: var(--bg-panel); border: 1px solid var(--line); padding: 22px; }
+  .q-item { padding: 16px 0; border-bottom: 1px dashed var(--line-bright); }
+  .q-item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .q-item:first-child { padding-top: 0; }
+  .q-num { display: inline-block; color: var(--green-full); font-weight: 700; margin-right: 10px; }
+  .q-text { color: var(--text-main); font-size: 14px; margin-bottom: 6px; }
+  .q-default { color: var(--text-dim); font-size: 12px; margin-left: 30px; font-style: italic; font-family: var(--serif); }
+  .q-default::before { content: "→ working assumption: "; color: var(--text-faint); font-style: normal; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; }
+
+  .architecture-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--line-bright);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .arch-head {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--green-full);
+    margin-bottom: 18px;
+  }
+  .arch-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .arch-row:last-child { border-bottom: 0; }
+  .arch-row .arch-name { color: var(--text-main); font-weight: 600; }
+  .arch-row .arch-detail { color: var(--text-dim); font-size: 12px; }
+  .arch-row .arch-provider {
+    font-size: 10px; padding: 4px 10px;
+    border: 1px solid var(--green-dim); color: var(--green-full);
+    letter-spacing: 0.15em; text-transform: uppercase;
+  }
+  .arch-row .arch-provider.tbd { color: var(--warn); border-color: var(--warn); }
+
+  footer.signoff {
+    margin-top: 56px;
+    border-top: 1px solid var(--line-bright);
+    padding-top: 28px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    align-items: end;
+  }
+  .sig .sig-line { color: var(--text-faint); font-size: 11px; text-transform: uppercase; letter-spacing: 0.22em; margin-bottom: 6px; }
+  .sig .sig-name { color: var(--green-full); font-size: 18px; font-weight: 700; }
+  .sig .sig-title { color: var(--text-dim); font-size: 12px; margin-top: 2px; }
+  .stamp {
+    border: 2px solid var(--green-full);
+    color: var(--green-full);
+    padding: 10px 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    font-size: 10px;
+    font-weight: 700;
+    transform: rotate(-3deg);
+  }
+
+  .quip {
+    font-family: var(--serif); font-style: italic;
+    color: var(--text-dim); font-size: 13.5px;
+    padding: 18px 22px;
+    border-left: 2px solid var(--green-dim);
+    background: linear-gradient(to right, var(--green-glow), transparent 60%);
+    margin: 24px 0;
+  }
+  @media (max-width: 720px) {
+    body { padding: 24px 16px 60px; }
+    header.briefing { padding: 22px 20px; }
+    .arch-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="briefing">
+    <div class="tag-row">
+      <span class="tag live">Phase 01 — Focus</span>
+      <span class="tag new">Doc v1.1 — Multi-Provider Locked</span>
+      <span class="tag">ADR-001..004 Proposed</span>
+      <span class="tag">Owner Ratification Pending</span>
+    </div>
+    <h1 class="title">Agentic Assembly Line<br><span class="accent">// v1.1 Proposal Briefing</span></h1>
+    <p class="subtitle">Three providers. One vault. One UI. One orchestrator that runs no inference. The line ships when ADRs 001–004 are ratified.</p>
+    <div class="meta-grid">
+      <div class="cell"><div class="label">Project</div><div class="val">Agentic Assembly Line</div></div>
+      <div class="cell"><div class="label">Repo</div><div class="val">jchildree/Agentic-Assembly-Line</div></div>
+      <div class="cell"><div class="label">Date</div><div class="val">2026-05-25</div></div>
+      <div class="cell"><div class="label">Current Focus</div><div class="val focus">Phase 01 — Foundation</div></div>
+      <div class="cell"><div class="label">Author</div><div class="val">Joseph Childree</div></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="changelog">
+      <div class="clog-head">// What Changed Since v1.0</div>
+      <ul>
+        <li>Orchestration: in-session subagents → <strong style="color: var(--info);">multi-provider federation</strong> (Claude + OpenAI + TBD)</li>
+        <li>Memory: gitignored sibling folder → <strong style="color: var(--info);">single vault with ACL hook</strong> enforcing per-agent scopes</li>
+        <li>Repo structure confirmed: <strong style="color: var(--info);">separate repo</strong>, pinned dependency on Claude-ITect-Skill</li>
+        <li>Risk register grew by four (cost, rate limits, API drift, credential leakage)</li>
+        <li>Phase 02 scope expanded: the ACL hook is now a real engineering deliverable</li>
+        <li>ADR-001A (Input AI Provider) added to the backlog as PLANNED</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">// Architecture at a Glance</h2>
+    <div class="architecture-card">
+      <div class="arch-head">Provider Federation v1.0</div>
+      <div class="arch-row">
+        <div>
+          <div class="arch-name">Orchestrator</div>
+          <div class="arch-detail">Node.js · State machine · Cost reporter · No inference</div>
+        </div>
+        <div class="arch-provider">Local Process</div>
+      </div>
+      <div class="arch-row">
+        <div>
+          <div class="arch-name">Input AI</div>
+          <div class="arch-detail">Requirements, ADRs, designs · Locked at Phase 03 kickoff via ADR-001A</div>
+        </div>
+        <div class="arch-provider tbd">Provider TBD</div>
+      </div>
+      <div class="arch-row">
+        <div>
+          <div class="arch-name">Build AI</div>
+          <div class="arch-detail">Scaffolds and codes · Caveman compression · Declared languages only</div>
+        </div>
+        <div class="arch-provider">Claude</div>
+      </div>
+      <div class="arch-row">
+        <div>
+          <div class="arch-name">QA AI</div>
+          <div class="arch-detail">Curmudgeon review · Private memory in /qa-only/ · Public reports in /qa-reports/</div>
+        </div>
+        <div class="arch-provider">OpenAI</div>
+      </div>
+      <div class="arch-row">
+        <div>
+          <div class="arch-name">Memory</div>
+          <div class="arch-detail">Single Obsidian vault · Four zones · vault-acl.js hook · Three-strike halt</div>
+        </div>
+        <div class="arch-provider">Filesystem</div>
+      </div>
+    </div>
+    <div class="quip">
+      A console with three different consoles on it — and somewhere in the middle, one set of switches that makes them all agree on which planet they're going to.
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">// The Crew</h2>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-tag">Stage 01</div>
+        <span class="provider tbd">Provider TBD</span>
+        <h3><span class="num">▸</span>Input AI</h3>
+        <p>Gathers requirements, drafts ADRs and designs, maintains the LLM Wiki. Provider locks in at Phase 03 kickoff (ADR-001A).</p>
+      </div>
+      <div class="card">
+        <div class="card-tag">Stage 02 — Caveman Mode</div>
+        <span class="provider">Claude</span>
+        <h3><span class="num">▸</span>Build AI</h3>
+        <p>Reads Input handover, scaffolds lazy folders, writes the code. Hard-bound to declared languages — no scope drift on this assembly line.</p>
+      </div>
+      <div class="card">
+        <div class="card-tag">Stage 03 — Curmudgeon</div>
+        <span class="provider">OpenAI</span>
+        <h3><span class="num">▸</span>QA AI</h3>
+        <p>On a different provider on purpose. Cannot inherit Build's voice. Private memory enforced by the ACL hook, not by convention.</p>
+      </div>
+      <div class="card">
+        <div class="card-tag">Stage 04 — Endgame</div>
+        <span class="provider">Local / Scripted</span>
+        <h3><span class="num">▸</span>UAT Create</h3>
+        <p>Packages user-acceptance scripts (manual default, automation optional pending Q1 below), hands off to the Owner.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">// Phase Plan</h2>
+    <div class="phase-list">
+      <div class="phase-row">
+        <div class="pnum">01</div>
+        <div class="ptitle">Foundation &amp; Governance</div>
+        <div class="pstat focus">Focus</div>
+        <div class="padr">Gate: ADR-001..004 Ratification</div>
+      </div>
+      <div class="phase-row">
+        <div class="pnum">02</div>
+        <div class="ptitle">Shared Memory Substrate (LLM Wiki + ACL Hook)</div>
+        <div class="pstat dormant">Dormant</div>
+        <div class="padr">Gate: ADR-001, ADR-002</div>
+      </div>
+      <div class="phase-row">
+        <div class="pnum">03</div>
+        <div class="ptitle">Input AI</div>
+        <div class="pstat dormant">Dormant</div>
+        <div class="padr">Gate: ADR-001, ADR-002, ADR-003, ADR-001A</div>
+      </div>
+      <div class="phase-row">
+        <div class="pnum">04</div>
+        <div class="ptitle">Build AI</div>
+        <div class="pstat dormant">Dormant</div>
+        <div class="padr">Gate: ADR-003, ADR-005, ADR-008</div>
+      </div>
+      <div class="phase-row">
+        <div class="pnum">05</div>
+        <div class="ptitle">QA AI</div>
+        <div class="pstat dormant">Dormant</div>
+        <div class="padr">Gate: ADR-002, ADR-003</div>
+      </div>
+      <div class="phase-row">
+        <div class="pnum">06</div>
+        <div class="ptitle">UAT Create</div>
+        <div class="pstat dormant">Dormant</div>
+        <div class="padr">Gate: ADR-006</div>
+      </div>
+      <div class="phase-row">
+        <div class="pnum">07</div>
+        <div class="ptitle">Integration, Hardening, &amp; Ratification</div>
+        <div class="pstat dormant">Dormant</div>
+        <div class="padr">Gate: All above</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">// ADR Backlog</h2>
+    <div class="adr-list">
+      <div class="adr-row proposed">
+        <div class="aid">ADR-001</div>
+        <div class="atitle">Multi-Provider Agent Federation</div>
+        <div class="astatus shipped">Proposed</div>
+        <div class="aunblock">Unblocks 02·03·04·05</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-002</div>
+        <div class="atitle">Memory Architecture — Single Vault with ACL Hook</div>
+        <div class="astatus shipped">Proposed</div>
+        <div class="aunblock">Unblocks 02·03·05</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-003</div>
+        <div class="atitle">Handover Protocol — Provider-Neutral Envelope</div>
+        <div class="astatus shipped">Proposed</div>
+        <div class="aunblock">Unblocks 03·04·05</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-004</div>
+        <div class="atitle">Phase Registry Binding &amp; Governance</div>
+        <div class="astatus shipped">Proposed</div>
+        <div class="aunblock">Unblocks all</div>
+      </div>
+      <div class="adr-row draft">
+        <div class="aid">ADR-005</div>
+        <div class="atitle">Caveman Compression Policy per Agent</div>
+        <div class="astatus">Draft</div>
+        <div class="aunblock">Unblocks 04</div>
+      </div>
+      <div class="adr-row draft">
+        <div class="aid">ADR-006</div>
+        <div class="atitle">UAT Mode — Manual Default, Automation Opt-In</div>
+        <div class="astatus">Draft</div>
+        <div class="aunblock">Unblocks 06</div>
+      </div>
+      <div class="adr-row draft">
+        <div class="aid">ADR-007</div>
+        <div class="atitle">Web Search Policy — Source &amp; Confidence Rules</div>
+        <div class="astatus">Draft</div>
+        <div class="aunblock">Unblocks 03</div>
+      </div>
+      <div class="adr-row draft">
+        <div class="aid">ADR-008</div>
+        <div class="atitle">Language Scope Discipline — Declaration &amp; Enforcement</div>
+        <div class="astatus">Draft</div>
+        <div class="aunblock">Unblocks 04</div>
+      </div>
+      <div class="adr-row planned">
+        <div class="aid">ADR-001A</div>
+        <div class="atitle">Input AI Provider Selection</div>
+        <div class="astatus planned">Planned</div>
+        <div class="aunblock">Phase 03 kickoff</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">// Top Risks (Full Register in §10 of Proposal)</h2>
+    <div class="risk-grid">
+      <div class="risk high">
+        <div class="rhead"><span class="rnum">R-01</span><span class="rsev high">High</span></div>
+        <div class="rdesc">Cross-AI memory poisoning</div>
+        <div class="rmit">ACL hook + write-scope discipline · CI dry-run on every PR.</div>
+      </div>
+      <div class="risk high">
+        <div class="rhead"><span class="rnum">R-08</span><span class="rsev high">High</span></div>
+        <div class="rdesc">QA AI inherits Build's bias</div>
+        <div class="rmit">Now structural — QA runs on OpenAI, Build runs on Claude. Different provider entirely.</div>
+      </div>
+      <div class="risk high new">
+        <div class="rhead"><span class="rnum">R-12 <span class="new-badge">NEW</span></span><span class="rsev high">High</span></div>
+        <div class="rdesc">Multi-vendor cost overrun</div>
+        <div class="rmit">Per-run cost cap, surfaced before each agent invocation · Default $5.00 per run (see open Q2).</div>
+      </div>
+      <div class="risk med new">
+        <div class="rhead"><span class="rnum">R-13 <span class="new-badge">NEW</span></span><span class="rsev med">Med</span></div>
+        <div class="rdesc">Rate-limit cascade across providers</div>
+        <div class="rmit">Adapter-level exponential backoff · Orchestrator stall alert at 5 min.</div>
+      </div>
+      <div class="risk high new">
+        <div class="rhead"><span class="rnum">R-14 <span class="new-badge">NEW</span></span><span class="rsev high">High</span></div>
+        <div class="rdesc">Provider API breaking changes</div>
+        <div class="rmit">Pinned SDK versions per adapter · Integration tests on every minor-version bump.</div>
+      </div>
+      <div class="risk high new">
+        <div class="rhead"><span class="rnum">R-15 <span class="new-badge">NEW</span></span><span class="rsev high">High</span></div>
+        <div class="rdesc">Credential leakage (3 key sets)</div>
+        <div class="rmit">Env vars only, never in vault · Pre-commit secret scanner on every push.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">// Remaining Open Questions</h2>
+    <div class="q-block">
+      <div class="q-item">
+        <div class="q-text"><span class="q-num">Q1</span>UAT default mode? (drives ADR-006)</div>
+        <div class="q-default">Manual by default, automation opt-in per project.</div>
+      </div>
+      <div class="q-item">
+        <div class="q-text"><span class="q-num">Q2</span>Per-run cost cap before the orchestrator aborts? (informs ADR-001)</div>
+        <div class="q-default">$5.00 per run unless Owner specifies otherwise.</div>
+      </div>
+    </div>
+    <p style="margin-top: 18px; color: var(--text-dim); font-size: 12px; max-width: 700px; font-family: var(--serif); font-style: italic;">
+      Three of four v1.0 questions are encoded in ADR-001..004. Answer these two and the DRAFT ADRs (005, 006, 007, 008) can author. Then Phase 01 is one ratification away from COMPLETE.
+    </p>
+  </section>
+
+  <footer class="signoff">
+    <div class="sig">
+      <div class="sig-line">Prepared by</div>
+      <div class="sig-name">Joseph Childree</div>
+      <div class="sig-title">Senior Software Engineer · PM, Validation · 2026-05-25 · v1.1</div>
+    </div>
+    <div class="stamp">ADR Batch · Awaiting Ratification</div>
+  </footer>
+
+</div>
+</body>
+</html>

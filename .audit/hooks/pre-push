@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Pre-push gate: run skill determinism checks; abort push on failure.
+# Install: copy this file to .git/hooks/pre-push and mark executable.
+#   bash .audit/install-hook.sh
+set -euo pipefail
+repo_root="$(git rev-parse --show-toplevel)"
+echo "[pre-push] running skill determinism checks..."
+if ! node "$repo_root/.audit/determinism-check.js"; then
+  echo "[pre-push] BLOCKED: determinism checks failed. Fix the scripts above, then push again."
+  echo "[pre-push] override (not recommended): git push --no-verify"
+  exit 1
+fi
+echo "[pre-push] determinism checks passed."
+exit 0

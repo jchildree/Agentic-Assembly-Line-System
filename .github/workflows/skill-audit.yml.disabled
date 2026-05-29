@@ -1,0 +1,66 @@
+# DISABLED scaffold. GitHub Actions only runs *.yml / *.yaml in .github/workflows.
+# This file ends in .disabled so it NEVER runs until you deliberately enable it.
+#
+# Before enabling, understand the cost: it spends Claude API credits on every run.
+# To enable:
+#   1. Rename to skill-audit.yml
+#   2. Add repo secret ANTHROPIC_API_KEY (Settings > Secrets and variables > Actions)
+#   3. Confirm the runner has `claude` and `gh` available (install steps below)
+#   4. Decide cron cadence; nightly shown as an example
+#
+# This pipeline is PROPOSE-ONLY by design: it opens a PR with audit findings,
+# it does NOT auto-apply fixes. Keep it that way unless you accept unsupervised writes.
+
+name: skill-audit
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "skills to audit this run"
+        default: "10"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run determinism gate
+        run: node .audit/determinism-check.js
+
+      - name: Run chunked audit
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node .audit/run.js --limit ${{ github.event.inputs.limit || 10 }}
+
+      - name: Open PR with ledger + any proposals
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branch="skill-audit/$(date +%Y-%m-%d)"
+          git config user.name "skill-audit-bot"
+          git config user.email "actions@github.com"
+          git checkout -b "$branch"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes; skipping PR"
+            exit 0
+          fi
+          git commit -m "chore(skill-audit): nightly audit ledger + proposals"
+          git push origin "$branch"
+          gh pr create --fill --title "Nightly skill audit $(date +%Y-%m-%d)" \
+            --body "Automated audit run. Proposals only -- review before merging."

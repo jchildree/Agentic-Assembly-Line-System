@@ -1,0 +1,5 @@
+# Transient workflow checkpoints (see Long-Workflow Resilience in CLAUDE.md)
+.claude/state/*-progress.*
+
+# Obsidian app config + third-party plugin binaries (notes live in docs/Obsidian Vault/)
+.obsidian/

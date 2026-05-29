@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Assembly Line -- Project Summary</title>
+<style>
+  :root {
+    --bg: #1e1e2e;
+    --surface: #252535;
+    --surface2: #2d2d45;
+    --border: #3a3a5c;
+    --accent: #7c6af7;
+    --accent2: #56b6c2;
+    --text: #cdd6f4;
+    --text-muted: #6c7086;
+    --text-dim: #9399b2;
+    --green: #a6e3a1;
+    --yellow: #f9e2af;
+    --red: #f38ba8;
+    --blue: #89b4fa;
+    --proposed: #f9e2af;
+    --draft: #cba6f7;
+    --accepted: #a6e3a1;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    display: flex;
+    min-height: 100vh;
+  }
+  nav {
+    width: 260px;
+    min-width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    padding: 0 20px 8px;
+    margin-top: 20px;
+  }
+  nav h2:first-child { margin-top: 0; }
+  nav a {
+    display: block;
+    padding: 5px 20px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13px;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  nav a:hover, nav a.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(124,106,247,0.08);
+  }
+  nav .nav-logo {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  nav .nav-logo .title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  nav .nav-logo .sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  main {
+    flex: 1;
+    padding: 48px 56px;
+    max-width: 1100px;
+  }
+  .hero {
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .hero .sub {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+  .hero .meta {
+    display: flex;
+    gap: 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .hero .meta span { display: flex; align-items: center; gap: 6px; }
+  section { margin-bottom: 56px; }
+  h2.section-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3.card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .card-id {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-bottom: 4px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+  .badge-proposed { background: rgba(249,226,175,0.15); color: var(--proposed); }
+  .badge-draft    { background: rgba(203,166,247,0.15); color: var(--draft); }
+  .badge-accepted { background: rgba(166,227,161,0.15); color: var(--accepted); }
+  .badge-planned  { background: rgba(137,180,250,0.15); color: var(--blue); }
+  .card-body { color: var(--text-dim); font-size: 14px; line-height: 1.55; }
+  .card-body p { margin-bottom: 8px; }
+  .card-body p:last-child { margin-bottom: 0; }
+  .card-meta {
+    display: flex;
+    gap: 16px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .card-meta .label { color: var(--text-muted); }
+  .card-meta .value { color: var(--text-dim); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  th {
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  td:first-child { font-family: var(--mono); font-size: 12px; color: var(--accent2); }
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+  .pipe-stage {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    min-width: 140px;
+    text-align: center;
+  }
+  .pipe-stage .s-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .pipe-stage .s-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pipe-stage .s-provider {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .pipe-arrow {
+    font-size: 22px;
+    color: var(--border);
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+  .phase-table-wrap { overflow-x: auto; }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent2);
+  }
+  .highlight-box {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .req-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .req-grid { grid-template-columns: 1fr; }
+    main { padding: 32px 24px; }
+    nav { display: none; }
+  }
+  .flow-block {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 12px 0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .signed {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="title">Agentic Assembly Line</div>
+    <div class="sub">Architecture Summary -- 2026-05-26</div>
+  </div>
+
+  <h2>Overview</h2>
+  <a href="#overview">Project Overview</a>
+  <a href="#pipeline">Agent Pipeline</a>
+  <a href="#phases">Phase Registry</a>
+
+  <h2>Active ADRs</h2>
+  <a href="#adr-001">ADR-001 Multi-Provider Federation</a>
+  <a href="#adr-002">ADR-002 Memory / Vault ACL</a>
+  <a href="#adr-003">ADR-003 Handover Protocol</a>
+  <a href="#adr-004">ADR-004 Phase Registry</a>
+  <a href="#adr-009">ADR-009 Sorter Routing</a>
+  <a href="#adr-010">ADR-010 Demand-Driven Build</a>
+  <a href="#adr-011">ADR-011 QA Event-Driven</a>
+
+  <h2>Planned ADRs</h2>
+  <a href="#adr-draft">ADR-005 through ADR-008</a>
+
+  <h2>Requirements</h2>
+  <a href="#req-001">REQ-001 Input AI</a>
+  <a href="#req-002">REQ-002 Build AI</a>
+  <a href="#req-003">REQ-003 QA AI</a>
+  <a href="#req-004">REQ-004 UAT Create</a>
+  <a href="#req-005">REQ-005 Memory System</a>
+</nav>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero" id="overview">
+    <h1>Agentic Assembly Line</h1>
+    <div class="sub">Architecture Decision Records and Requirements -- Project Summary</div>
+    <div class="meta">
+      <span><span class="label">Owner:</span>&nbsp;<span class="value">Joseph Childree</span></span>
+      <span><span class="label">Updated:</span>&nbsp;<span class="value">2026-05-26</span></span>
+      <span><span class="label">ADRs:</span>&nbsp;<span class="value">7 Active, 5 Draft/Planned</span></span>
+      <span><span class="label">REQs:</span>&nbsp;<span class="value">5 Docs</span></span>
+    </div>
+  </div>
+
+  <!-- PIPELINE -->
+  <section id="pipeline">
+    <h2 class="section-title">Agent Pipeline</h2>
+    <p style="color:var(--text-dim);font-size:14px;margin-bottom:20px;">
+      Three specialist agents run on separate model providers and communicate exclusively through filesystem handovers.
+      No in-process state crosses provider boundaries.
+    </p>
+    <div class="pipeline">
+      <div class="pipe-stage">
+        <div class="s-label">Agent 1</div>
+        <div class="s-name">Input AI</div>
+        <div class="s-provider">Provider: TBD (ADR-001A)</div>
+      </div>
+      <div class="pipe-arrow">--&gt;</div>
+      <div class="pipe-stage">
+        <div class="s-label">Agent 2</div>
+        <div class="s-name">Build AI</div>
+        <div class="s-provider">Provider: Claude Code</div>
+      </div>
+      <div class="pipe-arrow">--&gt;</div>
+      <div class="pipe-stage">
+        <div class="s-label">Agent 3</div>
+        <div class="s-name">QA AI</div>
+        <div class="s-provider">Provider: OpenAI</div>
+      </div>
+      <div class="pipe-arrow">--&gt;</div>
+      <div class="pipe-stage">
+        <div class="s-label">Stage 4</div>
+        <div class="s-name">UAT Create</div>
+        <div class="s-provider">Packaging + delivery</div>
+      </div>
+    </div>
+    <div class="highlight-box">
+      All inter-agent communication uses ADR-003 Handover Envelopes (YAML frontmatter + Markdown body).
+      All memory writes are routed through the Sorter (ADR-009) before the ACL hook (ADR-002) validates them.
+    </div>
+  </section>
+
+  <!-- PHASE REGISTRY -->
+  <section id="phases">
+    <h2 class="section-title">Phase Registry (Snapshot)</h2>
+    <div class="phase-table-wrap">
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>Title</th><th>Status</th><th>Gating ADRs</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>01</td>
+            <td>Foundation and Governance</td>
+            <td><span class="badge badge-accepted">FOCUS</span></td>
+            <td>(none)</td>
+          </tr>
+          <tr>
+            <td>02</td>
+            <td>Shared Memory Substrate</td>
+            <td><span class="badge badge-planned">DORMANT</span></td>
+            <td>ADR-001, ADR-002</td>
+          </tr>
+          <tr>
+            <td>03</td>
+            <td>Input AI</td>
+            <td><span class="badge badge-planned">DORMANT</span></td>
+            <td>ADR-001, ADR-002, ADR-003, ADR-001A</td>
+          </tr>
+          <tr>
+            <td>04</td>
+            <td>Build AI</td>
+            <td><span class="badge badge-planned">DORMANT</span></td>
+            <td>ADR-003, ADR-005, ADR-008</td>
+          </tr>
+          <tr>
+            <td>05</td>
+            <td>QA AI</td>
+            <td><span class="badge badge-planned">DORMANT</span></td>
+            <td>ADR-002, ADR-003</td>
+          </tr>
+          <tr>
+            <td>06</td>
+            <td>UAT Create</td>
+            <td><span class="badge badge-planned">DORMANT</span></td>
+            <td>ADR-006</td>
+          </tr>
+          <tr>
+            <td>07</td>
+            <td>Integration, Hardening, and Ratification</td>
+            <td><span class="badge badge-planned">DORMANT</span></td>
+            <td>All above</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--text-muted);font-size:12px;">One-FOCUS invariant enforced by CI. Owner is sole ratification authority for transitions.</p>
+  </section>
+
+  <!-- ADRs -->
+  <section>
+    <h2 class="section-title">Active ADRs</h2>
+
+    <!-- ADR-001 -->
+    <div class="card" id="adr-001">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-001</div>
+          <h3 class="card-title">Multi-Provider Agent Federation</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>AAL ships a thin Node.js orchestrator that invokes provider-specific adapters. Each agent runs on its own provider. The orchestrator owns the state machine and filesystem-mediated handover protocol. It does not perform inference.</p>
+        <p><strong>Key decision:</strong> QA must run on a different provider than Build to prevent shared model voice from biasing reviews. Provider swap = one adapter rewrite, not a system rewrite.</p>
+        <p><strong>Rejected:</strong> One Claude session with three subagents (defeats independence), one provider with three system prompts (prompt boundaries leak context), external workflow engines like Temporal (overkill for a six-transition state machine), MCP federation (deferred to v2.0).</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">Orchestration, Agents, Memory, CI</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-25</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-002, ADR-003, ADR-004, ADR-009, ADR-010, ADR-011</span></span>
+      </div>
+    </div>
+
+    <!-- ADR-002 -->
+    <div class="card" id="adr-002">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-002</div>
+          <h3 class="card-title">Memory Architecture -- Single Vault with ACL Hook</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>Single Obsidian vault at <code>/vault/</code> with a two-level zone structure. Global zones store non-project or reusable cross-project content. Per-project zones store project-specific content under <code>/vault/{project-slug}/</code>.</p>
+        <p><strong>Enforcement:</strong> <code>vault-acl.js</code> hook runs on every agent write and on <code>pre-commit</code>. Reads <code>.vault-acl.json</code> permission map. Three violations in one run halts that agent. All writes audited to <code>/logs/vault-writes.jsonl</code>.</p>
+        <p><strong>QA independence:</strong> <code>memory/qa/</code> is invisible to Input and Build. Sorter has read-only audit access to QA zone; no write access.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">Memory, Orchestration, CI</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-25 (updated 2026-05-26)</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-001, ADR-003, ADR-004, ADR-009, ADR-011</span></span>
+      </div>
+    </div>
+
+    <!-- ADR-003 -->
+    <div class="card" id="adr-003">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-003</div>
+          <h3 class="card-title">Handover Protocol -- Provider-Neutral Markdown Envelope</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>Every handover is a single Markdown file with strict YAML frontmatter (the envelope) and a free-form Markdown body. The envelope is validated by JSON Schema in CI. No field references any specific model, API, or vendor.</p>
+        <p><strong>Key fields:</strong> <code>schema_version</code>, <code>run_id</code>, <code>handover_id</code>, <code>phase_id</code>, <code>from_agent</code>, <code>to_agent</code>, <code>status</code> (READY | BLOCKED | RETURNED | SUPERSEDED), <code>languages_declared</code>, <code>source_files</code> (SHA-pinned), <code>acceptance_criteria</code>.</p>
+        <p><strong>Artifact types (SHA-pinned in source_files):</strong> Q&A Report, Question Report, Build Completion Report (HTML), Phase Status Report, UAT Report, Handover Report.</p>
+        <p><strong>Rule:</strong> BLOCKED status requires at least one entry in <code>blockers</code> or <code>open_questions</code>. Status fields cannot lie.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">Orchestration, Agents, CI</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-25</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-001, ADR-002, ADR-004, ADR-009, ADR-011</span></span>
+      </div>
+    </div>
+
+    <!-- ADR-004 -->
+    <div class="card" id="adr-004">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-004</div>
+          <h3 class="card-title">Phase Registry Binding and Governance</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>AAL adopts <code>phase-status-skill</code> v1.0 as-shipped. Canonical Phase Registry at <code>/docs/phase-status/INDEX.md</code>. Owner is sole authority for all phase transitions.</p>
+        <p><strong>One-FOCUS invariant:</strong> Only one phase holds FOCUS at any time. CI workflow fails any PR that produces more than one FOCUS row. No override exists.</p>
+        <p><strong>Conflict resolution order:</strong> Most recently ACCEPTED ADR beats Requirements version beats Project Plan. Memory or inferred state is never used as primary evidence. Unresolved conflict = halt and ask Owner.</p>
+        <p><strong>Triggering ADRs:</strong> Each phase transition must cite at least one ADR in ACCEPTED status. PROPOSED ADRs do not unblock phases.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">Governance, Orchestration, CI</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-25</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-001, ADR-002, ADR-003, ADR-009, ADR-010, ADR-011</span></span>
+      </div>
+    </div>
+
+    <!-- ADR-009 -->
+    <div class="card" id="adr-009">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-009</div>
+          <h3 class="card-title">Sorter Memory Routing</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>All agent memory writes and output queries are routed through the Sorter before reaching the vault. The Sorter is a deterministic routing script with an LLM fallback for ambiguous cases. It enforces the global vs. per-project memory boundary and maintains the QA Staging List.</p>
+        <p><strong>Three paths:</strong></p>
+        <ul style="margin:8px 0 8px 20px;color:var(--text-dim);font-size:14px;">
+          <li><strong>Add:</strong> new memory write, no output needed -- classify, tag, write, trigger Auditing SubAgent</li>
+          <li><strong>Update:</strong> update to existing entry -- confirm zone, update tags, write, trigger Auditing SubAgent</li>
+          <li><strong>Output:</strong> query -- check blocks in order, paginate, trigger Auditing SubAgent on result</li>
+        </ul>
+        <p><strong>Global rule:</strong> <code>/vault/memory/</code> stores only non-project or reusable cross-project content. Project-specific content must land in <code>/vault/{project-slug}/memory/</code>. Sorter reclassifies misrouted writes before they reach the ACL hook.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">Memory, Orchestration, Agents</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-26</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-001, ADR-002, ADR-011</span></span>
+      </div>
+    </div>
+
+    <!-- ADR-010 -->
+    <div class="card" id="adr-010">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-010</div>
+          <h3 class="card-title">Demand-Driven Build Scaffolding</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>Build AI applies Lazy Scaffolding throughout the build. No folders, files, schemas, database tables, or config files are created until the build step that produces or first uses them executes.</p>
+        <p><strong>At plan time:</strong> Build AI identifies what structures will be needed and in what order. These are noted in the build plan as future creation events. No files or folders are created during planning.</p>
+        <p><strong>Rejected alternatives:</strong> Upfront skeleton scaffolding (premature commitment, pollutes history), stubs with TODO markers (TODOs accumulate and mislead QA), incremental scaffolding with optional stubs ("optional" becomes "default").</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">Build Agent, Agents</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-26</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-003, ADR-008</span></span>
+      </div>
+    </div>
+
+    <!-- ADR-011 -->
+    <div class="card" id="adr-011">
+      <div class="card-header">
+        <div>
+          <div class="card-id">ADR-011</div>
+          <h3 class="card-title">QA Event-Driven Monitoring</h3>
+        </div>
+        <span class="badge badge-proposed">PROPOSED</span>
+      </div>
+      <div class="card-body">
+        <p>QA AI runs as an event-driven process. The orchestrator invokes QA only when a recognized Report Event fires. Between invocations, the Sorter maintains the QA Staging List so QA reads only the delta since its last Checkpoint -- O(delta), not O(all memory).</p>
+        <p><strong>Report Events (trigger conditions):</strong></p>
+        <table style="margin:8px 0;">
+          <thead><tr><th>Event</th><th>Producing Agent</th></tr></thead>
+          <tbody>
+            <tr><td>Q&amp;A Report written to docs/</td><td>Build AI subagent</td></tr>
+            <tr><td>Question Report written to docs/</td><td>Build AI subagent</td></tr>
+            <tr><td>Build Completion Report written to docs/</td><td>Build AI</td></tr>
+            <tr><td>Phase Status Report written to docs/</td><td>QA subagent</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Note:</strong> UAT Report is produced by QA itself and does NOT trigger a QA self-invocation.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Layers:</span>&nbsp;<span class="value">QA Agent, Orchestration, Memory</span></span>
+        <span><span class="label">Date:</span>&nbsp;<span class="value">2026-05-26</span></span>
+        <span><span class="label">Related:</span>&nbsp;<span class="value">ADR-001, ADR-002, ADR-009</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRAFT ADRs -->
+  <section id="adr-draft">
+    <h2 class="section-title">Planned and Draft ADRs</h2>
+    <table>
+      <thead>
+        <tr><th>ADR</th><th>Title</th><th>Status</th><th>Phase Gate</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ADR-005</td>
+          <td>Caveman Compression Policy per Agent</td>
+          <td><span class="badge badge-draft">DRAFT</span></td>
+          <td>Phase 04</td>
+          <td>Author at Phase 04 kickoff</td>
+        </tr>
+        <tr>
+          <td>ADR-006</td>
+          <td>UAT Mode Policy -- Manual Default, Automation Opt-In</td>
+          <td><span class="badge badge-draft">DRAFT</span></td>
+          <td>Phase 06</td>
+          <td>Owner default confirmed</td>
+        </tr>
+        <tr>
+          <td>ADR-007</td>
+          <td>Web Search Policy -- Source and Confidence Rules</td>
+          <td><span class="badge badge-draft">DRAFT</span></td>
+          <td>Phase 03 secondary</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>ADR-008</td>
+          <td>Language Scope Discipline -- Declaration and Enforcement</td>
+          <td><span class="badge badge-draft">DRAFT</span></td>
+          <td>Phase 04 secondary</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>ADR-001A</td>
+          <td>Input AI Provider Selection</td>
+          <td><span class="badge badge-planned">PLANNED</span></td>
+          <td>Phase 03 kickoff</td>
+          <td>Sub-ADR of ADR-001</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- REQUIREMENTS -->
+  <section>
+    <h2 class="section-title">Requirements Documents</h2>
+
+    <!-- REQ-001 -->
+    <div class="card" id="req-001">
+      <div class="card-header">
+        <div>
+          <div class="card-id">REQ-001</div>
+          <h3 class="card-title">Input AI</h3>
+        </div>
+        <span class="badge badge-draft">DRAFT</span>
+      </div>
+      <div class="card-body">
+        <p>First agent in the assembly line. Gathers, refines, and validates all project requirements before handing work to Build AI. Does not write code, engineer systems, or interact with any agent other than QA (via handover). The sole agent that interacts directly with the user during the requirements phase.</p>
+        <p><strong>Key workflows:</strong> Project Initiation (vault setup, language declaration) -- Requirements Gathering (scan, update, format, web search, memory write) -- Requirements Review (Pass/Fail verdict) -- Requirements Questioning (gap analysis, user Q&amp;A loop) -- Phase Handover (Handover Report to Build AI) -- QA Handover Response (Makeover loop if response does not satisfy QA).</p>
+        <p><strong>Constraints:</strong> No coding. No engineering. Web search only for subject-matter references. All memory writes through Sorter. Provider TBD (ADR-001A).</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Phase Gate:</span>&nbsp;<span class="value">Phase 03</span></span>
+        <span><span class="label">Source:</span>&nbsp;<span class="value">Excalidraw 01, 01.1, 01.2, 00</span></span>
+      </div>
+    </div>
+
+    <!-- REQ-002 -->
+    <div class="card" id="req-002">
+      <div class="card-header">
+        <div>
+          <div class="card-id">REQ-002</div>
+          <h3 class="card-title">Build AI</h3>
+        </div>
+        <span class="badge badge-draft">DRAFT</span>
+      </div>
+      <div class="card-body">
+        <p>Second agent in the assembly line. Receives a validated handover from Input AI and implements the project using only the declared languages. Uses Lazy Scaffolding (ADR-010) throughout. Primarily reads vault rather than writes.</p>
+        <p><strong>Key workflows:</strong> Build Ingest (validate handover, accuracy review, blocker check) -- Build Plans (review phase requirements, plan execution order, note structures needed) -- Build Builds (subagent dispatch, demand-driven creation, progress tracking) -- Input Report (Q&amp;A Report or Question Report when questions arise) -- Build Completion Report (HTML artifact triggering QA invocation).</p>
+        <p><strong>Constraints:</strong> Language scope from <code>languages_declared</code> only. No skeleton stubs at plan time. Questions routed through Input AI -- never asks user directly. Provider: Claude Code.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Phase Gate:</span>&nbsp;<span class="value">Phase 04</span></span>
+        <span><span class="label">Source:</span>&nbsp;<span class="value">Excalidraw 02, 02.1, 02.2</span></span>
+      </div>
+    </div>
+
+    <!-- REQ-003 -->
+    <div class="card" id="req-003">
+      <div class="card-header">
+        <div>
+          <div class="card-id">REQ-003</div>
+          <h3 class="card-title">QA AI</h3>
+        </div>
+        <span class="badge badge-draft">DRAFT</span>
+      </div>
+      <div class="card-body">
+        <p>Third agent in the assembly line. Skeptical independent reviewer on a separate provider. Runs event-driven (ADR-011) -- invoked only when a Report Event fires. Private memory zone (<code>memory/qa/</code>) is invisible to Input and Build, preserving review independence.</p>
+        <p><strong>Key workflows:</strong> QA Ingest (read Staging delta since last Checkpoint, write new Checkpoint) -- QA Requirements Review (accuracy and clarity check, may trigger Phase Status Report back to Input) -- QA Build Review (check completion, route minor issues vs. major blockers) -- Phase Status Report (subagent creates report, fires Report Event, unlocks Input AI) -- UAT Handover (QA approves build, generates QA Report, hands off to UAT Create).</p>
+        <p><strong>Constraints:</strong> Separate provider for independence. No direct user contact. Event-driven invocation only. All writes through Sorter (ACL enforced).</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Phase Gate:</span>&nbsp;<span class="value">Phase 05</span></span>
+        <span><span class="label">Source:</span>&nbsp;<span class="value">Excalidraw 03, 03.1, 03.2</span></span>
+      </div>
+    </div>
+
+    <!-- REQ-004 -->
+    <div class="card" id="req-004">
+      <div class="card-header">
+        <div>
+          <div class="card-id">REQ-004</div>
+          <h3 class="card-title">UAT Create</h3>
+        </div>
+        <span class="badge badge-draft">DRAFT</span>
+      </div>
+      <div class="card-body">
+        <p>Fourth stage in the assembly line. Receives QA-approved build and produces UAT artifacts for user execution. Determines whether UAT runs automatically or requires manual execution (ADR-006).</p>
+        <p><strong>Key workflows:</strong> UAT Ingest (review QA handover and build artifacts) -- Script Review (coverage check against acceptance criteria) -- Plan Creation (user execution plan) -- Method Determination (auto vs. manual + tool query) -- Script Update -- Package Review/Update -- UAT Report generation and delivery to user.</p>
+        <p><strong>Note:</strong> UAT Report does not trigger QA self-invocation (ADR-011 exception).</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Phase Gate:</span>&nbsp;<span class="value">Phase 06</span></span>
+        <span><span class="label">Source:</span>&nbsp;<span class="value">Excalidraw 03.1, 04</span></span>
+      </div>
+    </div>
+
+    <!-- REQ-005 -->
+    <div class="card" id="req-005">
+      <div class="card-header">
+        <div>
+          <div class="card-id">REQ-005</div>
+          <h3 class="card-title">Memory System</h3>
+        </div>
+        <span class="badge badge-draft">DRAFT</span>
+      </div>
+      <div class="card-body">
+        <p>Describes the full two-level vault memory architecture, Sorter routing behavior, and Auditing SubAgent responsibilities. Covers the Obsidian Vault structure, permission zones, and query patterns.</p>
+        <p><strong>Global zones:</strong> <code>/vault/memory/input/</code>, <code>/vault/memory/build/</code>, <code>/vault/memory/qa/</code>, <code>/vault/docs/</code>, <code>/vault/queries/</code>, <code>/vault/tools/</code>.</p>
+        <p><strong>Per-project zones</strong> under <code>/vault/{project-slug}/</code>: <code>memory/input/</code>, <code>memory/build/</code>, <code>memory/qa/</code> (includes <code>pending-review.md</code> Staging List), <code>docs/</code>, <code>queries/</code>, <code>handover/</code>.</p>
+        <p><strong>Auditing SubAgent:</strong> Update Package (links, change summary, TODO lists, tags, related check) + Output Package (links, output summary, full answer, tags) + Audit Memory (hourly cross-vault head-swap check, watches repeated queries and errors, organizes by use).</p>
+        <p><strong>Query order -- User:</strong> Project Docs, Queries, Input, Build, QA, Tools.<br>
+        <strong>Query order -- AI:</strong> Requesting agent's own memory, then Input, Project Docs, Build, Queries, QA, Tools. Cursor-based pagination for large results.</p>
+      </div>
+      <div class="card-meta">
+        <span><span class="label">Phase Gate:</span>&nbsp;<span class="value">Phase 02</span></span>
+        <span><span class="label">Source:</span>&nbsp;<span class="value">Excalidraw 05, 05.1, 05.2</span></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="signed">
+    <strong>Agentic Assembly Line</strong> -- Architecture Summary<br>
+    Generated: 2026-05-26 | Owner: Joseph Childree | Status: All ADRs PROPOSED
+  </div>
+
+</main>
+
+</body>
+</html>

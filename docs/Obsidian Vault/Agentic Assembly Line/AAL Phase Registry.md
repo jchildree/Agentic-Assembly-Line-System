@@ -1,0 +1,59 @@
+# AAL Phase Registry
+
+Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-only transitions.
+
+**Canonical file:** `/docs/phase-status/INDEX.md`
+**Impact matrix:** `/docs/phase-status/IMPACT-MATRIX.md`
+
+## Phase Table (as of 2026-05-25)
+
+| Phase | Title | Status | Gating ADRs |
+|-------|-------|--------|-------------|
+| 01 | Foundation & Governance | FOCUS | -- |
+| 02 | Shared Memory Substrate | DORMANT | ADR-001, ADR-002 |
+| 03 | Input AI | DORMANT | ADR-001, ADR-002, ADR-003, ADR-001A |
+| 04 | Build AI | DORMANT | ADR-003, ADR-005, ADR-008 |
+| 05 | QA AI | DORMANT | ADR-002, ADR-003 |
+| 06 | UAT Create | DORMANT | ADR-006 |
+| 07 | Integration & Ratification | DORMANT | All above |
+
+## Pending Effects When Current PROPOSED ADRs Accept
+
+If ADR-001, ADR-002, ADR-003, ADR-004 all ratified in this batch:
+
+- Phase 01 -> COMPLETE (governance scaffolding shipped)
+- Phase 02 -> UNBLOCKED (memory substrate engineering may begin)
+- Phase 03 partially unblocked (still waiting on ADR-001A and ADR-007)
+
+## Status Lexicon
+
+| Status | Meaning |
+|--------|---------|
+| DORMANT | Blocked, not started |
+| UNBLOCKED | Gates cleared, can start |
+| ACTIVE | Work in progress, not FOCUS |
+| FOCUS | Current primary work item (only one allowed) |
+| COMPLETE | Exit criteria met, locked |
+| SUPERSEDED | Replaced by another phase definition |
+
+## ADR Impact on Phases
+
+| ADR | Phases Touched | Effect |
+|-----|---------------|--------|
+| ADR-001 | 02, 03, 04, 05 | Phase 02 UNBLOCKED (with ADR-002) |
+| ADR-002 | 02, 03, 05 | Phase 02 UNBLOCKED (with ADR-001) |
+| ADR-003 | 03, 04, 05 | Phase 03 primary gate cleared |
+| ADR-004 | All | Enables governance for every phase |
+| ADR-005 | 04 | Phase 04 UNBLOCKED when ACCEPTED |
+| ADR-006 | 06 | Phase 06 UNBLOCKED when ACCEPTED |
+| ADR-007 | 03 | Phase 03 secondary gate |
+| ADR-008 | 04 | Phase 04 secondary gate |
+| ADR-001A | 03 | Phase 03 final gate |
+
+---
+
+## Related Notes
+
+- [[AAL Project Overview]]
+- [[ADR-004 Phase Registry Governance]]
+- [[ADR Registry]]

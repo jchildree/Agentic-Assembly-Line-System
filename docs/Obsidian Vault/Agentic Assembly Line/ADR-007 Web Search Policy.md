@@ -1,0 +1,80 @@
+# ADR-007 Web Search Policy
+
+**Status:** PROPOSED
+**Date:** 2026-05-27
+**Affected Layers:** Agents, Adapters, Memory, Handover Protocol
+
+## Decision
+
+### Permitted Agents
+
+| Agent | Permitted | Scope |
+|-------|-----------|-------|
+| Input AI | Yes | Subject-matter references for requirements gathering |
+| Build AI | Yes | Library/API docs, version compatibility, language spec references |
+| QA AI | Yes | CVE lookups, known bug databases, security advisories |
+| UAT Create | No | No permitted use case |
+
+### Source Tier System
+
+Tier list lives at `/vault/memory/web-source-tiers.md`. Memory subagents maintain it via Sorter. All updates require Owner approval before committing.
+
+| Tier | Source Types | Examples |
+|------|-------------|---------|
+| 1 | Official docs, government/standards bodies, CVE/NVD databases | docs.python.org, NIST, nvd.nist.gov, RFCs |
+| 2 | Established technical publications, major vendor blogs with citations | MDN, AWS/Google/Azure official blogs, OWASP |
+| 3 | Community sources with editorial review | Stack Overflow accepted answers, official repo GitHub issues |
+| 4 | Unreviewed community content | Reddit, personal blogs, unmoderated forums |
+
+**Per-agent minimum tier:**
+
+| Agent | Minimum Tier |
+|-------|-------------|
+| Input AI | Tier 2 |
+| Build AI | Tier 1 |
+| QA AI | Tier 1 |
+
+### Handover Flagging
+
+Agents that use web search must include a `web_sources` array in the handover envelope:
+
+```yaml
+web_sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2024-12345"
+    tier: 1
+    confidence: high
+```
+
+`confidence` values: `high`, `medium`, `low` (matches ADR-003 envelope vocabulary).
+
+### No Qualifying Result
+
+- **Input AI:** May fall back to below-minimum source. Must set `confidence: low` on that entry and add an `open_questions` entry.
+- **Build AI:** Must return BLOCKED handover with `blockers` entry naming the missing authoritative source.
+- **QA AI:** Must return BLOCKED handover with `blockers` entry naming the missing authoritative source.
+
+## Exit Criteria for ACCEPTED
+
+1. Owner sign-off via CODEOWNERS
+2. `web_sources` added to ADR-003 envelope schema as optional field (patch bump, no migration)
+3. `/vault/memory/web-source-tiers.md` seeded with initial tier list
+4. Input AI adapter enforces Tier 2 minimum and populates `web_sources` in at least one test run
+
+## Risks
+
+| Risk | Mitigation |
+|------|------------|
+| Agent cites a Tier 1 source that has since been deprecated | Memory subagents flag stale sources during maintenance; `confidence` field allows downstream re-evaluation |
+| Build AI retrieves library docs for wrong version | Agent must include version in search query; mismatch flagged `confidence: low` |
+| Tier list grows stale if Owner approval is slow | Sorter queues updates visibly; urgent entries expedited by Owner |
+
+---
+
+## Related Notes
+
+- [[ADR-001 Multi-Provider Agent Federation]]
+- [[ADR-001A Input AI Provider Selection]]
+- [[ADR-003 Handover Protocol]]
+- [[ADR-009 Sorter Memory Routing]]
+- [[ADR Registry]]
+- [[AAL Phase Registry]]

@@ -1,0 +1,68 @@
+# ADR-008 Language Scope Discipline
+
+**Status:** PROPOSED
+**Date:** 2026-05-27
+**Affected Layers:** Agents, Adapters, Orchestration, CI
+
+## Decision
+
+### Scope of `languages_declared`
+
+Programming language names only (e.g., `["JavaScript", "TypeScript"]`). Hard boundary -- Build AI must not produce code in any absent language. Framework hints are advisory, written free-form in the handover body. Structured framework policy deferred to a future Build AI prompt design ADR.
+
+### Permitted Language Ceiling
+
+Owner defines `permitted_languages` in `/vault/{project-slug}/project.yaml`. Input AI may declare any subset per run -- cannot exceed the ceiling.
+
+If `permitted_languages` is absent or empty, no ceiling applies. Any language is permitted.
+
+### Empty or Absent `languages_declared`
+
+Valid state. Run is unconstrained within the Owner's ceiling. Not a validation failure.
+
+### Out-of-Scope Response
+
+Build AI must:
+
+1. Write new handover with `status: BLOCKED`
+2. Add entry to `blockers` naming the out-of-scope language
+3. Return to orchestrator
+
+Attempting the task or warning via `open_questions` is not permitted.
+
+### Recovery Paths
+
+1. **Owner expands ceiling** -- add language to `permitted_languages` in `project.yaml`, re-run from Input AI
+2. **Input AI re-scope** -- orchestrator returns handover to Input AI to re-declare within current ceiling
+
+### Enforcement Layers
+
+| Layer | Check | Failure Mode |
+|-------|-------|-------------|
+| Input AI adapter (write) | `languages_declared` subset of `permitted_languages` | Envelope rejected before vault write |
+| Orchestrator (read) | Same check | Run aborted before Build AI invocation |
+| CI (`validate-handover.yml`) | Same check against project config | PR blocked |
+
+## Exit Criteria for ACCEPTED
+
+1. Owner sign-off via CODEOWNERS
+2. `project.yaml` schema includes `permitted_languages` as optional field, validated in CI
+3. Input AI adapter enforces ceiling check in at least one successful test run
+
+## Risks
+
+| Risk | Mitigation |
+|------|------------|
+| Input AI over-declares languages beyond what use case needs | Recovery path 2 -- orchestrator returns to Input AI to re-scope |
+| `permitted_languages` drifts out of sync with project needs | git history tracks all `project.yaml` changes; Owner controls file |
+
+---
+
+## Related Notes
+
+- [[ADR-001 Multi-Provider Agent Federation]]
+- [[ADR-003 Handover Protocol]]
+- [[ADR-004 Phase Registry Governance]]
+- [[ADR-005 Caveman Compression Policy per Agent]]
+- [[ADR Registry]]
+- [[AAL Phase Registry]]

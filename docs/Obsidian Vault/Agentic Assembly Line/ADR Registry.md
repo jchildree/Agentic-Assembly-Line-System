@@ -1,0 +1,48 @@
+# ADR Index
+
+All Architectural Decision Records for the Agentic Assembly Line project.
+
+**Canonical file:** `/docs/INDEX.md`
+**Owner / ratification authority:** Joseph Childree
+
+## Active ADRs (PROPOSED)
+
+- [[ADR-001 Multi-Provider Agent Federation]] -- orchestration, adapters, provider assignment
+- [[ADR-001A Input AI Provider Selection]] -- Gemini, terminal loop, native search, session compression
+- [[ADR-002 Vault ACL Architecture]] -- single vault, folder zones, ACL hook
+- [[ADR-003 Handover Protocol]] -- YAML envelope schema, validation pipeline
+- [[ADR-004 Phase Registry Governance]] -- phase lifecycle, one-FOCUS invariant
+- [[ADR-005 Caveman Compression Policy per Agent]] -- compression tiers per LLM agent, override conditions, token logging
+- [[ADR-006 UAT Mode Policy]] -- manual default, automation eligibility allowlist, FAIL loop, soft retry cap, delegation
+- [[ADR-007 Web Search Policy]] -- permitted agents, 4-tier source system, web_sources envelope field, BLOCKED on no qualifying result
+- [[ADR-008 Language Scope Discipline]] -- permitted_languages ceiling, BLOCKED handover on out-of-scope, three enforcement layers
+- [[ADR-009 Sorter Memory Routing]] -- deterministic routing script, LLM fallback, global vs project enforcement
+- [[ADR-010 Demand-Driven Build Scaffolding]] -- Lazy Scaffolding pattern, no upfront stubs
+- [[ADR-011 QA Event-Driven Monitoring]] -- event-driven QA invocation, Staging List, Checkpoint
+
+## Draft ADRs (not yet ratified)
+
+| ID | Title | Phase Gate |
+|----|-------|-----------|
+
+## Rules
+
+- All ADRs live in `/docs/adr/`. Filename: `ADR-###-kebab-slug.md`.
+- Status values: `PROPOSED`, `ACCEPTED`, `DEPRECATED`. Nothing else.
+- Every ADR ratification PR must also update the Impact Matrix.
+- PROPOSED to ACCEPTED requires Owner sign-off via CODEOWNERS.
+- Agents may propose; only the Owner accepts.
+
+---
+
+## Related Notes
+
+- [[AAL Project Overview]]
+- [[AAL Phase Registry]]
+- [[ADR-001 Multi-Provider Agent Federation]]
+- [[ADR-002 Vault ACL Architecture]]
+- [[ADR-003 Handover Protocol]]
+- [[ADR-004 Phase Registry Governance]]
+- [[ADR-009 Sorter Memory Routing]]
+- [[ADR-010 Demand-Driven Build Scaffolding]]
+- [[ADR-011 QA Event-Driven Monitoring]]
