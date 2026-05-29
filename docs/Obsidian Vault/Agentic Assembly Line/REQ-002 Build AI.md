@@ -34,6 +34,7 @@ Triggered by a READY handover envelope from Input AI.
 | Question check | Are there open questions that must be answered before building? |
 
 **Decision:**
+
 - Blockers or questions found: generate Question/Blockers Report, RETURN to Input AI
 - No blockers: proceed to Build Plans
 

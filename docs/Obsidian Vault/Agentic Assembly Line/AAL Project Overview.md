@@ -22,7 +22,7 @@ QA reviewing Build's work on the same model = shared model voice = weak independ
 
 ## The Assembly Line Flow
 
-```
+```text
 Input AI → Build AI → QA AI → UAT → Owner approval
               ↑_____________________|  (QA can return to Input)
 ```

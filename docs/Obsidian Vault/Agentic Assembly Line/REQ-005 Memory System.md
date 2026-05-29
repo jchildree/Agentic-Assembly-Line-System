@@ -38,6 +38,7 @@ Two levels: global (cross-project) and per-project (re-instanced per project slu
 ### Tools Zone (Global and Per-Project)
 
 The Tools zone stores:
+
 - Languages used per project
 - Installed tools and their configurations
 - Code snippets, versions, repos, and language data across all projects
@@ -46,6 +47,7 @@ The Tools zone stores:
 ### Queries Zone
 
 The Queries zone stores:
+
 - Saved search requests from all agents and the user
 - Repeated code patterns (tracked at a configurable threshold)
 - Skill, Tool, Token, Chat, Coding, and MCP usage statistics

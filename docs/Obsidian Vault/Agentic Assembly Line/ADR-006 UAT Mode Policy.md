@@ -38,7 +38,7 @@ UI projects (web, desktop, mobile) default to manual. Owner overrides per projec
 
 ### UAT FAIL Routing
 
-```
+```text
 UAT FAIL
   -> QA AI (analyze failure notes)
   -> Input AI (update requirements)

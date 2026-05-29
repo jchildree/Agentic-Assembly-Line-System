@@ -1,0 +1,18 @@
+{
+  // markdownlint-cli2 config -- tuned for AAL docs/vault/ADRs
+  "globs": ["docs/Obsidian Vault/**/*.md", "*.md"],
+  "ignores": [
+    "node_modules",
+    ".git",
+    "**/_suggestions/**",
+    "docs/Obsidian Vault/**/wiki/wiki/**"
+  ],
+  "config": {
+    "MD013": false,
+    "MD024": { "siblings_only": true },
+    "MD033": false,
+    "MD036": false,
+    "MD041": false,
+    "MD060": false
+  }
+}

@@ -25,7 +25,7 @@ For AAL, binding is via option 3: `docs/phase-status/INDEX.md` exists and is the
 
 ## Snapshot Format
 
-```
+```text
 FOCUS:     Phase 01 -- Foundation & Governance. [one-line state]
 UNBLOCKED: [list with reason]
 DORMANT:   [list with waiting gates]

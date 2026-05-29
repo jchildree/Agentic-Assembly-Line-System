@@ -60,6 +60,7 @@ QA reviews Build output against requirements. Triggered on Build Completion Repo
 | Phase complete? | Confirm phase is complete before approving UAT handover |
 
 **Decision:**
+
 - Phase incomplete or major issues found: generate Build Report, RETURN to Build AI
 - Phase complete, minor issues only: generate QA Report, proceed to UAT Handover (03.1)
 

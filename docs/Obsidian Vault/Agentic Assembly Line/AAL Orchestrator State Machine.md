@@ -4,7 +4,7 @@ The Node.js orchestrator owns the run state machine. It does not perform inferen
 
 ## States
 
-```
+```text
 INIT
   |
   v

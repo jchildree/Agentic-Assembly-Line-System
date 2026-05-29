@@ -14,7 +14,7 @@ One search index, one backlink graph, one git history. Isolation handled program
 
 ## Vault Layout
 
-```
+```text
 /vault/
   memory/                   <- global: non-project memories + reusable cross-project memories
     input/

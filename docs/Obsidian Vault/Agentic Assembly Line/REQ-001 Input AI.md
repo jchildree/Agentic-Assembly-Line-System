@@ -60,6 +60,7 @@ Input AI performs a self-review pass before handover or before sending to QA.
 | Missing sections | Any missing files or sections reported as output |
 
 **Review verdict:**
+
 - Pass + Build path: proceed to Phase Handover
 - Pass + QA Review path: send to Requirements Questioning for accuracy update
 - Fail: return to Requirements Gathering

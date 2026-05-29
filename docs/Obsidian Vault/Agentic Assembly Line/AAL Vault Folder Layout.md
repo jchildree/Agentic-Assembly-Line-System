@@ -4,7 +4,7 @@ Single Obsidian vault at `/vault/`. Two-level structure: global (cross-project) 
 
 ## Zone Map
 
-```
+```text
 /vault/
   .vault-acl.json              <- ACL map, PR-reviewed
   |

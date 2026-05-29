@@ -27,7 +27,7 @@ A persistent QA session burns tokens and holds a provider API connection for the
 
 The Sorter appends to the Staging List on every relevant write from Input or Build. QA reads only the Staging List delta on each invocation, not all memory. After reviewing, QA writes a Checkpoint marker. The next invocation starts from that Checkpoint.
 
-```
+```text
 Input/Build writes -> Sorter routes -> appends to pending-review.md
                                               |
 Report Event fires -> Orchestrator invokes QA -> QA reads Staging delta -> checkpoints -> acts

@@ -11,4 +11,11 @@ if ! node "$repo_root/.audit/determinism-check.js"; then
   exit 1
 fi
 echo "[pre-push] determinism checks passed."
+echo "[pre-push] running markdownlint..."
+if ! npx --yes markdownlint-cli2 >/dev/null 2>&1; then
+  echo "[pre-push] BLOCKED: markdownlint found issues. Run: npx markdownlint-cli2 (add --fix for auto-fixable)."
+  echo "[pre-push] override (not recommended): git push --no-verify"
+  exit 1
+fi
+echo "[pre-push] markdownlint passed."
 exit 0

@@ -13,7 +13,7 @@ Decision Records precede ADRs. The Owner answers a grilling question; the answer
 
 ## File Naming
 
-```
+```text
 docs/DECISION-YYYY-MM-DD-<kebab-slug>.md
 ```
 

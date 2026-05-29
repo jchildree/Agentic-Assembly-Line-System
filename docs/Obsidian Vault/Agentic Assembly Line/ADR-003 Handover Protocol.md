@@ -12,7 +12,7 @@ The handover envelope is the routing signal only. Content is carried by Artifact
 
 ## Filename Convention
 
-```
+```text
 PHASE-{NN}-{FROM_AGENT}-TO-{TO_AGENT}-{ISO_TIMESTAMP}.md
 ```
 
