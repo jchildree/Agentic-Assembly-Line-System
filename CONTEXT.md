@@ -30,6 +30,10 @@ _Avoid_: router, dispatcher, classifier, memory manager
 A forked subagent spawned by Input AI (and QA AI) to generate Handover Reports and run the Makeover validation loop. Operates independently of the parent agent's context. Responsible for validating that Input AI responses actually answer QA questions before a Handover is written.
 _Avoid_: handover agent, report generator, subagent
 
+**Inquiry Subagent**:
+A forked subagent spawned by Build AI to generate Q&A Reports (when memory holds partial answers) and Question Reports (when nothing is found), so Build AI can ask Input AI for missing information. Mirrors the Handover Subagent pattern on the Build side. Operates independently of Build AI's context. Does not generate Handover Reports or run the Makeover loop -- those belong to the Handover Subagent.
+_Avoid_: build subagent, question agent, subagent
+
 **Orchestrator**:
 The thin Node.js state machine that coordinates agent invocations and handover transitions. Does not perform inference.
 _Avoid_: controller, scheduler, workflow engine
@@ -116,7 +120,7 @@ _Avoid_: rejection, failure notification, UAT error
 
 **Dev:** When Build has questions for Input, what does it send?
 
-**Domain expert:** Build subagent creates an Artifact -- a Q&A Report if memory already has partial answers, or a Question Report if nothing is found. That Artifact lands in `/vault/{project-slug}/docs/`. Build then writes a Handover that SHA-pins the Artifact in `source_files` and routes to Input AI.
+**Domain expert:** Build AI's Inquiry Subagent creates an Artifact -- a Q&A Report if memory already has partial answers, or a Question Report if nothing is found. That Artifact lands in `/vault/{project-slug}/docs/`. Build then writes a Handover that SHA-pins the Artifact in `source_files` and routes to Input AI.
 
 **Dev:** So the Handover IS the report?
 

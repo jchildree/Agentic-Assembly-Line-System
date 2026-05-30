@@ -10,6 +10,14 @@
 
 Programming language names only (e.g., `["JavaScript", "TypeScript"]`). Hard boundary -- Build AI must not produce code in any absent language. Framework hints are advisory, written free-form in the handover body. Structured framework policy deferred to a future Build AI prompt design ADR.
 
+### Implementation vs Ancillary Languages
+
+The ceiling governs implementation languages only -- general-purpose languages that produce application logic. These are subject to `permitted_languages`; an undeclared implementation language forces BLOCKED.
+
+Ancillary languages are exempt from the ceiling when subordinate to a declared implementation language: data-definition (SQL/DDL), markup (HTML/CSS), config (YAML/JSON/TOML), and ops (Dockerfile, shell). A SQL schema or YAML config for a declared-Python project is permitted without declaring SQL or YAML. ADR-010 Lazy Scaffolding requires this -- on-demand tables and config files would otherwise force a spurious BLOCKED.
+
+Subordination clause: an ancillary language used as the primary deliverable or to carry application logic (e.g., a shell-script application) is an implementation language and must be declared. This closes the loophole of smuggling an application in as "config."
+
 ### Permitted Language Ceiling
 
 Owner defines `permitted_languages` in `/vault/{project-slug}/project.yaml`. Input AI may declare any subset per run -- cannot exceed the ceiling.

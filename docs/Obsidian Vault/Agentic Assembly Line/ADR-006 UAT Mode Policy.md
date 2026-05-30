@@ -4,6 +4,10 @@
 **Date:** 2026-05-27
 **Affected Layers:** Agents, Orchestration, State Machine
 
+## Context
+
+UAT is the last gate before delivery. The system must decide who signs off, whether testing can be automated, and what happens on failure. This ADR sets the policy. Without it, the orchestrator has no defined pause-and-resume behavior at the UAT boundary.
+
 ## Decision
 
 ### Default Mode
@@ -36,6 +40,10 @@ QA AI determines automated vs manual as part of UAT Method Determination before 
 
 UI projects (web, desktop, mobile) default to manual. Owner overrides per project via `uat_automation_eligible` in project.yaml.
 
+### Automated UAT Scope
+
+Automated UAT automates test execution and result collection only. It never automates sign-off. The Owner (or named delegate) always sends an explicit PASS or FAIL signal; the orchestrator enters the `OWNER_UAT` pause state in both manual and automated modes. Green automated results never imply PASS (see PASS Signal in CONTEXT.md -- not implied by test results alone).
+
 ### UAT FAIL Routing
 
 ```text
@@ -62,6 +70,15 @@ After 3 FAIL loops without PASS, orchestrator notifies Owner with loop history s
 5. Owner notified
 
 Run is not marked COMPLETE until delivery confirmed. Delivery failures retry with exponential backoff; persistent failure notifies Owner with run state preserved.
+
+## Consequences
+
+| Positive | Negative |
+|----------|----------|
+| Manual default prevents automated sign-off on projects unsuitable for automation | Full FAIL loop (QA -> Input -> Build -> QA -> UAT) is expensive per iteration |
+| Structured FAIL signal gives QA AI unambiguous inputs | Delegation is Owner-configured with no audit mechanism |
+| Soft retry cap preserves run state while preventing cost runaway | Delivery confirmation step adds latency to PASS resolution |
+| Owner-override in project.yaml handles edge cases the allowlist misses | |
 
 ## Exit Criteria for ACCEPTED
 

@@ -17,7 +17,7 @@
 
 ### Source Tier System
 
-Tier list lives at `/vault/memory/web-source-tiers.md`. Memory subagents maintain it via Sorter. All updates require Owner approval before committing.
+Tier list lives at `/vault/docs/web-source-tiers.md` (global reference-docs zone, all-READ per ADR-002). Owner-owned: changes land via git, gated by CODEOWNERS on that path. No agent writes it -- web-permitted agents READ it and raise gaps via `open_questions` (Input AI) or a BLOCKED `blockers` entry (Build/QA); the Owner folds approved sources in. A source-trust list is a privilege boundary, kept out of autonomous agent reach by design.
 
 | Tier | Source Types | Examples |
 |------|-------------|---------|
@@ -31,7 +31,7 @@ Tier list lives at `/vault/memory/web-source-tiers.md`. Memory subagents maintai
 | Agent | Minimum Tier |
 |-------|-------------|
 | Input AI | Tier 2 |
-| Build AI | Tier 1 |
+| Build AI | Tier 2 |
 | QA AI | Tier 1 |
 
 ### Handover Flagging
@@ -50,14 +50,14 @@ web_sources:
 ### No Qualifying Result
 
 - **Input AI:** May fall back to below-minimum source. Must set `confidence: low` on that entry and add an `open_questions` entry.
-- **Build AI:** Must return BLOCKED handover with `blockers` entry naming the missing authoritative source.
+- **Build AI:** May fall back to a Tier 3 source. Must set `confidence: low` on that entry and add an `open_questions` entry; QA and UAT are the backstop. Below Tier 3, return BLOCKED with a `blockers` entry naming the missing authoritative source.
 - **QA AI:** Must return BLOCKED handover with `blockers` entry naming the missing authoritative source.
 
 ## Exit Criteria for ACCEPTED
 
 1. Owner sign-off via CODEOWNERS
 2. `web_sources` added to ADR-003 envelope schema as optional field (patch bump, no migration)
-3. `/vault/memory/web-source-tiers.md` seeded with initial tier list
+3. `/vault/docs/web-source-tiers.md` seeded with initial tier list; CODEOWNERS entry added for that path
 4. Input AI adapter enforces Tier 2 minimum and populates `web_sources` in at least one test run
 
 ## Risks

@@ -37,12 +37,18 @@ Hard-coded per adapter. Tier change requires ADR-005 amendment with Owner sign-o
 - User-facing: `lite`
 - Sparingly user-facing or multi-agent-facing: `full`
 
-### Override Conditions (always uncompressed)
+### Override Conditions
+
+Always uncompressed:
 
 1. Handover envelope fields (ADR-003 schema)
 2. Owner-facing notifications (cost cap, rate-limit stall)
 3. Error and exception output to orchestrator
 4. Owner-facing reports
+
+Capped at `lite` (never `full` or `ultra`, regardless of the agent's assigned tier):
+
+5. Inter-agent Artifacts -- Q&A Report, Question Report, and any Recognized Artifact Type (ADR-003) that crosses an agent boundary. Their purpose is cross-agent comprehension; `full`/`ultra` reintroduce the ambiguity ADR-003 exists to prevent.
 
 ### Observability
 

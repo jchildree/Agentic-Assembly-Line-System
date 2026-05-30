@@ -25,7 +25,7 @@ If ADR-001, ADR-002, ADR-003, ADR-004 all ratified in this batch:
 - Phase 02 -> UNBLOCKED (memory substrate engineering may begin)
 - Phase 03 partially unblocked (still waiting on ADR-001A and ADR-007)
 
-**Batch progress (2026-05-28):** ADR-001 ACCEPTED (Owner ratified). ADR-002, ADR-003, ADR-004 still PROPOSED -- the batch is incomplete, so no phase transition fires yet. Phase 02 needs ADR-001 plus ADR-002; ADR-002 is pending. Phase 01 remains FOCUS.
+**Batch progress (2026-05-30):** ACCEPTED -- ADR-001 (2026-05-28); ADR-004, ADR-009, ADR-010, ADR-011, ADR-013 (2026-05-30). Still PROPOSED -- ADR-001A, 002, 003, 005, 006, 007, 008, 012. No phase transition fires: Phase 01 COMPLETE needs ADR-002 + ADR-003; Phase 02 UNBLOCKED needs ADR-002. Both pending. Phase 01 remains FOCUS.
 
 ## Status Lexicon
 
@@ -60,3 +60,5 @@ If ADR-001, ADR-002, ADR-003, ADR-004 all ratified in this batch:
 - [[AAL Project Overview]]
 - [[ADR-004 Phase Registry Governance]]
 - [[ADR Registry]]
+
+> Mirror of the canonical phase registry at `docs/phase-status/INDEX.md` (ADR-004). Do not hand-edit; update the canonical file first.

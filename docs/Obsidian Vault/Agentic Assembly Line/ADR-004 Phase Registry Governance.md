@@ -1,6 +1,7 @@
 # ADR-004 Phase Registry Governance
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
+**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-25
 **Affected Layers:** Governance - Orchestration - CI
 

@@ -4,3 +4,4 @@
 # Obsidian app config + third-party plugin binaries (notes live in docs/Obsidian Vault/)
 .obsidian/
 .smart-env/
+docs/mnt/

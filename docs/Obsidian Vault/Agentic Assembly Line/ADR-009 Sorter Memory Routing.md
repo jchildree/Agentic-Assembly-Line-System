@@ -1,12 +1,13 @@
 # ADR-009 Sorter Memory Routing
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
+**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-26
 **Affected Layers:** Memory - Orchestration
 
 ## Decision
 
-All memory writes in AAL pass through a deterministic routing script -- the Sorter -- before landing in the vault. The Sorter classifies each write by source agent, project scope, and content type, then routes it to the correct vault zone. When classification is ambiguous or input is untagged, the Sorter invokes an LLM call to resolve.
+All memory writes in AAL pass through a deterministic routing script -- the Sorter -- before landing in the vault. The Sorter and the ADR-002 ACL hook are chained, non-bypassable pre-write hooks: the agent originates the write, the Sorter routes and reclassifies, the ACL hook enforces, then it lands. Handovers are exempt -- they are routing signals, not memory (ADR-002, ADR-003). The Sorter classifies each write by source agent, project scope, and content type, then routes it to the correct vault zone. When classification is ambiguous or input is untagged, the Sorter invokes an LLM call to resolve.
 
 As a side effect of every relevant write, the Sorter appends to `/vault/{project-slug}/memory/qa/pending-review.md` (the QA Staging List) so QA AI reads only a curated delta on each invocation rather than re-reading all memory.
 
