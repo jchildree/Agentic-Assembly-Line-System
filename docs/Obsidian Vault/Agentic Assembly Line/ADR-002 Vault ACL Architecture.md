@@ -1,7 +1,8 @@
 # ADR-002 Vault ACL Architecture
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-25 (updated 2026-05-26)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Affected Layers:** Memory - Orchestration - CI
 
 ## Context
@@ -77,7 +78,7 @@ One search index, one backlink graph, one git history. Isolation handled program
 | `memory/input/` | WRITE | READ | READ | WRITE | READ |
 | `memory/build/` | READ | WRITE | READ | WRITE | READ |
 | `memory/qa/` | NONE | NONE | WRITE | WRITE (staging) | READ |
-| `docs/` | WRITE | WRITE (scoped) | READ | WRITE (routing) | READ |
+| `docs/` | WRITE | WRITE (scoped) | WRITE (reports) | WRITE (routing) | READ |
 | `queries/` | WRITE | WRITE | READ | WRITE | READ |
 | `handover/` | WRITE own phase | WRITE own phase | WRITE own phase | READ | READ |
 
@@ -254,12 +255,20 @@ File-based ACL requires updating the config on every new file. Folder-based ACL 
 | One search index and backlink graph across all agents | Hook latency on every write |
 | Plain-text, git-replayable memory | Sorter + ACL form a two-hook pre-write chain to reason about |
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. `vault-acl.js` implemented and unit-tested against the permission matrix
-3. `.vault-acl.json` checked in and PR-reviewed
-4. CI workflow `validate-vault-acl.yml` dry-runs the hook on PRs touching `/vault/`
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 02 P0 acceptance criterion, verified at Phase 02 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Vault layout, permission matrix, `.vault-acl.json` map, and hook contract recorded and internally consistent (matrix and ACL map agree on every zone).
+
+### Wire Proof (Phase 02 P0)
+
+1. `vault-acl.js` implemented and unit-tested against the permission matrix.
+2. `.vault-acl.json` checked in and PR-reviewed.
+3. CI workflow `validate-vault-acl.yml` dry-runs the hook on PRs touching `/vault/`.
 
 ## Risks
 

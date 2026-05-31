@@ -1,7 +1,8 @@
 # ADR-006 UAT Mode Policy
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-27
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Affected Layers:** Agents, Orchestration, State Machine
 
 ## Context
@@ -80,11 +81,19 @@ Run is not marked COMPLETE until delivery confirmed. Delivery failures retry wit
 | Soft retry cap preserves run state while preventing cost runaway | Delivery confirmation step adds latency to PASS resolution |
 | Owner-override in project.yaml handles edge cases the allowlist misses | |
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. Orchestrator state machine updated with `OWNER_UAT` pause state and PASS/FAIL routing
-3. UAT Create adapter handles structured FAIL signal fields in at least one test run
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 06 P0 acceptance criterion, verified at Phase 06 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Default mode, sign-off rule, delegation, automation-eligibility conditions, FAIL routing, retry cap, and PASS outcome recorded and internally consistent.
+
+### Wire Proof (Phase 06 P0)
+
+1. Orchestrator state machine updated with `OWNER_UAT` pause state and PASS/FAIL routing.
+2. UAT Create adapter handles structured FAIL signal fields in at least one test run.
 
 ## Risks
 

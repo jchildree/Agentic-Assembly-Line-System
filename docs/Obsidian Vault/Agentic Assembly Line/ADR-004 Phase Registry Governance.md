@@ -27,6 +27,14 @@ Only one phase holds FOCUS at any time. CI workflow `validate-phase-registry.yml
 | Promote ADR PROPOSED to ACCEPTED | Owner only |
 | Mark a phase SUPERSEDED | Owner only, requires ADR |
 
+## Governance ADR Ratification
+
+Some ADRs record a decision whose only outstanding acceptance items require code that does not yet exist -- code built by the very phase the ADR gates. Gating that ADR's acceptance on that code deadlocks the phase: the ADR cannot accept, so the phase cannot leave DORMANT, so the code is never written.
+
+Resolution: an ADR is ACCEPTED when its decision is Owner-ratified (document complete, internally consistent, alternatives recorded). Acceptance does not require working code. Any wire-proof or integration-test item an ADR lists is reclassified as a P0 acceptance criterion of the phase that ADR gates, and is verified at that phase's FOCUS -> COMPLETE -- not at ADR acceptance.
+
+This matches established practice (ADR-001 accepted 2026-05-28 with its secret-scan precondition still pending) and the ordering already required here: gating ADRs must be ACCEPTED before a phase leaves DORMANT.
+
 ## Conflict Resolution Order
 
 When Plan, Requirements, and ADR disagree on phase status:

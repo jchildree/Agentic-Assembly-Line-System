@@ -3,8 +3,9 @@
 **Project:** Agentic Assembly Line (AAL)
 **ADR ID:** ADR-001A
 **Parent ADR:** ADR-001 (Multi-Provider Agent Federation)
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-27
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Authors:** Joseph Childree
 **Affected Layers:** Agents, Adapters, Orchestration
 
@@ -102,11 +103,19 @@ Swapping Input AI's provider is accepted as non-free: the adapter interface stay
 
 ---
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. Gemini adapter scaffolded at `/src/adapters/gemini.js`, replacing the no-op stub from ADR-001
-3. Adapter logs `costEstimate` from live Gemini API usage metadata in at least one successful test run (proof-of-wire)
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 03 P0 acceptance criterion, verified at Phase 03 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Provider locked (Gemini), interaction model, search/file/state handling, and compression tier recorded and internally consistent.
+
+### Wire Proof (Phase 03 P0)
+
+1. Gemini adapter scaffolded at `/src/adapters/gemini.js`, replacing the no-op stub from ADR-001.
+2. Adapter logs `costEstimate` from live Gemini API usage metadata in at least one successful test run (proof-of-wire).
 
 ---
 
