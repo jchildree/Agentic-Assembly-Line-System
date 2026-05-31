@@ -49,7 +49,7 @@ Always uncompressed:
 
 Capped at `lite` (never `full` or `ultra`, regardless of the agent's assigned tier):
 
-5. Inter-agent Artifacts -- Q&A Report, Question Report, and any Recognized Artifact Type (ADR-003) that crosses an agent boundary. Their purpose is cross-agent comprehension; `full`/`ultra` reintroduce the ambiguity ADR-003 exists to prevent.
+1. Inter-agent Artifacts -- Q&A Report, Question Report, and any Recognized Artifact Type (ADR-003) that crosses an agent boundary. Their purpose is cross-agent comprehension; `full`/`ultra` reintroduce the ambiguity ADR-003 exists to prevent.
 
 ### Observability
 
