@@ -5,27 +5,28 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 **Canonical file:** `/docs/phase-status/INDEX.md`
 **Impact matrix:** `/docs/phase-status/IMPACT-MATRIX.md`
 
-## Phase Table (as of 2026-05-25)
+## Phase Table (as of 2026-05-31)
 
 | Phase | Title | Status | Gating ADRs |
 |-------|-------|--------|-------------|
-| 01 | Foundation & Governance | FOCUS | -- |
-| 02 | Shared Memory Substrate | DORMANT | ADR-001, ADR-002 |
-| 03 | Input AI | DORMANT | ADR-001, ADR-002, ADR-003, ADR-001A |
-| 04 | Build AI | DORMANT | ADR-003, ADR-005, ADR-008 |
-| 05 | QA AI | DORMANT | ADR-002, ADR-003 |
-| 06 | UAT Create | DORMANT | ADR-006 |
+| 01 | Foundation & Governance | COMPLETE | -- |
+| 02 | Shared Memory Substrate | FOCUS | ADR-001, ADR-002 |
+| 03 | Input AI | UNBLOCKED | ADR-001, ADR-002, ADR-003, ADR-001A |
+| 04 | Build AI | UNBLOCKED | ADR-003, ADR-005, ADR-008 |
+| 05 | QA AI | UNBLOCKED | ADR-002, ADR-003 |
+| 06 | UAT Create | UNBLOCKED | ADR-006 |
 | 07 | Integration & Ratification | DORMANT | All above |
 
-## Pending Effects When Current PROPOSED ADRs Accept
+## Phase Status (2026-05-31)
 
-If ADR-001, ADR-002, ADR-003, ADR-004 all ratified in this batch:
+All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
-- Phase 01 -> COMPLETE (governance scaffolding shipped)
-- Phase 02 -> UNBLOCKED (memory substrate engineering may begin)
-- Phase 03 partially unblocked (still waiting on ADR-001A and ADR-007)
+- Phase 01 -> COMPLETE: governance scaffolding shipped, all gating ADRs ACCEPTED.
+- Phase 02 -> FOCUS: memory substrate engineering is the current work item (ADR-001 + ADR-002 cleared).
+- Phases 03-06 -> UNBLOCKED: gating ADRs ACCEPTED; each carries its wire proof as a P0 acceptance criterion verified at that phase FOCUS -> COMPLETE.
+- Phase 07 remains DORMANT until 03-06 complete.
 
-**Batch progress (2026-05-30):** ACCEPTED -- ADR-001 (2026-05-28); ADR-004, ADR-009, ADR-010, ADR-011, ADR-013 (2026-05-30). Still PROPOSED -- ADR-001A, 002, 003, 005, 006, 007, 008, 012. No phase transition fires: Phase 01 COMPLETE needs ADR-002 + ADR-003; Phase 02 UNBLOCKED needs ADR-002. Both pending. Phase 01 remains FOCUS.
+One-FOCUS invariant holds: Phase 02 is the sole FOCUS.
 
 ## Status Lexicon
 

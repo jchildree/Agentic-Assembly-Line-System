@@ -1,7 +1,8 @@
 # ADR-003 Handover Protocol
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-25 (updated 2026-05-26)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Affected Layers:** Orchestration - Agents - CI
 
 ## Context
@@ -47,7 +48,7 @@ phase_id: "03"
 
 # Routing
 from_agent: "input-ai"               # Producer
-from_provider: "tbd"                 # Opaque to schema; meaningful to adapter
+from_provider: "gemini"              # Opaque to schema; meaningful to adapter
 to_agent: "build-ai"                 # Consumer
 to_provider: "claude-code"
 
@@ -199,11 +200,19 @@ Once written, a handover is append-only. Updates require a new file with `replac
 | Schema-validated -- ambiguity caught in CI | Schema evolution needs a migration discipline |
 | Artifacts SHA-pinned -- tamper-evident | SHA pins must be recomputed on artifact change |
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. `handover.schema.json` published and CI-enforced (`validate-handover.yml`)
-3. Producer adapter + orchestrator both validate against the schema in at least one test run
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 03 P0 acceptance criterion, verified at Phase 03 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Envelope schema, field definitions, JSON Schema excerpt, validation-pipeline design, and filename convention recorded and internally consistent.
+
+### Wire Proof (Phase 03 P0)
+
+1. `handover.schema.json` published and CI-enforced (`validate-handover.yml`).
+2. Producer adapter + orchestrator both validate against the schema in at least one test run.
 
 ## Related Notes
 

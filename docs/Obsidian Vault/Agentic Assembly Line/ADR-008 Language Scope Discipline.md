@@ -1,7 +1,8 @@
 # ADR-008 Language Scope Discipline
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-27
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Affected Layers:** Agents, Adapters, Orchestration, CI
 
 ## Decision
@@ -51,11 +52,19 @@ Attempting the task or warning via `open_questions` is not permitted.
 | Orchestrator (read) | Same check | Run aborted before Build AI invocation |
 | CI (`validate-handover.yml`) | Same check against project config | PR blocked |
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. `project.yaml` schema includes `permitted_languages` as optional field, validated in CI
-3. Input AI adapter enforces ceiling check in at least one successful test run
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 04 P0 acceptance criterion, verified at Phase 04 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Implementation-vs-ancillary scope, ceiling rule, out-of-scope BLOCKED response, recovery paths, and three enforcement layers recorded and internally consistent.
+
+### Wire Proof (Phase 04 P0)
+
+1. `project.yaml` schema includes `permitted_languages` as optional field, validated in CI.
+2. Input AI adapter enforces ceiling check in at least one successful test run.
 
 ## Risks
 

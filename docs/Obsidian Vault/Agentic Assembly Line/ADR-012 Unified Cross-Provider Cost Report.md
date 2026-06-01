@@ -1,7 +1,8 @@
 # ADR-012 Unified Cross-Provider Cost Report
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-28
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Parent ADR:** ADR-001
 **Affected Layers:** Orchestration - Adapters - CI
 

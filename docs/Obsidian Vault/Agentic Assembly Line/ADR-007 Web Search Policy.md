@@ -1,7 +1,8 @@
 # ADR-007 Web Search Policy
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-27
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Affected Layers:** Agents, Adapters, Memory, Handover Protocol
 
 ## Decision
@@ -53,12 +54,20 @@ web_sources:
 - **Build AI:** May fall back to a Tier 3 source. Must set `confidence: low` on that entry and add an `open_questions` entry; QA and UAT are the backstop. Below Tier 3, return BLOCKED with a `blockers` entry naming the missing authoritative source.
 - **QA AI:** Must return BLOCKED handover with `blockers` entry naming the missing authoritative source.
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. `web_sources` added to ADR-003 envelope schema as optional field (patch bump, no migration)
-3. `/vault/docs/web-source-tiers.md` seeded with initial tier list; CODEOWNERS entry added for that path
-4. Input AI adapter enforces Tier 2 minimum and populates `web_sources` in at least one test run
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 03 P0 acceptance criterion, verified at Phase 03 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Permitted agents, tier system, per-agent minimums, `web_sources` envelope shape, and no-qualifying-result fallbacks recorded and internally consistent.
+
+### Wire Proof (Phase 03 P0)
+
+1. `web_sources` added to ADR-003 envelope schema as optional field (patch bump, no migration).
+2. `/vault/docs/web-source-tiers.md` seeded with initial tier list; CODEOWNERS entry added for that path.
+3. Input AI adapter enforces Tier 2 minimum and populates `web_sources` in at least one test run.
 
 ## Risks
 

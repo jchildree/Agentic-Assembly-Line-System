@@ -1,7 +1,8 @@
 # ADR-005 Caveman Compression Policy per Agent
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
 **Date:** 2026-05-27
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Affected Layers:** Agents, Adapters, Observability
 
 ## Decision
@@ -26,7 +27,7 @@ All LLM inference agents (Input AI, Build AI, QA AI, future lanes). The Node.js 
 |-------|----------|------|
 | Build AI | Claude Code SDK/CLI | `ultra` |
 | QA AI | OpenAI API | `full` |
-| Input AI | TBD (ADR-001A) | `lite` |
+| Input AI | Gemini (Google) | `lite` |
 
 ### Enforcement
 
@@ -64,10 +65,18 @@ Every adapter invocation emits to `/runs/{run_id}/cost-report.json`:
 }
 ```
 
-## Exit Criteria for ACCEPTED
+## Acceptance and Wire Proof
 
-1. Owner sign-off via CODEOWNERS
-2. Build AI adapter logs all four token fields in at least one successful test run
+Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision; wire proof is reclassified to a Phase 04 P0 acceptance criterion, verified at Phase 04 FOCUS -> COMPLETE -- not at ADR acceptance.
+
+### Decision (met at acceptance)
+
+1. Owner sign-off via CODEOWNERS -- met 2026-05-31.
+2. Tier definitions, agent assignments, override conditions, and observability shape recorded and internally consistent.
+
+### Wire Proof (Phase 04 P0)
+
+1. Build AI adapter logs all four token fields in at least one successful test run.
 
 ## Risks
 

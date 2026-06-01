@@ -12,7 +12,7 @@ AAL ships a thin Node.js orchestrator that invokes provider-specific agent adapt
 
 | Lane | Provider | Locked? |
 |------|----------|---------|
-| Input AI | TBD | No -- ADR-001A at Phase 03 kickoff |
+| Input AI | Gemini (Google) | Yes -- ADR-001A (ACCEPTED 2026-05-31) |
 | Build AI | Claude Code SDK | Yes |
 | QA AI | OpenAI API | Yes |
 
