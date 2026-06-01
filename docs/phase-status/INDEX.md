@@ -5,8 +5,8 @@ Single source of truth for phase status. All other documents defer to this on co
 | Phase | Title | Status | Gating ADRs | Source |
 |-------|-------|--------|-------------|--------|
 | 01 | Foundation and Governance | COMPLETE | -- | Plan v1.1 |
-| 02 | Shared Memory Substrate | FOCUS | ADR-001, ADR-002 | Plan v1.1 |
-| 03 | Input AI | UNBLOCKED | ADR-001, ADR-002, ADR-003, ADR-001A | Plan v1.1 |
+| 02 | Shared Memory Substrate | COMPLETE | ADR-001, ADR-002 | Plan v1.1 |
+| 03 | Input AI | FOCUS | ADR-001, ADR-002, ADR-003, ADR-001A | Plan v1.1 |
 | 04 | Build AI | UNBLOCKED | ADR-003, ADR-005, ADR-008 | Plan v1.1 |
 | 05 | QA AI | UNBLOCKED | ADR-002, ADR-003 | Plan v1.1 |
 | 06 | UAT Create | UNBLOCKED | ADR-006 | Plan v1.1 |
