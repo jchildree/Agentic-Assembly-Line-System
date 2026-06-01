@@ -44,8 +44,12 @@ async function executeRun({
       }
 
       process.env.AAL_AGENT_ID = agentId;
-      const result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId });
-      delete process.env.AAL_AGENT_ID;
+      let result;
+      try {
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId });
+      } finally {
+        delete process.env.AAL_AGENT_ID;
+      }
 
       cost.add(agentId, result.costEstimate);
       envelopePath = result.reportFilePath;
