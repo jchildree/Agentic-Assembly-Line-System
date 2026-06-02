@@ -7,8 +7,8 @@ Single source of truth for phase status. All other documents defer to this on co
 | 01 | Foundation and Governance | COMPLETE | -- | Plan v1.1 |
 | 02 | Shared Memory Substrate | COMPLETE | ADR-001, ADR-002 | Plan v1.1 |
 | 03 | Input AI | COMPLETE | ADR-001, ADR-002, ADR-003, ADR-001A | Plan v1.1 |
-| 04 | Build AI | FOCUS | ADR-003, ADR-005, ADR-008 | Plan v1.1 |
-| 05 | QA AI | UNBLOCKED | ADR-002, ADR-003 | Plan v1.1 |
+| 04 | Build AI | COMPLETE | ADR-003, ADR-005, ADR-008 | Plan v1.1 |
+| 05 | QA AI | FOCUS | ADR-002, ADR-003 | Plan v1.1 |
 | 06 | UAT Create | UNBLOCKED | ADR-006 | Plan v1.1 |
 | 07 | Integration and Ratification | DORMANT | All above | Plan v1.1 |
 
