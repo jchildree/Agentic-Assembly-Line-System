@@ -1,4 +1,6 @@
 const readline = require('readline');
+const fs = require('fs');
+const path = require('path');
 
 const COMPLETION_SIGNAL = '"action":"handover"';
 const COMPRESS_EVERY = 10;
@@ -52,6 +54,11 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'input-ai', 'build-ai', runId);
     const webSources = dedupeWebSources(allSources);
 
+    const declaredLanguages = signal.languages || [];
+    const permitted = loadPermittedLanguages(vaultRoot, projectSlug);
+    const outOfScope = checkCeiling(declaredLanguages, permitted);
+    const isBlocked = outOfScope && outOfScope.length > 0;
+
     const envelope = {
       schema_version: '1.0',
       run_id: runId,
@@ -62,14 +69,14 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       to_agent: 'build-ai',
       to_provider: 'claude-code',
       issued_at: new Date().toISOString(),
-      status: 'READY',
+      status: isBlocked ? 'BLOCKED' : 'READY',
       replaces: null,
-      languages_declared: signal.languages || [],
+      languages_declared: declaredLanguages,
       source_files: [],
       acceptance_criteria: [{ id: 'AC-03-01', description: 'All requirements gathered and validated by Input AI.' }],
       open_questions: [],
-      blockers: [],
-      confidence: 'high',
+      blockers: isBlocked ? outOfScope.map(l => `Language out of scope: ${l} (not in permitted_languages)`) : [],
+      confidence: isBlocked ? 'low' : 'high',
       producer_run_log: `runs/${runId}/input-ai.log`,
       producer_cost_estimate_usd: costUsd(totalUsage),
       ...(webSources.length > 0 ? { web_sources: webSources } : {})
@@ -144,6 +151,23 @@ function dedupeWebSources(sources) {
     seen.add(s.url);
     return true;
   });
+}
+
+function loadPermittedLanguages(vaultRoot, projectSlug) {
+  const yamlPath = path.join(vaultRoot, projectSlug, 'project.yaml');
+  if (!fs.existsSync(yamlPath)) return null;
+  try {
+    const yaml = require('js-yaml');
+    const data = yaml.load(fs.readFileSync(yamlPath, 'utf8')) || {};
+    const permitted = data.permitted_languages;
+    if (!Array.isArray(permitted) || permitted.length === 0) return null;
+    return permitted.map(l => l.toLowerCase());
+  } catch { return null; }
+}
+
+function checkCeiling(declared, permitted) {
+  if (!permitted) return null;
+  return declared.filter(l => !permitted.includes(l.toLowerCase()));
 }
 
 module.exports = { runInputAI, sendAndExtract, costUsd };
