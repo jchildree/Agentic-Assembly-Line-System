@@ -153,3 +153,24 @@ test('runInputAI sends QA-returned context when priorHandover is set', async () 
   expect(typeof firstCall).toBe('string');
   expect(firstCall).toContain('vault/proj/handover/prev.md');
 });
+
+test('runInputAI handles completion signal with braces in summary', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-brace-test-'));
+  const signal = JSON.stringify({ action: 'handover', languages: ['javascript'], summary: 'See config {file} for details.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  const result = await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: producer,
+    sorter: stubSorter,
+    runId: 'run-004',
+    priorHandover: null
+  });
+
+  expect(result.status).toBe('OK');
+  const { envelope } = producer.writeHandover.mock.calls[0][0];
+  expect(envelope.languages_declared).toEqual(['javascript']);
+});

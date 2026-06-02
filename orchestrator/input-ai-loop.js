@@ -107,9 +107,25 @@ async function sendAndExtract(chat, message) {
 }
 
 function extractSignal(text) {
-  const match = text.match(/\{[^}]*"action"\s*:\s*"handover"[^{}]*\}/s);
-  if (!match) return { languages: [], summary: '' };
-  try { return JSON.parse(match[0]); } catch { return { languages: [], summary: '' }; }
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (text[i] === '}') {
+      depth--;
+      if (depth === 0 && start !== -1) {
+        const candidate = text.slice(start, i + 1);
+        try {
+          const parsed = JSON.parse(candidate);
+          if (parsed.action === 'handover') return parsed;
+        } catch { /* not valid JSON, keep scanning */ }
+        start = -1;
+      }
+    }
+  }
+  return { languages: [], summary: '' };
 }
 
 function costUsd({ tokens_in, tokens_out }) {
