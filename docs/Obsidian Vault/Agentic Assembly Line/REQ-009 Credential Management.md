@@ -1,7 +1,7 @@
 # REQ-009 Credential Management
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-29
 **Phase Gate:** Phase 02
 **Source:** gap analysis vs coding-agent runtime, ADR-002, Risk Register R-15

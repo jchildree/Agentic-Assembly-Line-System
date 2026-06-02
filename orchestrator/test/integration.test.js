@@ -1,0 +1,97 @@
+const os = require('os');
+const path = require('path');
+const fs = require('fs');
+const { executeRun, resumeRun } = require('../index');
+const { createStub } = require('../../adapters/stub');
+
+let tmpDir, runsDir, logsDir;
+
+beforeEach(() => {
+  tmpDir  = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-int-'));
+  runsDir = path.join(tmpDir, 'runs');
+  logsDir = path.join(tmpDir, 'logs');
+  process.env.GEMINI_API_KEY    = 'test-key';
+  process.env.ANTHROPIC_API_KEY = 'test-key';
+  process.env.OPENAI_API_KEY    = 'test-key';
+  process.env.AAL_LOGS_DIR      = logsDir;
+});
+afterEach(() => {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.AAL_LOGS_DIR;
+});
+
+function okAdapters() {
+  return {
+    'input-ai': createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai': createStub({ status: 'OK', costUsd: 2 }),
+    'qa-ai':    createStub({ status: 'OK', costUsd: 1 })
+  };
+}
+
+// REQ-006: happy path reaches OWNER_UAT
+test('happy path: INIT -> OWNER_UAT, total cost 4', async () => {
+  const result = await executeRun({ runId: 'run-001', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(result.total_usd).toBeCloseTo(4);
+});
+
+// REQ-006: cost cap breach aborts and writes checkpoint
+test('cost cap breach -> ABORTED + checkpoint written', async () => {
+  const result = await executeRun({ runId: 'run-002', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
+  expect(result.state).toBe('ABORTED');
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-002', 'checkpoint.json'), 'utf8'));
+  expect(cp.reason).toBe('cap_breach');
+  expect(cp.runId).toBe('run-002');
+});
+
+// REQ-006: resume from checkpoint continues from last state
+test('resume from ABORTED checkpoint with raised cap reaches OWNER_UAT', async () => {
+  await executeRun({ runId: 'run-003', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
+  const result = await resumeRun({ runId: 'run-003', newCapUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  expect(result.state).toBe('OWNER_UAT');
+});
+
+// REQ-010: cost-report.json emitted after run
+test('cost-report.json written to runs/runId/', async () => {
+  await executeRun({ runId: 'run-004', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  const report = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-004', 'cost-report.json'), 'utf8'));
+  expect(report.runId).toBe('run-004');
+  expect(report.total_usd).toBeCloseTo(4);
+  expect(report.finalState).toBe('OWNER_UAT');
+});
+
+// REQ-010: daily rollup updated
+test('_daily-cost.json updated after run', async () => {
+  await executeRun({ runId: 'run-005', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  const rollup = JSON.parse(fs.readFileSync(path.join(runsDir, '_daily-cost.json'), 'utf8'));
+  const today = new Date().toISOString().slice(0, 10);
+  expect(rollup[today]).toBeGreaterThan(0);
+});
+
+// REQ-006: adapter ERROR transitions to ABORTED
+test('adapter ERROR transitions to ABORTED', async () => {
+  const adapters = {
+    'input-ai': createStub({ status: 'ERROR', costUsd: 0 }),
+    'build-ai': createStub({ status: 'OK', costUsd: 1 }),
+    'qa-ai':    createStub({ status: 'OK', costUsd: 1 })
+  };
+  const result = await executeRun({ runId: 'run-006', capUsd: 100, adapters, runsDir, logsDir });
+  expect(result.state).toBe('ABORTED');
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-006', 'checkpoint.json'), 'utf8'));
+  expect(cp.reason).toBe('adapter_error');
+});
+
+// REQ-011: UAT pass routing
+test('advance OWNER_UAT + pass => PHASE_COMPLETE', () => {
+  const { advance } = require('../states');
+  expect(advance('OWNER_UAT', 'pass')).toBe('PHASE_COMPLETE');
+});
+
+// REQ-011: UAT fail routing
+test('advance OWNER_UAT + fail => INPUT_RUNNING', () => {
+  const { advance } = require('../states');
+  expect(advance('OWNER_UAT', 'fail')).toBe('INPUT_RUNNING');
+});

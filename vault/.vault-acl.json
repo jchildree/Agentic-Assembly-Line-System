@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.1",
+  "agents": {
+    "input-ai": {
+      "write": [
+        "{project-slug}/memory/input/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/queries/**",
+        "{project-slug}/handover/PHASE-*-INPUT-TO-*.md",
+        "memory/input/**",
+        "queries/**"
+      ],
+      "read": [
+        "{project-slug}/memory/input/**",
+        "{project-slug}/memory/build/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/queries/**",
+        "{project-slug}/handover/**",
+        "memory/input/**",
+        "memory/build/**",
+        "docs/**",
+        "queries/**",
+        "tools/**"
+      ]
+    },
+    "build-ai": {
+      "write": [
+        "{project-slug}/memory/build/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/queries/**",
+        "{project-slug}/handover/PHASE-*-BUILD-TO-*.md",
+        "memory/build/**",
+        "queries/**",
+        "tools/**"
+      ],
+      "read": [
+        "{project-slug}/memory/input/**",
+        "{project-slug}/memory/build/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/queries/**",
+        "{project-slug}/handover/**",
+        "memory/input/**",
+        "memory/build/**",
+        "docs/**",
+        "queries/**",
+        "tools/**"
+      ]
+    },
+    "qa-ai": {
+      "write": [
+        "{project-slug}/memory/qa/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/handover/PHASE-*-QA-TO-*.md",
+        "memory/qa/**"
+      ],
+      "read": [
+        "{project-slug}/memory/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/queries/**",
+        "{project-slug}/handover/**",
+        "memory/**",
+        "docs/**",
+        "queries/**",
+        "tools/**"
+      ]
+    },
+    "sorter": {
+      "write": [
+        "{project-slug}/memory/input/**",
+        "{project-slug}/memory/build/**",
+        "{project-slug}/memory/qa/**",
+        "{project-slug}/docs/**",
+        "{project-slug}/queries/**",
+        "memory/input/**",
+        "memory/build/**",
+        "queries/**",
+        "tools/**"
+      ],
+      "read": [
+        "**"
+      ]
+    },
+    "orchestrator": {
+      "write": ["_metadata.yml", "{project-slug}/handover/**"],
+      "read": ["**"]
+    }
+  }
+}

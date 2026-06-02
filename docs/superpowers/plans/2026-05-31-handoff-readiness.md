@@ -22,11 +22,10 @@ Files created or modified by this plan:
 - `docs/Obsidian Vault/Agentic Assembly Line/Risk Register.md` -- MODIFY: transcribe R-01..R-11, classify all rows (Bundle E).
 - `schemas/handover.schema.json` -- CREATE: full JSON Schema draft-07 for the ADR-003 envelope (Bundle A).
 - `schemas/test/handover.schema.test.js` -- CREATE: ajv validation tests (valid + malformed) (Bundle A).
-- `schemas/fixtures/handover-valid.md` -- CREATE: the ADR-003 example envelope as a fixture (Bundle A).
-- `schemas/fixtures/handover-invalid.md` -- CREATE: a malformed envelope fixture (Bundle A).
+- `schemas/fixtures/handover-valid.md`, `schemas/fixtures/handover-invalid.md` -- CREATE: fixtures (Bundle A).
 - `vault/.vault-acl.json` -- CREATE: the ADR-002 permission map (Bundle A).
 - `hooks/vault-acl.js` -- CREATE: the ACL hook from ADR-002 (Bundle A).
-- `hooks/test/vault-acl.test.js` -- CREATE: legal-write-passes / illegal-write-denied tests (Bundle A).
+- `hooks/test/vault-acl.test.js` -- CREATE: permission tests (Bundle A).
 - `docs/contracts/adapter-interface.md` -- CREATE: consolidated normative adapter contract (Bundle A).
 - `package.json` -- CREATE: orchestrator app manifest, pinned deps (Bundle C).
 - `SETUP.md` -- CREATE: install + credential + run-one-sample doc (Bundle C).
@@ -41,12 +40,12 @@ Files created or modified by this plan:
 ## Task 1: Reconcile Plan v1.1 vault layout (Bundle E)
 
 **Files:**
-- Modify: `docs/Project_Proposal_Plan_AAL_v1.1.md` (lines 85, 155-158, 244, 269-272, 348 carry stale layout; line 89, 187, 348 cite `/docs/adr/`)
+- Modify: `docs/Project_Proposal_Plan_AAL_v1.1.md` (lines 85, 155-158, 244, 269-272, 348 carry stale layout; lines 89, 187, 348 cite `/docs/adr/`)
 
-- [ ] **Step 1: Read the conflicting sections**
+- [ ] **Step 1: Locate the conflicting sections**
 
-Run: open `docs/Project_Proposal_Plan_AAL_v1.1.md`, locate every `/shared/`, `/qa-only/`, `/qa-reports/`, `/handover/` reference and every `/docs/adr/` reference.
-Expected: the ASCII architecture box (lines ~155-158), the ACL table (lines ~269-272), and deliverable lines (85, 89, 187, 348).
+Run: `rg -n "qa-only|qa-reports|/shared/|/docs/adr/|/handover/" "docs/Project_Proposal_Plan_AAL_v1.1.md"`
+Expected: the ASCII architecture box (~155-158), the ACL table (~269-272), and deliverable lines (85, 89, 187, 348).
 
 - [ ] **Step 2: Replace the vault-layout references with the ADR-002 zone model**
 
@@ -59,20 +58,20 @@ The ratified layout (ADR-002) is:
     memory/{input,build,qa}/      <- per-project; qa private
     docs/  queries/  handover/    <- per-project; handover = ADR-003 envelopes only
 ```
-Replace the four-zone `/shared/ /qa-only/ /qa-reports/ /handover/` model everywhere it appears with this. The ACL table must match the ADR-002 permission matrix (Input writes `{slug}/memory/input/**`, QA private `{slug}/memory/qa/**`, etc.).
+Replace the four-zone `/shared/ /qa-only/ /qa-reports/ /handover/` model everywhere with this. The ACL table must match the ADR-002 permission matrix.
 
 - [ ] **Step 3: Replace `/docs/adr/INDEX.md` references with the vault-canonical index**
 
-ADR-013 retired `/docs/adr/`. Replace every `/docs/adr/INDEX.md` (and `/docs/adr/` path) with `docs/Obsidian Vault/Agentic Assembly Line/ADR Registry.md` (vault-canonical).
+ADR-013 retired `/docs/adr/`. Replace every `/docs/adr/INDEX.md` (and `/docs/adr/` path) with `docs/Obsidian Vault/Agentic Assembly Line/ADR Registry.md`.
 
 - [ ] **Step 4: Add a superseded-pointer note at each corrected site**
 
-At the top of each corrected section add one line: `> Layout corrected 2026-05-31 to ADR-002 zones (was the pre-ratification four-zone model). ADR-002 wins per the authoritative-source rule.`
+Add one line at the top of each corrected section: `> Layout corrected 2026-05-31 to ADR-002 zones (was the pre-ratification four-zone model). ADR-002 wins per the authoritative-source rule.`
 
 - [ ] **Step 5: Verify no stale tokens remain**
 
 Run: `rg -n "qa-only|qa-reports|/shared/|/docs/adr/" "docs/Project_Proposal_Plan_AAL_v1.1.md"`
-Expected: no matches (or only inside the superseded-pointer note quoting the old model).
+Expected: no matches outside the superseded-pointer note.
 
 - [ ] **Step 6: Commit**
 
@@ -92,30 +91,29 @@ git commit -m "docs: reconcile Plan v1.1 vault layout + ADR path to ratified ADR
 - [ ] **Step 1: Extract R-01..R-11 from Plan v1.1**
 
 Run: `rg -n "R-0[1-9]|R-1[01]" "docs/Project_Proposal_Plan_AAL_v1.1.md"`
-Expected: the eleven earlier risk rows with their text + mitigations.
+Expected: eleven earlier risk rows with text + mitigations.
 
 - [ ] **Step 2: Transcribe R-01..R-11 into the Risk Register table**
 
-Add a section above the existing ADR-001 risks:
+Add above the existing ADR-001 risks:
 ```markdown
 ## Earlier Risks (R-01 through R-11)
 
 | ID | Risk | Mitigation | Likelihood | Impact |
 |----|------|-----------|-----------|--------|
 | R-01 | <text from Plan> | <mitigation> | <Low/Med/High> | <Low/Med/High> |
-... (rows R-02 .. R-11)
 ```
-Fill each row from the Plan text. Classify likelihood/impact for every row (no "deferred").
+Fill each row R-01..R-11 from the Plan text. Classify likelihood/impact for every row (no "deferred").
 
-- [ ] **Step 3: Classify the R-12..R-15 rows too**
+- [ ] **Step 3: Classify R-12..R-15 too**
 
-Add Likelihood + Impact columns to the existing ADR-001 risk table (R-12 cost overrun, R-13 rate-limit, R-14 API drift, R-15 credential leak). R-15 is Impact High per REQ-009.
+Add Likelihood + Impact columns to the existing ADR-001 risk table. R-15 (credential leak) is Impact High per REQ-009.
 
 - [ ] **Step 4: Replace the deferred-classification note**
 
 Remove "Not yet formally classified ... deferred to Phase 03 kickoff." Replace with: `All rows classified 2026-05-31.`
 
-- [ ] **Step 5: Verify completeness**
+- [ ] **Step 5: Verify**
 
 Run: `rg -n "Not yet transcribed|Not yet formally classified|deferred" "docs/Obsidian Vault/Agentic Assembly Line/Risk Register.md"`
 Expected: no matches.
@@ -132,10 +130,9 @@ git commit -m "docs: complete Risk Register -- transcribe R-01..R-11, classify a
 ## Task 3: Handover JSON Schema + ajv tests (Bundle A)
 
 **Files:**
-- Create: `schemas/handover.schema.json`
-- Create: `schemas/fixtures/handover-valid.md`, `schemas/fixtures/handover-invalid.md`
+- Create: `schemas/handover.schema.json`, `schemas/fixtures/handover-valid.md`, `schemas/fixtures/handover-invalid.md`
 - Test: `schemas/test/handover.schema.test.js`
-- Source of truth: ADR-003 (envelope fields + JSON Schema excerpt at lines 85-102)
+- Source of truth: ADR-003 (envelope fields + JSON Schema excerpt)
 
 - [ ] **Step 1: Write the failing test**
 
@@ -152,8 +149,7 @@ addFormats(ajv);
 const validate = ajv.compile(schema);
 
 function envelope(fixture) {
-  const raw = fs.readFileSync(path.join(__dirname, "../fixtures", fixture), "utf8");
-  return matter(raw).data;
+  return matter(fs.readFileSync(path.join(__dirname, "../fixtures", fixture), "utf8")).data;
 }
 
 test("valid envelope passes", () => {
@@ -172,12 +168,12 @@ Expected: FAIL -- `handover.schema.json` not found.
 
 - [ ] **Step 3: Write the schema**
 
-Create `schemas/handover.schema.json` as full draft-07 covering every ADR-003 required field: `schema_version` (const "1.0"), `run_id`, `handover_id`, `phase_id`, `from_agent`, `from_provider`, `to_agent`, `to_provider`, `issued_at` (format date-time), `status` (enum READY/BLOCKED/RETURNED/SUPERSEDED), `replaces` (string|null), `languages_declared` (array of string), `source_files` (array of {path, sha256}), `acceptance_criteria` (array of {id, description}), `open_questions` (array), `blockers` (array), `confidence` (enum high/medium/low), `producer_run_log`, `producer_cost_estimate_usd` (number). Add optional `web_sources` (array of {url, tier int 1-4, confidence}) per ADR-007. `additionalProperties: false`.
+Create `schemas/handover.schema.json` as full draft-07 covering every ADR-003 required field: `schema_version` (const "1.0"), `run_id`, `handover_id`, `phase_id`, `from_agent`, `from_provider`, `to_agent`, `to_provider`, `issued_at` (format date-time), `status` (enum READY/BLOCKED/RETURNED/SUPERSEDED), `replaces` (string|null), `languages_declared` (array string), `source_files` (array {path, sha256}), `acceptance_criteria` (array {id, description}), `open_questions` (array), `blockers` (array), `confidence` (enum high/medium/low), `producer_run_log`, `producer_cost_estimate_usd` (number). Optional `web_sources` (array {url, tier int 1-4, confidence}) per ADR-007. `additionalProperties: false`.
 
 - [ ] **Step 4: Write the fixtures**
 
-`handover-valid.md`: the ADR-003 example envelope (lines 41-77) as YAML frontmatter + a body line.
-`handover-invalid.md`: same but `status: "BLOCKED"` with empty `blockers: []` AND drop the required `confidence` field (two violations).
+`handover-valid.md`: the ADR-003 example envelope as YAML frontmatter + a body line.
+`handover-invalid.md`: same but `status: "BLOCKED"` with empty `blockers: []` AND drop the required `confidence` field.
 
 - [ ] **Step 5: Run test to verify it passes**
 
@@ -196,8 +192,8 @@ git commit -m "feat: add handover JSON Schema (ADR-003) with ajv validation test
 ## Task 4: Vault ACL map + hook + tests (Bundle A)
 
 **Files:**
-- Create: `vault/.vault-acl.json` (copy the ADR-002 embedded map verbatim, lines 90-179)
-- Create: `hooks/vault-acl.js` (the ADR-002 hook impl, lines 190-232)
+- Create: `vault/.vault-acl.json` (copy ADR-002 embedded map verbatim)
+- Create: `hooks/vault-acl.js` (ADR-002 hook impl)
 - Test: `hooks/test/vault-acl.test.js`
 - Source of truth: ADR-002
 
@@ -209,13 +205,11 @@ process.env.AAL_VAULT_ROOT = path.join(__dirname, "../../vault");
 const { checkWritePermitted } = require("../vault-acl");
 
 test("legal write passes", () => {
-  const r = checkWritePermitted("input-ai", "demo/memory/input/note.md");
-  expect(r.allowed).toBe(true);
+  expect(checkWritePermitted("input-ai", "demo/memory/input/note.md").allowed).toBe(true);
 });
 
 test("illegal write denied", () => {
-  const r = checkWritePermitted("input-ai", "demo/memory/qa/secret.md");
-  expect(r.allowed).toBe(false);
+  expect(checkWritePermitted("input-ai", "demo/memory/qa/secret.md").allowed).toBe(false);
 });
 
 test("unknown agent denied", () => {
@@ -230,11 +224,11 @@ Expected: FAIL -- cannot find `../vault-acl` or ACL file.
 
 - [ ] **Step 3: Create the ACL map**
 
-Copy the ADR-002 `.vault-acl.json` block (lines 90-179) verbatim into `vault/.vault-acl.json`. Verify it is valid JSON, no BOM. The map already reflects the corrected QA `{slug}/docs/**` WRITE access.
+Copy the ADR-002 `.vault-acl.json` block verbatim into `vault/.vault-acl.json`. Valid JSON, no BOM. The map reflects the corrected QA `{slug}/docs/**` WRITE access.
 
 - [ ] **Step 4: Create the hook**
 
-Copy the ADR-002 `vault-acl.js` (lines 190-232) into `hooks/vault-acl.js`. It substitutes `{project-slug}` at runtime; in the test the path `demo/...` matches `{project-slug}/...` patterns via minimatch only after substitution -- so the hook must replace `{project-slug}` with the first path segment before matching. Add that substitution in `checkWritePermitted` before the `minimatch` loop.
+Copy the ADR-002 `vault-acl.js` into `hooks/vault-acl.js`. The hook must replace `{project-slug}` with the first path segment before the `minimatch` loop, so `demo/...` matches `{project-slug}/...` patterns.
 
 - [ ] **Step 5: Run test to verify it passes**
 
@@ -271,7 +265,7 @@ One normative doc, enough that a new adapter is writable from it alone:
 - [ ] **Step 2: Verify cross-references resolve**
 
 Run: `rg -n "runAgent|OK \\| BLOCKED|costEstimate" docs/contracts/adapter-interface.md`
-Expected: signature, status enum, and costEstimate shape all present.
+Expected: signature, status enum, costEstimate shape all present.
 
 - [ ] **Step 3: Commit**
 
@@ -285,9 +279,8 @@ git commit -m "docs: add consolidated adapter-interface contract (Bundle A)"
 ## Task 6: Repo skeleton + package.json + SETUP.md (Bundle C)
 
 **Files:**
-- Create: `orchestrator/`, `adapters/`, `runs/`, `logs/` (with `.gitkeep`); `schemas/`, `hooks/`, `vault/` already exist from Tasks 3-4.
-- Create: `package.json`
-- Create: `SETUP.md`
+- Create: `orchestrator/`, `adapters/`, `runs/`, `logs/` (with `.gitkeep`); `schemas/`, `hooks/`, `vault/` exist from Tasks 3-4.
+- Create: `package.json`, `SETUP.md`
 - Source of truth: spec Bundle C; ADR-010 (Lazy Scaffolding governs files INSIDE these dirs; top-level skeleton is fixed).
 
 - [ ] **Step 1: Create the skeleton dirs**
@@ -299,9 +292,9 @@ for d in orchestrator adapters runs logs; do touch "$d/.gitkeep"; done
 
 - [ ] **Step 2: Create package.json**
 
-Orchestrator app manifest (distinct from `.claude/hooks/package.json`). Pin: `ajv`, `ajv-formats`, `gray-matter`, `minimatch`, plus provider SDKs per ADR-001 (`@anthropic-ai/sdk`, `openai`, `@google/generative-ai`). Dev: `jest`. Add `"engines": { "node": ">=20" }`. Scripts: `"test": "jest"`, `"validate:handover": "jest schemas/test"`, `"validate:acl": "jest hooks/test"`.
+Orchestrator app manifest (distinct from `.claude/hooks/package.json`). Pin: `ajv`, `ajv-formats`, `gray-matter`, `minimatch`, plus provider SDKs per ADR-001 (`@anthropic-ai/sdk`, `openai`, `@google/generative-ai`). Dev: `jest`. `"engines": { "node": ">=20" }`. Scripts: `"test": "jest"`, `"validate:handover": "jest schemas/test"`, `"validate:acl": "jest hooks/test"`.
 
-- [ ] **Step 3: Install + run tests to verify manifest**
+- [ ] **Step 3: Install + run tests**
 
 Run: `npm install && npm test`
 Expected: Tasks 3-4 tests PASS under the new manifest.
@@ -325,29 +318,19 @@ git commit -m "feat: orchestrator repo skeleton, pinned package.json, SETUP.md (
 - Create: `.github/workflows/validate-handover.yml`, `validate-vault-acl.yml`, `validate-phase-registry.yml`, `validate-adr-impact-matrix.yml`, `validate-adr-status-transitions.yml`
 - Source of truth: spec Bundle D; existing local gates (`.audit/hooks/pre-push`, `.claude/skills/phase/check-focus-invariant.sh`).
 
-- [ ] **Step 1: validate-handover.yml**
+- [ ] **Step 1: validate-handover.yml** -- on PRs touching `schemas/**` or `**/handover/**`: `npm ci` then `npm run validate:handover`. Node 20.
 
-On PRs touching `schemas/**` or `**/handover/**`: `npm ci` then `npm run validate:handover`. Node 20.
+- [ ] **Step 2: validate-vault-acl.yml** -- on PRs touching `vault/**` or `hooks/**`: `npm ci` then `npm run validate:acl`.
 
-- [ ] **Step 2: validate-vault-acl.yml**
+- [ ] **Step 3: validate-phase-registry.yml** -- on PRs touching `docs/phase-status/**`: run `.claude/skills/phase/check-focus-invariant.sh`; fail if exit != 0.
 
-On PRs touching `vault/**` or `hooks/**`: `npm ci` then `npm run validate:acl`.
+- [ ] **Step 4: validate-adr-impact-matrix.yml** -- on PRs touching `docs/Obsidian Vault/Agentic Assembly Line/ADR-*.md`: assert `docs/IMPACT-MATRIX.md` changed in the same PR via `git diff --name-only origin/main...HEAD`.
 
-- [ ] **Step 3: validate-phase-registry.yml**
-
-On PRs touching `docs/phase-status/**`: run `.claude/skills/phase/check-focus-invariant.sh`; fail if exit != 0 (enforces one-FOCUS).
-
-- [ ] **Step 4: validate-adr-impact-matrix.yml**
-
-On PRs touching `docs/Obsidian Vault/Agentic Assembly Line/ADR-*.md`: assert `docs/IMPACT-MATRIX.md` changed in the same PR (the "ratification PR must update the matrix" rule). Use `git diff --name-only origin/main...HEAD`.
-
-- [ ] **Step 5: validate-adr-status-transitions.yml**
-
-On the same ADR paths: assert every `**Status:**` value is one of PROPOSED/ACCEPTED/DEPRECATED (ADR Registry rule). Grep-based check, fail on any other token.
+- [ ] **Step 5: validate-adr-status-transitions.yml** -- on the same ADR paths: assert every `**Status:**` value is one of PROPOSED/ACCEPTED/DEPRECATED. Fail on any other token.
 
 - [ ] **Step 6: Lint workflows locally**
 
-Run: `for f in .github/workflows/validate-*.yml; do python -c "import yaml,sys; yaml.safe_load(open('$f')); print('ok', '$f')"; done`
+Run: `for f in .github/workflows/validate-*.yml; do python -c "import yaml; yaml.safe_load(open('$f')); print('ok','$f')"; done`
 Expected: `ok` for all five.
 
 - [ ] **Step 7: Commit**

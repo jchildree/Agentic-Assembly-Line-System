@@ -1,7 +1,7 @@
 # REQ-003 QA AI
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-26
 **Phase Gate:** Phase 05
 **Source:** Excalidraw 03, 03.1, 03.2

@@ -1,0 +1,4 @@
+# Paths listed here require Owner review before merge.
+
+# ADR-007: Web source tiers are a privilege boundary -- only Owner can expand them.
+vault/docs/web-source-tiers.md @jchildree87

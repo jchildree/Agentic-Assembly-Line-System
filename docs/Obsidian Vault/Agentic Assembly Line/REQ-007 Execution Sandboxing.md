@@ -1,7 +1,7 @@
 # REQ-007 Execution Sandboxing
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-29
 **Phase Gate:** Phase 04
 **Source:** gap analysis vs coding-agent runtime, ADR-001, ADR-010

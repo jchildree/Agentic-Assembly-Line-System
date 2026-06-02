@@ -10,20 +10,22 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 | Phase | Title | Status | Gating ADRs |
 |-------|-------|--------|-------------|
 | 01 | Foundation & Governance | COMPLETE | -- |
-| 02 | Shared Memory Substrate | FOCUS | ADR-001, ADR-002 |
-| 03 | Input AI | UNBLOCKED | ADR-001, ADR-002, ADR-003, ADR-001A |
-| 04 | Build AI | UNBLOCKED | ADR-003, ADR-005, ADR-008 |
+| 02 | Shared Memory Substrate | COMPLETE | ADR-001, ADR-002 |
+| 03 | Input AI | COMPLETE | ADR-001, ADR-002, ADR-003, ADR-001A |
+| 04 | Build AI | FOCUS | ADR-003, ADR-005, ADR-008 |
 | 05 | QA AI | UNBLOCKED | ADR-002, ADR-003 |
 | 06 | UAT Create | UNBLOCKED | ADR-006 |
 | 07 | Integration & Ratification | DORMANT | All above |
 
-## Phase Status (2026-05-31)
+## Phase Status (2026-06-01, updated Phase 03 complete)
 
 All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
 - Phase 01 -> COMPLETE: governance scaffolding shipped, all gating ADRs ACCEPTED.
-- Phase 02 -> FOCUS: memory substrate engineering is the current work item (ADR-001 + ADR-002 cleared).
-- Phases 03-06 -> UNBLOCKED: gating ADRs ACCEPTED; each carries its wire proof as a P0 acceptance criterion verified at that phase FOCUS -> COMPLETE.
+- Phase 02 -> COMPLETE: memory substrate shipped; 62/62 tests pass; all P0 wire-proof criteria met (2026-06-01).
+- Phase 03 -> COMPLETE: Input AI shipped; 95/95 tests pass; all P0 wire-proof criteria met (2026-06-01).
+- Phase 04 -> FOCUS: Build AI is the current work item; gating ADRs (ADR-003, ADR-005, ADR-008) all ACCEPTED.
+- Phases 05-06 -> UNBLOCKED: gating ADRs ACCEPTED; each carries its wire proof as a P0 acceptance criterion verified at that phase FOCUS -> COMPLETE.
 - Phase 07 remains DORMANT until 03-06 complete.
 
 One-FOCUS invariant holds: Phase 02 is the sole FOCUS.

@@ -1,7 +1,7 @@
 # REQ-001 Input AI
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-26
 **Phase Gate:** Phase 03
 **Source:** Excalidraw 01, 01.1, 01.2, 00
