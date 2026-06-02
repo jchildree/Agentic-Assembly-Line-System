@@ -61,5 +61,10 @@ test('runAgent uses CLAUDE_MODEL env var when set', async () => {
   const args = runBuildAI.mock.calls[0][0];
   expect(args.chat).toBeDefined();
   expect(typeof args.chat.sendMessage).toBe('function');
+  // Verify the model actually reaches messages.create
+  const resp = await args.chat.sendMessage('test');
+  expect(mockCreate).toHaveBeenCalledWith(
+    expect.objectContaining({ model: 'claude-opus-4-8' })
+  );
   delete process.env.CLAUDE_MODEL;
 });

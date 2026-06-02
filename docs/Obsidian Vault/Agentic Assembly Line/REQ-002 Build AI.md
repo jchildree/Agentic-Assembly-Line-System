@@ -75,6 +75,8 @@ Triggered when Build has questions or update requests for Input AI.
 
 Both report types are Artifacts (ADR-003) written to `/vault/{project-slug}/docs/` and SHA-pinned in a RETURNED handover envelope back to Input AI.
 
+**Phase 04 code gap:** `build-ai-loop.js` currently passes questions directly in the BLOCK signal without spawning an Inquiry Subagent or searching memory. The memory search step and Q&A/Question Report generation are not yet implemented. This is a Phase 04 P1 item before Phase 05 starts.
+
 ### 5. Build Completion Report (02.2)
 
 Triggered when Build determines the phase is complete.

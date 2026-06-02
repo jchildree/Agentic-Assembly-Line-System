@@ -38,17 +38,17 @@ test('happy path: INIT -> OWNER_UAT, total cost 4', async () => {
   expect(result.total_usd).toBeCloseTo(4);
 });
 
-// REQ-006: cost cap breach aborts and writes checkpoint
-test('cost cap breach -> ABORTED + checkpoint written', async () => {
+// REQ-006: cost cap breach aborts and writes snapshot
+test('cost cap breach -> ABORTED + snapshot written', async () => {
   const result = await executeRun({ runId: 'run-002', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
   expect(result.state).toBe('ABORTED');
-  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-002', 'checkpoint.json'), 'utf8'));
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-002', 'snapshot.json'), 'utf8'));
   expect(cp.reason).toBe('cap_breach');
   expect(cp.runId).toBe('run-002');
 });
 
-// REQ-006: resume from checkpoint continues from last state
-test('resume from ABORTED checkpoint with raised cap reaches OWNER_UAT', async () => {
+// REQ-006: resume from snapshot continues from last state
+test('resume from ABORTED snapshot with raised cap reaches OWNER_UAT', async () => {
   await executeRun({ runId: 'run-003', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
   const result = await resumeRun({ runId: 'run-003', newCapUsd: 100, adapters: okAdapters(), runsDir, logsDir });
   expect(result.state).toBe('OWNER_UAT');
@@ -80,7 +80,7 @@ test('adapter ERROR transitions to ABORTED', async () => {
   };
   const result = await executeRun({ runId: 'run-006', capUsd: 100, adapters, runsDir, logsDir });
   expect(result.state).toBe('ABORTED');
-  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-006', 'checkpoint.json'), 'utf8'));
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-006', 'snapshot.json'), 'utf8'));
   expect(cp.reason).toBe('adapter_error');
 });
 

@@ -36,11 +36,12 @@ function writeHandover({ envelope, body, outPath }) {
 
 const AGENT_LABEL = { 'input-ai': 'INPUT', 'build-ai': 'BUILD', 'qa-ai': 'QA', 'orchestrator': 'ORCH' };
 
-function buildOutPath(vaultRoot, projectSlug, fromAgent, toAgent, _runId) {
+function buildOutPath(vaultRoot, projectSlug, fromAgent, toAgent, _runId, phaseId = '03') {
   const ts   = new Date().toISOString().replace(/:/g, '-').replace(/\..+$/, 'Z');
   const from = AGENT_LABEL[fromAgent] || fromAgent.toUpperCase();
   const to   = AGENT_LABEL[toAgent]   || toAgent.toUpperCase();
-  const filename = `PHASE-03-${from}-TO-${to}-${ts}.md`;
+  const phase = String(phaseId).padStart(2, '0');
+  const filename = `PHASE-${phase}-${from}-TO-${to}-${ts}.md`;
   return path.join(vaultRoot, projectSlug, 'handover', filename);
 }
 

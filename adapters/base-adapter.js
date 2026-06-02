@@ -1,10 +1,12 @@
 const DEFAULT_MAX_RETRIES = 6;
-const DEFAULT_BASE_BACKOFF_MS = 1000;
+const DEFAULT_BASE_BACKOFF_MS = 2000;
+const DEFAULT_MAX_BACKOFF_MS  = 60_000;
 const DEFAULT_BUDGET_MS = 30 * 60 * 1000;
 
 async function runWithRetry(fn, {
   maxRetries    = DEFAULT_MAX_RETRIES,
   baseBackoffMs = DEFAULT_BASE_BACKOFF_MS,
+  maxBackoffMs  = DEFAULT_MAX_BACKOFF_MS,
   budgetMs      = DEFAULT_BUDGET_MS
 } = {}) {
   const deadline = Date.now() + budgetMs;
@@ -15,7 +17,7 @@ async function runWithRetry(fn, {
     if (result.status !== 'RETRYABLE') return result;
     attempt++;
     if (attempt > maxRetries || Date.now() >= deadline) break;
-    await _sleep(baseBackoffMs * Math.pow(2, attempt - 1));
+    await _sleep(Math.min(baseBackoffMs * Math.pow(2, attempt - 1), maxBackoffMs));
   }
 
   return { status: 'ERROR', reportFilePath: null, costEstimate: null };
@@ -23,4 +25,4 @@ async function runWithRetry(fn, {
 
 function _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-module.exports = { runWithRetry, DEFAULT_MAX_RETRIES, DEFAULT_BUDGET_MS };
+module.exports = { runWithRetry, DEFAULT_MAX_RETRIES, DEFAULT_MAX_BACKOFF_MS, DEFAULT_BUDGET_MS };

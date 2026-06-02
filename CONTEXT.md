@@ -27,7 +27,7 @@ The deterministic routing script that classifies and routes all memory writes to
 _Avoid_: router, dispatcher, classifier, memory manager
 
 **Handover Subagent**:
-A forked subagent spawned by Input AI (and QA AI) to generate Handover Reports and run the Makeover validation loop. Operates independently of the parent agent's context. Responsible for validating that Input AI responses actually answer QA questions before a Handover is written.
+A forked subagent spawned by Input AI, Build AI, or QA AI to generate Handover Reports and seal the outgoing Handover envelope. Operates independently of the parent agent's context. For Input AI and QA AI, the Handover Subagent also runs the Makeover validation loop. For Build AI, it generates the Build Completion Report, SHA-pins artifacts, and seals the Handover to QA AI -- no Makeover loop applies.
 _Avoid_: handover agent, report generator, subagent
 
 **Inquiry Subagent**:
@@ -59,6 +59,10 @@ _Avoid_: QA queue, review queue, pending list
 **Checkpoint**:
 A marker QA AI writes to `/vault/{project-slug}/memory/qa/` after each invocation, recording the last staging-list item processed. The next invocation starts from this marker.
 _Avoid_: cursor, offset, last-read marker
+
+**Run Snapshot**:
+The orchestrator-level run state file written to `runs/{run_id}/snapshot.json` after each agent boundary. Used for crash recovery and Owner-initiated resume. Distinct from the QA Checkpoint -- the Run Snapshot tracks orchestrator state; the Checkpoint tracks QA's position in the Staging List.
+_Avoid_: checkpoint (reserved for QA staging cursor), run state, recovery file
 
 ### Handover and Reports
 

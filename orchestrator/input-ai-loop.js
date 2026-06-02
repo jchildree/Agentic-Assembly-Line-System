@@ -1,14 +1,11 @@
 const readline = require('readline');
 const fs = require('fs');
 const path = require('path');
+const { extractSignal } = require('./signal-extractor');
+const { costUsd } = require('../config/pricing');
 
 const COMPLETION_SIGNAL = '"action":"handover"';
 const COMPRESS_EVERY = 10;
-
-// Gemini-1.5-Flash pricing (USD per 1M tokens, as of 2026).
-// Kept here -- not in ADR -- because pricing changes independently of decisions.
-const PRICE_IN_PER_M  = 0.075;
-const PRICE_OUT_PER_M = 0.30;
 
 async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, priorHandover }) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -50,7 +47,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       turnCount++;
     }
 
-    const signal = extractSignal(response);
+    const signal = extractSignal(response, 'handover');
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'input-ai', 'build-ai', runId);
     const webSources = dedupeWebSources(allSources);
 
@@ -78,7 +75,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       blockers: isBlocked ? outOfScope.map(l => `Language out of scope: ${l} (not in permitted_languages)`) : [],
       confidence: isBlocked ? 'low' : 'high',
       producer_run_log: `runs/${runId}/input-ai.log`,
-      producer_cost_estimate_usd: costUsd(totalUsage),
+      producer_cost_estimate_usd: costUsd('gemini', totalUsage),
       ...(webSources.length > 0 ? { web_sources: webSources } : {})
     };
 
@@ -88,7 +85,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       reportFilePath,
       status: 'OK',
       envelopeStatus: 'READY',
-      costEstimate: { provider: 'gemini', usd: costUsd(totalUsage), ...totalUsage, raw: {} }
+      costEstimate: { provider: 'gemini', usd: costUsd('gemini', totalUsage), ...totalUsage, raw: {} }
     };
 
   } finally {
@@ -111,32 +108,6 @@ async function sendAndExtract(chat, message) {
     .filter(c => c.web)
     .map(c => ({ url: c.web.uri, tier: 2, confidence: 'medium' }));
   return { text, usage, sources };
-}
-
-function extractSignal(text) {
-  let depth = 0;
-  let start = -1;
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === '{') {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (text[i] === '}') {
-      depth--;
-      if (depth === 0 && start !== -1) {
-        const candidate = text.slice(start, i + 1);
-        try {
-          const parsed = JSON.parse(candidate);
-          if (parsed.action === 'handover') return parsed;
-        } catch { /* not valid JSON, keep scanning */ }
-        start = -1;
-      }
-    }
-  }
-  return { languages: [], summary: '' };
-}
-
-function costUsd({ tokens_in, tokens_out }) {
-  return (tokens_in / 1_000_000) * PRICE_IN_PER_M + (tokens_out / 1_000_000) * PRICE_OUT_PER_M;
 }
 
 function accumulate(total, delta) {
@@ -170,4 +141,4 @@ function checkCeiling(declared, permitted) {
   return declared.filter(l => !permitted.includes(l.toLowerCase()));
 }
 
-module.exports = { runInputAI, sendAndExtract, costUsd };
+module.exports = { runInputAI, sendAndExtract };

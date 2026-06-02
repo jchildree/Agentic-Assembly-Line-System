@@ -23,7 +23,8 @@ function makeChat(responses) {
           usage: { input_tokens: 10, output_tokens: 5 }
         }
       });
-    })
+    }),
+    compress: jest.fn()
   };
 }
 

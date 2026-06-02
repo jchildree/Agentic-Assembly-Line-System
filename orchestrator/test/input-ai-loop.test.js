@@ -10,7 +10,8 @@ jest.mock('readline', () => ({
   })
 }));
 
-const { runInputAI, sendAndExtract, costUsd } = require('../input-ai-loop');
+const { runInputAI, sendAndExtract } = require('../input-ai-loop');
+const { costUsd } = require('../../config/pricing');
 
 function makeChat(responses) {
   let i = 0;
@@ -79,11 +80,11 @@ test('sendAndExtract extracts web sources from grounding chunks', async () => {
 });
 
 test('costUsd returns positive number for non-zero tokens', () => {
-  expect(costUsd({ tokens_in: 1000, tokens_out: 500 })).toBeGreaterThan(0);
+  expect(costUsd('gemini', { tokens_in: 1000, tokens_out: 500 })).toBeGreaterThan(0);
 });
 
 test('costUsd returns 0 for zero tokens', () => {
-  expect(costUsd({ tokens_in: 0, tokens_out: 0 })).toBe(0);
+  expect(costUsd('gemini', { tokens_in: 0, tokens_out: 0 })).toBe(0);
 });
 
 test('runInputAI returns OK when Gemini emits completion signal', async () => {

@@ -19,7 +19,7 @@ const SYSTEM_PROMPT = [
   'Replace "summary" with a brief summary of all requirements gathered.'
 ].join('\n');
 
-async function runAgent({ handoverFilePath, runId, agentId, vaultRoot = 'vault' }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY env var required for Input AI adapter');
 
@@ -32,7 +32,6 @@ async function runAgent({ handoverFilePath, runId, agentId, vaultRoot = 'vault' 
   });
 
   const chat = model.startChat({ history: [] });
-  const projectSlug = process.env.AAL_PROJECT_SLUG || 'default';
 
   return runInputAI({
     chat,

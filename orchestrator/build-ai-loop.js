@@ -2,15 +2,16 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { buildCompletionReport } = require('./build-report');
+const { extractSignal } = require('./signal-extractor');
+const { costUsd } = require('../config/pricing');
+const { assertCompressible } = require('./chat-session');
 
 const COMPLETION_SIGNAL = '"action":"complete"';
 const BLOCK_SIGNAL = '"action":"block"';
 const COMPRESS_EVERY = 10;
 
-const PRICE_IN_PER_M  = 0.003;
-const PRICE_OUT_PER_M = 0.015;
-
 async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, inputHandoverPath }) {
+  assertCompressible(chat);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
@@ -40,6 +41,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
           'Summarize build progress so far. What has been built? What remains?'
         );
         accumulate(totalUsage, cu);
+        chat.compress(summary);
         console.log(`[Context compressed at turn ${turnCount}]`);
       }
 
@@ -52,7 +54,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       turnCount++;
     }
 
-    const costEst = { provider: 'claude', tier: 'ultra', usd: costUsd(totalUsage), ...totalUsage, raw: {} };
+    const costEst = { provider: 'claude', tier: 'ultra', usd: costUsd('claude', totalUsage), ...totalUsage, raw: {} };
 
     if (response.includes(BLOCK_SIGNAL)) {
       const signal = extractSignal(response, 'block');
@@ -152,31 +154,6 @@ async function sendAndExtractBuild(chat, message) {
       tokens_out: usage.output_tokens || 0
     }
   };
-}
-
-function extractSignal(text, action) {
-  let depth = 0, start = -1;
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === '{') {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (text[i] === '}') {
-      depth--;
-      if (depth === 0 && start !== -1) {
-        const candidate = text.slice(start, i + 1);
-        try {
-          const parsed = JSON.parse(candidate);
-          if (parsed.action === action) return parsed;
-        } catch { /* keep scanning */ }
-        start = -1;
-      }
-    }
-  }
-  return {};
-}
-
-function costUsd({ tokens_in, tokens_out }) {
-  return (tokens_in / 1_000_000) * PRICE_IN_PER_M + (tokens_out / 1_000_000) * PRICE_OUT_PER_M;
 }
 
 function accumulate(total, delta) {
