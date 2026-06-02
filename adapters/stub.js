@@ -1,3 +1,11 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { writeHandover } = require('../orchestrator/handover-producer');
+
+const AGENT_TO_NEXT = { 'input-ai': 'build-ai', 'build-ai': 'qa-ai', 'qa-ai': 'orchestrator' };
+const AGENT_PROVIDER = { 'input-ai': 'gemini', 'build-ai': 'claude-code', 'qa-ai': 'openai', 'orchestrator': 'stub' };
+
 function createStub({
   status         = 'OK',
   envelopeStatus = 'READY',
@@ -9,8 +17,45 @@ function createStub({
     async runAgent({ handoverFilePath, runId, agentId }) {
       calls++;
       const effectiveStatus = (calls <= failTimes) ? 'RETRYABLE' : status;
+
+      if (effectiveStatus !== 'OK') {
+        return {
+          reportFilePath: null,
+          status: effectiveStatus,
+          envelopeStatus,
+          costEstimate: { provider: 'stub', usd: costUsd, tokens_in: 100, tokens_out: 50, raw: {} }
+        };
+      }
+
+      const toAgent = AGENT_TO_NEXT[agentId] || 'orchestrator';
+      const envelope = {
+        schema_version: '1.0',
+        run_id: runId,
+        handover_id: `${agentId.toUpperCase()}-TO-${toAgent.toUpperCase()}-${runId}`,
+        phase_id: '03',
+        from_agent: agentId,
+        from_provider: AGENT_PROVIDER[agentId] || 'stub',
+        to_agent: toAgent,
+        to_provider: AGENT_PROVIDER[toAgent] || 'stub',
+        issued_at: new Date().toISOString(),
+        status: envelopeStatus,
+        replaces: null,
+        languages_declared: ['javascript'],
+        source_files: [],
+        acceptance_criteria: [{ id: 'AC-stub-01', description: 'Stub criteria.' }],
+        open_questions: [],
+        blockers: [],
+        confidence: 'high',
+        producer_run_log: `runs/${runId}/${agentId}.log`,
+        producer_cost_estimate_usd: costUsd
+      };
+
+      const outDir = fs.mkdtempSync(path.join(os.tmpdir(), `stub-${runId}-`));
+      const outPath = path.join(outDir, `${agentId}-handover.md`);
+      writeHandover({ envelope, body: '', outPath });
+
       return {
-        reportFilePath: `stub-out/${runId}/${agentId}-handover.md`,
+        reportFilePath: outPath,
         status: effectiveStatus,
         envelopeStatus,
         costEstimate: { provider: 'stub', usd: costUsd, tokens_in: 100, tokens_out: 50, raw: {} }

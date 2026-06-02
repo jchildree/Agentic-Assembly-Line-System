@@ -4,6 +4,7 @@ const { writeCheckpoint, readCheckpoint } = require('./checkpoint');
 const { AclGuard } = require('./acl-guard');
 const { notify } = require('./notifications');
 const { emitCostReport, updateDailyRollup } = require('./observability');
+const { readAndValidateHandover } = require('./handover-producer');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -66,6 +67,17 @@ async function executeRun({
         notify(logsDir, 'cost_breach', { runId, state });
         state = advance(state, 'cap');
         break;
+      }
+
+      if (envelopePath) {
+        try {
+          readAndValidateHandover(envelopePath);
+        } catch (err) {
+          writeCheckpoint(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'invalid_handover' });
+          notify(logsDir, 'adapter_error', { runId, state, agentId, detail: err.message });
+          state = advance(state, 'error');
+          break;
+        }
       }
 
       const event = (agentId === 'qa-ai' && result.envelopeStatus === 'RETURNED') ? 'returned' : 'ok';
