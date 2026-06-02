@@ -11,7 +11,7 @@ triggers:
   - "specification"
 cache_key: "writing-plans-2.0"
 dependencies: []
-disable-model-invocation: true
+disable-model-invocation: false
 description: Use when you have a spec or requirements for a multi-step task, before touching code
 ---
 
