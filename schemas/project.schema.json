@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AAL Project Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "project_slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Kebab-case project identifier. Must match the vault subfolder name."
+    },
+    "permitted_languages": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Implementation language ceiling for this project (ADR-008). Absent or empty = no ceiling."
+    }
+  }
+}

@@ -2,3 +2,6 @@
 
 # ADR-007: Web source tiers are a privilege boundary -- only Owner can expand them.
 vault/docs/web-source-tiers.md @jchildree87
+
+# ADR-008: permitted_languages ceiling is Owner-controlled.
+vault/**/project.yaml @jchildree87
