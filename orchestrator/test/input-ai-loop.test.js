@@ -1,0 +1,155 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+jest.mock('readline', () => ({
+  createInterface: jest.fn().mockReturnValue({
+    question: jest.fn((q, cb) => cb('user reply')),
+    close: jest.fn()
+  })
+}));
+
+const { runInputAI, sendAndExtract, costUsd } = require('../input-ai-loop');
+
+function makeChat(responses) {
+  let i = 0;
+  return {
+    sendMessage: jest.fn().mockImplementation(() => {
+      const text = responses[i] || 'continue';
+      i++;
+      return Promise.resolve({
+        response: {
+          text: () => text,
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 },
+          candidates: [{ groundingMetadata: { groundingChunks: [] } }]
+        }
+      });
+    })
+  };
+}
+
+function makeProducer(vaultRoot) {
+  return {
+    writeHandover: jest.fn().mockImplementation(({ outPath }) => {
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, '---\nfrom_agent: input-ai\n---\nbody', 'utf8');
+      return outPath;
+    }),
+    validateEnvelope: jest.fn(),
+    buildOutPath: jest.fn().mockImplementation((vaultRoot, slug) => {
+      return path.join(vaultRoot, slug, 'handover', 'PHASE-03-INPUT-TO-BUILD-test.md');
+    })
+  };
+}
+
+const stubSorter = { route: jest.fn().mockReturnValue('proj/docs/'), appendToPendingReview: jest.fn() };
+
+test('sendAndExtract returns text + usage + sources', async () => {
+  const chat = makeChat(['hello world']);
+  const result = await sendAndExtract(chat, 'hi');
+  expect(result.text).toBe('hello world');
+  expect(result.usage.tokens_in).toBe(10);
+  expect(result.usage.tokens_out).toBe(5);
+  expect(result.sources).toEqual([]);
+});
+
+test('sendAndExtract extracts web sources from grounding chunks', async () => {
+  const chat = {
+    sendMessage: jest.fn().mockResolvedValue({
+      response: {
+        text: () => 'found something',
+        usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 3, totalTokenCount: 8 },
+        candidates: [{
+          groundingMetadata: {
+            groundingChunks: [
+              { web: { uri: 'https://docs.python.org', title: 'Python docs' } },
+              { web: { uri: 'https://mdn.mozilla.org', title: 'MDN' } }
+            ]
+          }
+        }]
+      }
+    })
+  };
+  const result = await sendAndExtract(chat, 'search web');
+  expect(result.sources).toHaveLength(2);
+  expect(result.sources[0].url).toBe('https://docs.python.org');
+  expect(result.sources[0].tier).toBe(2);
+  expect(result.sources[0].confidence).toBe('medium');
+});
+
+test('costUsd returns positive number for non-zero tokens', () => {
+  expect(costUsd({ tokens_in: 1000, tokens_out: 500 })).toBeGreaterThan(0);
+});
+
+test('costUsd returns 0 for zero tokens', () => {
+  expect(costUsd({ tokens_in: 0, tokens_out: 0 })).toBe(0);
+});
+
+test('runInputAI returns OK when Gemini emits completion signal', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-test-'));
+  const signal = JSON.stringify({ action: 'handover', languages: ['javascript'], summary: 'Done.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  const result = await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: producer,
+    sorter: stubSorter,
+    runId: 'run-001',
+    priorHandover: null
+  });
+
+  expect(result.status).toBe('OK');
+  expect(result.envelopeStatus).toBe('READY');
+  expect(result.costEstimate.provider).toBe('gemini');
+  expect(result.costEstimate.usd).toBeGreaterThanOrEqual(0);
+  expect(typeof result.reportFilePath).toBe('string');
+});
+
+test('runInputAI calls writeHandover with correct fields', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-test2-'));
+  const signal = JSON.stringify({ action: 'handover', languages: ['python'], summary: 'Reqs done.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: producer,
+    sorter: stubSorter,
+    runId: 'run-002',
+    priorHandover: null
+  });
+
+  expect(producer.writeHandover).toHaveBeenCalledTimes(1);
+  const { envelope } = producer.writeHandover.mock.calls[0][0];
+  expect(envelope.from_agent).toBe('input-ai');
+  expect(envelope.to_agent).toBe('build-ai');
+  expect(envelope.phase_id).toBe('03');
+  expect(envelope.languages_declared).toEqual(['python']);
+  expect(envelope.status).toBe('READY');
+});
+
+test('runInputAI sends QA-returned context when priorHandover is set', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-test3-'));
+  const signal = JSON.stringify({ action: 'handover', languages: [], summary: 'Updated.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: producer,
+    sorter: stubSorter,
+    runId: 'run-003',
+    priorHandover: 'vault/proj/handover/prev.md'
+  });
+
+  const firstCall = chat.sendMessage.mock.calls[0][0];
+  expect(typeof firstCall).toBe('string');
+  expect(firstCall).toContain('vault/proj/handover/prev.md');
+});
