@@ -3,7 +3,7 @@ const { CostTracker } = require('./cost-tracker');
 const { writeCheckpoint, readCheckpoint } = require('./checkpoint');
 const { AclGuard } = require('./acl-guard');
 const { notify } = require('./notifications');
-const { emitCostReport, updateDailyRollup } = require('./observability');
+const { emitCostReport, emitAgentInvocation, updateDailyRollup } = require('./observability');
 const { readAndValidateHandover } = require('./handover-producer');
 
 const ADAPTER_FOR_STATE = {
@@ -53,6 +53,14 @@ async function executeRun({
       }
 
       cost.add(agentId, result.costEstimate);
+      if (result.costEstimate) {
+        emitAgentInvocation(runsDir, runId, {
+          agentId,
+          tier:       result.costEstimate.tier || 'unknown',
+          tokens_in:  result.costEstimate.tokens_in  || 0,
+          tokens_out: result.costEstimate.tokens_out || 0
+        });
+      }
       envelopePath = result.reportFilePath;
 
       if (result.status === 'ERROR') {

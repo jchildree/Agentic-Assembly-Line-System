@@ -19,6 +19,13 @@ function emitCostReport(runsDir, runId, costReport) {
   fs.writeFileSync(path.join(dir, 'cost-report.json'), JSON.stringify(costReport, null, 2));
 }
 
+function emitAgentInvocation(runsDir, runId, { agentId, tier, tokens_in, tokens_out }) {
+  const dir = path.join(runsDir, runId);
+  fs.mkdirSync(dir, { recursive: true });
+  const entry = JSON.stringify({ run_id: runId, agent: agentId, tier, input_tokens: tokens_in, output_tokens: tokens_out });
+  fs.appendFileSync(path.join(dir, 'agent-invocations.jsonl'), entry + '\n');
+}
+
 function updateDailyRollup(runsDir, costUsd) {
   const p = path.join(runsDir, '_daily-cost.json');
   fs.mkdirSync(runsDir, { recursive: true });
@@ -29,4 +36,4 @@ function updateDailyRollup(runsDir, costUsd) {
   fs.writeFileSync(p, JSON.stringify(data, null, 2));
 }
 
-module.exports = { emitVaultWrite, emitAclViolation, emitCostReport, updateDailyRollup };
+module.exports = { emitVaultWrite, emitAclViolation, emitCostReport, emitAgentInvocation, updateDailyRollup };

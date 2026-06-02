@@ -1,7 +1,7 @@
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const { emitVaultWrite, emitAclViolation, emitCostReport, updateDailyRollup } = require('../observability');
+const { emitVaultWrite, emitAclViolation, emitCostReport, updateDailyRollup, emitAgentInvocation } = require('../observability');
 
 let tmpDir;
 beforeEach(() => { tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-obs-')); });
@@ -45,4 +45,32 @@ test('multiple vault writes append multiple lines', () => {
     .trim().split('\n').map(l => JSON.parse(l));
   expect(lines).toHaveLength(2);
   expect(lines[1].agentId).toBe('build-ai');
+});
+
+test('emitAgentInvocation writes JSONL entry with all four ADR-005 fields', () => {
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'obs-inv-test-'));
+  emitAgentInvocation(runsDir, 'run-001', {
+    agentId:    'build-ai',
+    tier:       'ultra',
+    tokens_in:  1240,
+    tokens_out: 312
+  });
+  const line = fs.readFileSync(path.join(runsDir, 'run-001', 'agent-invocations.jsonl'), 'utf8').trim();
+  const entry = JSON.parse(line);
+  expect(entry.agent).toBe('build-ai');
+  expect(entry.tier).toBe('ultra');
+  expect(entry.input_tokens).toBe(1240);
+  expect(entry.output_tokens).toBe(312);
+  expect(entry.run_id).toBe('run-001');
+});
+
+test('emitAgentInvocation appends (does not overwrite)', () => {
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'obs-inv-test2-'));
+  emitAgentInvocation(runsDir, 'run-001', { agentId: 'input-ai',  tier: 'lite',  tokens_in: 10, tokens_out: 5 });
+  emitAgentInvocation(runsDir, 'run-001', { agentId: 'build-ai',  tier: 'ultra', tokens_in: 20, tokens_out: 8 });
+  const lines = fs.readFileSync(path.join(runsDir, 'run-001', 'agent-invocations.jsonl'), 'utf8')
+    .trim().split('\n');
+  expect(lines).toHaveLength(2);
+  expect(JSON.parse(lines[0]).agent).toBe('input-ai');
+  expect(JSON.parse(lines[1]).agent).toBe('build-ai');
 });
