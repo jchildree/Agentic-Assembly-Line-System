@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AAL Handover Envelope",
+  "type": "object",
+  "required": [
+    "schema_version", "run_id", "handover_id", "phase_id",
+    "from_agent", "from_provider", "to_agent", "to_provider",
+    "issued_at", "status", "languages_declared", "source_files",
+    "acceptance_criteria", "open_questions", "blockers",
+    "confidence", "producer_run_log", "producer_cost_estimate_usd"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "run_id":         { "type": "string" },
+    "handover_id":    { "type": "string" },
+    "phase_id":       { "type": "string" },
+    "from_agent":     { "type": "string" },
+    "from_provider":  { "type": "string" },
+    "to_agent":       { "type": "string" },
+    "to_provider":    { "type": "string" },
+    "issued_at":      { "type": "string", "format": "date-time" },
+    "status":         { "enum": ["READY", "BLOCKED", "RETURNED", "SUPERSEDED"] },
+    "replaces":       { "type": ["string", "null"] },
+    "languages_declared": { "type": "array", "items": { "type": "string" } },
+    "source_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "properties": {
+          "path":   { "type": "string" },
+          "sha256": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "description"],
+        "properties": {
+          "id":          { "type": "string" },
+          "description": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "open_questions": { "type": "array" },
+    "blockers":       { "type": "array" },
+    "confidence":     { "enum": ["high", "medium", "low"] },
+    "producer_run_log":          { "type": "string" },
+    "producer_cost_estimate_usd": { "type": "number" },
+    "web_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["url", "tier", "confidence"],
+        "properties": {
+          "url":        { "type": "string" },
+          "tier":       { "type": "integer", "minimum": 1, "maximum": 4 },
+          "confidence": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

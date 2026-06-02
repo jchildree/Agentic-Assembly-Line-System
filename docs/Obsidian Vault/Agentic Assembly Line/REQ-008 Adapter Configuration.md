@@ -1,7 +1,7 @@
 # REQ-008 Adapter Configuration
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-29
 **Phase Gate:** Phase 03
 **Source:** gap analysis vs coding-agent runtime, ADR-001, ADR-001A

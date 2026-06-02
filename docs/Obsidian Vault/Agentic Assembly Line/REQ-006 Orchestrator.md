@@ -1,7 +1,7 @@
 # REQ-006 Orchestrator
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-29
 **Phase Gate:** Phase 02
 **Source:** ADR-001, AAL Orchestrator State Machine

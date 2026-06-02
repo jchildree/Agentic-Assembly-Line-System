@@ -1,7 +1,7 @@
 # REQ-004 UAT Create
 
 **Status:** ACCEPTED
-**Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
+**Ratified:** 2026-05-31 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-26
 **Phase Gate:** Phase 06
 **Source:** Excalidraw 03.1, 04

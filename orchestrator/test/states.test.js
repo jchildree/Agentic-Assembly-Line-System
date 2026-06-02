@@ -1,0 +1,75 @@
+const { advance, STATES, TERMINAL } = require('../states');
+
+test('INIT + start => INPUT_RUNNING', () => {
+  expect(advance('INIT', 'start')).toBe('INPUT_RUNNING');
+});
+
+test('INPUT_RUNNING + ok => INPUT_COMPLETE', () => {
+  expect(advance('INPUT_RUNNING', 'ok')).toBe('INPUT_COMPLETE');
+});
+
+test('INPUT_COMPLETE + next => BUILD_RUNNING', () => {
+  expect(advance('INPUT_COMPLETE', 'next')).toBe('BUILD_RUNNING');
+});
+
+test('BUILD_RUNNING + ok => BUILD_COMPLETE', () => {
+  expect(advance('BUILD_RUNNING', 'ok')).toBe('BUILD_COMPLETE');
+});
+
+test('BUILD_COMPLETE + next => QA_RUNNING', () => {
+  expect(advance('BUILD_COMPLETE', 'next')).toBe('QA_RUNNING');
+});
+
+test('QA_RUNNING + ok => QA_COMPLETE', () => {
+  expect(advance('QA_RUNNING', 'ok')).toBe('QA_COMPLETE');
+});
+
+test('QA_RUNNING + returned => INPUT_RUNNING (QA reject loop)', () => {
+  expect(advance('QA_RUNNING', 'returned')).toBe('INPUT_RUNNING');
+});
+
+test('QA_COMPLETE + next => UAT_PACKAGED', () => {
+  expect(advance('QA_COMPLETE', 'next')).toBe('UAT_PACKAGED');
+});
+
+test('UAT_PACKAGED + next => OWNER_UAT', () => {
+  expect(advance('UAT_PACKAGED', 'next')).toBe('OWNER_UAT');
+});
+
+test('OWNER_UAT + pass => PHASE_COMPLETE', () => {
+  expect(advance('OWNER_UAT', 'pass')).toBe('PHASE_COMPLETE');
+});
+
+test('OWNER_UAT + fail => INPUT_RUNNING', () => {
+  expect(advance('OWNER_UAT', 'fail')).toBe('INPUT_RUNNING');
+});
+
+test('INPUT_RUNNING + cap => ABORTED', () => {
+  expect(advance('INPUT_RUNNING', 'cap')).toBe('ABORTED');
+});
+
+test('BUILD_RUNNING + error => ABORTED', () => {
+  expect(advance('BUILD_RUNNING', 'error')).toBe('ABORTED');
+});
+
+test('QA_RUNNING + cap => ABORTED', () => {
+  expect(advance('QA_RUNNING', 'cap')).toBe('ABORTED');
+});
+
+test('PHASE_COMPLETE is terminal -- advance throws', () => {
+  expect(() => advance('PHASE_COMPLETE', 'next')).toThrow('terminal');
+});
+
+test('ABORTED is terminal -- advance throws', () => {
+  expect(() => advance('ABORTED', 'resume')).toThrow('terminal');
+});
+
+test('unknown event throws', () => {
+  expect(() => advance('INPUT_RUNNING', 'banana')).toThrow('no transition');
+});
+
+test('TERMINAL set contains PHASE_COMPLETE and ABORTED', () => {
+  expect(TERMINAL.has('PHASE_COMPLETE')).toBe(true);
+  expect(TERMINAL.has('ABORTED')).toBe(true);
+  expect(TERMINAL.has('INPUT_RUNNING')).toBe(false);
+});
