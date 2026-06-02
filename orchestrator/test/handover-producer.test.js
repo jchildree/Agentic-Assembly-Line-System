@@ -46,10 +46,11 @@ test('sha256File returns 64-char hex string', () => {
   expect(hash).not.toBe('');
 });
 
-test('sha256File is deterministic', () => {
+test('sha256File is deterministic -- same content yields same hash', () => {
   const dir = tmpDir();
-  const p = makeFile(dir, 'a.md', 'content');
-  expect(sha256File(p)).toBe(sha256File(p));
+  const p1 = makeFile(dir, 'a.md', 'same content');
+  const p2 = makeFile(dir, 'b.md', 'same content');
+  expect(sha256File(p1)).toBe(sha256File(p2));
 });
 
 test('pinSourceFiles returns path+sha for each file', () => {

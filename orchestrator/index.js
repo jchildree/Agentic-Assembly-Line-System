@@ -69,15 +69,20 @@ async function executeRun({
         break;
       }
 
-      if (envelopePath) {
-        try {
-          readAndValidateHandover(envelopePath);
-        } catch (err) {
-          writeCheckpoint(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'invalid_handover' });
-          notify(logsDir, 'adapter_error', { runId, state, agentId, detail: err.message });
-          state = advance(state, 'error');
-          break;
-        }
+      if (!envelopePath) {
+        writeCheckpoint(runsDir, runId, { state, envelopePath: null, totalCostUsd: cost.report().total_usd, reason: 'invalid_handover' });
+        notify(logsDir, 'adapter_error', { runId, state, agentId, detail: 'adapter returned OK but no reportFilePath' });
+        state = advance(state, 'error');
+        break;
+      }
+
+      try {
+        readAndValidateHandover(envelopePath);
+      } catch (err) {
+        writeCheckpoint(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'invalid_handover' });
+        notify(logsDir, 'adapter_error', { runId, state, agentId, detail: err.message });
+        state = advance(state, 'error');
+        break;
       }
 
       const event = (agentId === 'qa-ai' && result.envelopeStatus === 'RETURNED') ? 'returned' : 'ok';
