@@ -35,7 +35,7 @@ const SKIP = !process.env.OPENAI_API_KEY;
     expect(usage.input_tokens).toBeGreaterThan(0);
     expect(usage.output_tokens).toBeGreaterThan(0);
 
-    const usd = costUsd('openai', usage);
+    const usd = costUsd('openai', { tokens_in: usage.input_tokens, tokens_out: usage.output_tokens });
     expect(usd).toBeGreaterThan(0);
     console.log(`Wire proof: estimated cost $${usd.toFixed(6)} USD`);
   }, 30_000);
