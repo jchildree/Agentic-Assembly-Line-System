@@ -6,7 +6,9 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY env var required for QA AI adapter');
 
-  appendEntry(vaultRoot, projectSlug, `build-handover: ${handoverFilePath}`);
+  if (handoverFilePath) {
+    appendEntry(vaultRoot, projectSlug, `build-handover: ${handoverFilePath}`);
+  }
 
   const chat = {
     sendMessage: async () => ({

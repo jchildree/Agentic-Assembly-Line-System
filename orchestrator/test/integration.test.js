@@ -103,6 +103,9 @@ test('QA RETURNED envelope causes run to continue from INPUT_RUNNING', async () 
     'build-ai': createStub({ status: 'OK', costUsd: 2 }),
     'qa-ai':    createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 })
   };
-  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 2, adapters, runsDir, logsDir });
+  // QA always returns RETURNED -> INPUT_RUNNING -> loops; cap=10 lets QA run twice before BUILD hits the breach
+  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 10, adapters, runsDir, logsDir });
   expect(result.state).toBe('ABORTED');
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-qa-ret', 'snapshot.json'), 'utf8'));
+  expect(cp.reason).toBe('cap_breach');
 });

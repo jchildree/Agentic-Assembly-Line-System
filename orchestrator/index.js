@@ -52,6 +52,11 @@ async function executeRun({
         delete process.env.AAL_AGENT_ID;
       }
 
+      if (result.status === 'NO-OP') {
+        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'QA returned NO-OP: staging list was empty' });
+        state = advance(state, 'error');
+        break;
+      }
       cost.add(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
@@ -63,11 +68,6 @@ async function executeRun({
           cost_usd:   result.costEstimate.usd        || 0,
           status:     'ok'
         });
-      }
-      if (result.status === 'NO-OP') {
-        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'QA returned NO-OP: staging list was empty' });
-        state = advance(state, 'error');
-        break;
       }
 
       envelopePath = result.reportFilePath;
