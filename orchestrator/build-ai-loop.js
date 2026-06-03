@@ -102,6 +102,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     fs.mkdirSync(reportDir, { recursive: true });
     const reportPath = path.join(reportDir, `build-completion-${runId}.html`);
     fs.writeFileSync(reportPath, reportHtml, 'utf8');
+    sorter.appendToPendingReview(vaultRoot, projectSlug, `build-completion-report: ${reportPath}`);
 
     const crypto = require('crypto');
     const reportSha = crypto.createHash('sha256').update(reportHtml).digest('hex');

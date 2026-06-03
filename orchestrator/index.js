@@ -52,6 +52,13 @@ async function executeRun({
         delete process.env.AAL_AGENT_ID;
       }
 
+      if (result.status === 'ERROR') {
+        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'adapter_error' });
+        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId });
+        state = advance(state, 'error');
+        break;
+      }
+
       if (result.status === 'NO-OP') {
         writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'qa_no_op' });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'QA returned NO-OP: staging list was empty' });
@@ -72,13 +79,6 @@ async function executeRun({
       }
 
       envelopePath = result.reportFilePath;
-
-      if (result.status === 'ERROR') {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'adapter_error' });
-        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId });
-        state = advance(state, 'error');
-        break;
-      }
 
       if (cost.overCap()) {
         writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'cap_breach' });

@@ -1,10 +1,8 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const { runBuildAI } = require('../orchestrator/build-ai-loop');
-const { runWithRetry } = require('./base-adapter');
+const { createRetryChatInterface } = require('./chat-factory');
 const handoverProducer = require('../orchestrator/handover-producer');
 const sorter = require('../orchestrator/sorter');
-
-const STALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 const SYSTEM_PROMPT = [
   'You are Build AI for the Agentic Assembly Line (AAL).',
@@ -28,49 +26,26 @@ const SYSTEM_PROMPT = [
 ].join('\n');
 
 function createChatInterface(client, modelName) {
-  const history = [];
-  return {
-    async sendMessage(content) {
-      history.push({ role: 'user', content });
-      const result = await runWithRetry(async () => {
-        let stallTimer;
-        const stall = new Promise(resolve => {
-          stallTimer = setTimeout(() => resolve({ status: 'RETRYABLE' }), STALL_TIMEOUT_MS);
-        });
-        try {
-          const msg = await Promise.race([
-            client.messages.create({
-              model: modelName,
-              max_tokens: 8192,
-              system: SYSTEM_PROMPT,
-              messages: history
-            }),
-            stall
-          ]);
-          clearTimeout(stallTimer);
-          if (msg.status === 'RETRYABLE') return msg;
-          const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
-          return { status: 'OK', text, usage: msg.usage };
-        } catch (err) {
-          clearTimeout(stallTimer);
-          const s = err.status || err.statusCode;
-          if (s === 401 || s === 403) throw err;
-          if (s === 429 || (s >= 500 && s < 600)) return { status: 'RETRYABLE' };
-          throw err;
-        }
-      });
-      if (result.status === 'ERROR') throw new Error('Build AI: Anthropic API retries exhausted');
-      history.push({ role: 'assistant', content: result.text });
-      return { response: { text: () => result.text, usage: result.usage } };
-    },
-    compress(summaryText) {
-      history.length = 0;
-      history.push(
-        { role: 'user', content: 'Resuming from compressed context. Summary of work completed so far:' },
-        { role: 'assistant', content: summaryText }
-      );
+  return createRetryChatInterface(
+    (messages) => client.messages.create({
+      model: modelName,
+      max_tokens: 8192,
+      system: SYSTEM_PROMPT,
+      messages
+    }),
+    {
+      extractText: (msg) => msg.content.filter(b => b.type === 'text').map(b => b.text).join(''),
+      extractUsage: (msg) => ({ input_tokens: msg.usage.input_tokens || 0, output_tokens: msg.usage.output_tokens || 0 }),
+      exhaustedMessage: 'Build AI: Anthropic API retries exhausted',
+      onCompress: (history, summaryText) => {
+        history.length = 0;
+        history.push(
+          { role: 'user', content: 'Resuming from compressed context. Summary of work completed so far:' },
+          { role: 'assistant', content: summaryText }
+        );
+      }
     }
-  };
+  );
 }
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {

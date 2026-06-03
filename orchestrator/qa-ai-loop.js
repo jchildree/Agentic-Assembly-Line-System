@@ -28,10 +28,7 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
     buildHandoverContent ? `Build handover:\n${buildHandoverContent}` : 'No build handover provided.',
     '',
     'Review the delta against requirements and the build state.',
-    'Respond with exactly one JSON signal:',
-    '  {"action":"qa-approved","findings":[],"open_issues":[],"summary":""}',
-    '  {"action":"qa-block","findings":[],"blockers":[],"summary":""}',
-    '  {"action":"qa-questions","questions":[],"summary":""}'
+    'Emit the appropriate signal based on your review.'
   ].join('\n');
 
   const result = await chat.sendMessage(prompt);
@@ -45,6 +42,8 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   const blockSignal     = extractSignal(text, 'qa-block');
   const questionsSignal = extractSignal(text, 'qa-questions');
 
+  const reportDir = path.join(vaultRoot, projectSlug, 'docs');
+
   if (approvedSignal.action === 'qa-approved') {
     const reportHtml = buildQAReport({
       runId, projectSlug, verdict: 'approved',
@@ -52,7 +51,6 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
       openIssues: approvedSignal.open_issues || [],
       buildReportRef: buildHandoverPath || null
     });
-    const reportDir = path.join(vaultRoot, projectSlug, 'docs');
     fs.mkdirSync(reportDir, { recursive: true });
     const reportPath = path.join(reportDir, `qa-report-${runId}.html`);
     fs.writeFileSync(reportPath, reportHtml, 'utf8');
@@ -89,10 +87,9 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
     const reportHtml = buildQAReport({
       runId, projectSlug, verdict: 'blocked',
       findings: blockSignal.findings || [],
-      openIssues: [],
+      openIssues: blockSignal.open_issues || [],
       buildReportRef: buildHandoverPath || null
     });
-    const reportDir = path.join(vaultRoot, projectSlug, 'docs');
     fs.mkdirSync(reportDir, { recursive: true });
     const reportPath = path.join(reportDir, `qa-report-${runId}.html`);
     fs.writeFileSync(reportPath, reportHtml, 'utf8');
@@ -152,7 +149,6 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
     return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };
   }
 
-  writeCheckpoint(vaultRoot, projectSlug, `${runId}-unrecognized`);
   return { reportFilePath: null, status: 'UNRECOGNIZED_SIGNAL', envelopeStatus: null, costEstimate: costEst };
 }
 

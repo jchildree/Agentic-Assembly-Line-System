@@ -1,10 +1,8 @@
 const OpenAI = require('openai');
 const { runQAAI } = require('../orchestrator/qa-ai-loop');
 const { appendEntry } = require('../orchestrator/staging-list');
-const { runWithRetry } = require('./base-adapter');
+const { createRetryChatInterface } = require('./chat-factory');
 const handoverProducer = require('../orchestrator/handover-producer');
-
-const STALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 const SYSTEM_PROMPT = [
   'You are QA AI for the Agentic Assembly Line (AAL). You are an independent skeptical reviewer.',
@@ -25,41 +23,18 @@ const SYSTEM_PROMPT = [
 ].join('\n');
 
 function createChatInterface(client, modelName) {
-  const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
-  return {
-    async sendMessage(content) {
-      messages.push({ role: 'user', content });
-      const result = await runWithRetry(async () => {
-        let stallTimer;
-        const stall = new Promise(resolve => {
-          stallTimer = setTimeout(() => resolve({ status: 'RETRYABLE' }), STALL_TIMEOUT_MS);
-        });
-        try {
-          const completion = await Promise.race([
-            client.chat.completions.create({ model: modelName, messages }),
-            stall
-          ]);
-          clearTimeout(stallTimer);
-          if (completion.status === 'RETRYABLE') return completion;
-          const text = completion.choices[0].message.content || '';
-          const usage = {
-            input_tokens:  completion.usage.prompt_tokens,
-            output_tokens: completion.usage.completion_tokens
-          };
-          return { status: 'OK', text, usage };
-        } catch (err) {
-          clearTimeout(stallTimer);
-          const s = err.status || err.statusCode;
-          if (s === 401 || s === 403) throw err;
-          if (s === 429 || (s >= 500 && s < 600)) return { status: 'RETRYABLE' };
-          throw err;
-        }
-      });
-      if (result.status === 'ERROR') throw new Error('QA AI: OpenAI API retries exhausted');
-      messages.push({ role: 'assistant', content: result.text });
-      return { response: { text: () => result.text, usage: result.usage } };
+  return createRetryChatInterface(
+    (messages) => client.chat.completions.create({ model: modelName, messages }),
+    {
+      extractText: (response) => response.choices[0].message.content || '',
+      extractUsage: (response) => {
+        const raw = response.usage || {};
+        return { input_tokens: raw.prompt_tokens || 0, output_tokens: raw.completion_tokens || 0 };
+      },
+      exhaustedMessage: 'QA AI: OpenAI API retries exhausted',
+      systemMessage: { role: 'system', content: SYSTEM_PROMPT }
     }
-  };
+  );
 }
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {

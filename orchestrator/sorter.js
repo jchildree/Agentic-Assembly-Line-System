@@ -13,6 +13,7 @@ const ZONE_RULES = {
   },
   'qa-ai': {
     docs:    (slug) => `${slug}/docs/`,
+    queries: (slug) => `${slug}/memory/qa/`,
     memory:  (slug) => `${slug}/memory/qa/`
   },
   'sorter': {
@@ -31,7 +32,8 @@ function route({ agentId, projectSlug, filename, content = '' }) {
   const zones = ZONE_RULES[agentId];
   if (!zones) throw new Error(`Unknown agent: ${agentId}`);
   const zoneKey = classify(filename);
-  const zoneFn = zones[zoneKey] || zones['memory'];
+  const zoneFn = zones[zoneKey];
+  if (!zoneFn) throw new Error(`No zone '${zoneKey}' for agent: ${agentId}`);
   return zoneFn(projectSlug);
 }
 

@@ -80,6 +80,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     };
 
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
+    sorter.appendToPendingReview(vaultRoot, projectSlug, `input-handover: ${reportFilePath}`);
 
     return {
       reportFilePath,
