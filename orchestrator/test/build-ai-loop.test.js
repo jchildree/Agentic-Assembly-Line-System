@@ -70,7 +70,7 @@ test('runBuildAI returns OK when Claude emits completion signal', async () => {
   expect(result.status).toBe('OK');
   expect(result.envelopeStatus).toBe('READY');
   expect(result.costEstimate.provider).toBe('claude');
-  expect(result.costEstimate.tier).toBe('ultra');
+  expect(result.costEstimate.tier).toBe('high');
 });
 
 test('runBuildAI writes RETURNED handover when Claude emits block signal', async () => {

@@ -47,12 +47,12 @@ test('DAILY_ROLLUP accumulates across calls', () => {
 
 test('AGENT_INVOCATION writes to both runs and logs (ADR-017)', () => {
   t.emit(EVENTS.AGENT_INVOCATION, 'run-001', {
-    agentId: 'build-ai', provider: 'claude', tier: 'ultra',
+    agentId: 'build-ai', provider: 'claude', tier: 'high',
     tokens_in: 1240, tokens_out: 312, cost_usd: 0.006, status: 'ok'
   });
   const invLine = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-001', 'agent-invocations.jsonl'), 'utf8').trim());
   expect(invLine.agent).toBe('build-ai');
-  expect(invLine.tier).toBe('ultra');
+  expect(invLine.tier).toBe('high');
   expect(invLine.tokens_in).toBe(1240);
   expect(invLine.tokens_out).toBe(312);
   expect(invLine.run_id).toBe('run-001');
@@ -67,7 +67,7 @@ test('AGENT_INVOCATION appends -- does not overwrite', () => {
     agentId: 'input-ai', provider: 'gemini', tier: 'lite', tokens_in: 10, tokens_out: 5, cost_usd: 0.001, status: 'ok'
   });
   t.emit(EVENTS.AGENT_INVOCATION, 'run-001', {
-    agentId: 'build-ai', provider: 'claude', tier: 'ultra', tokens_in: 20, tokens_out: 8, cost_usd: 0.002, status: 'ok'
+    agentId: 'build-ai', provider: 'claude', tier: 'high', tokens_in: 20, tokens_out: 8, cost_usd: 0.002, status: 'ok'
   });
   const lines = fs.readFileSync(path.join(runsDir, 'run-001', 'agent-invocations.jsonl'), 'utf8')
     .trim().split('\n');

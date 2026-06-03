@@ -40,7 +40,7 @@ const SKIP = !process.env.ANTHROPIC_API_KEY;
     console.log(`Wire proof: tokens_in=${usage.tokens_in}, tokens_out=${usage.tokens_out}, text="${text.trim()}"`);
   }, 30_000);
 
-  test('tier is ultra in costEstimate from live run', async () => {
+  test('tier is high in costEstimate from live run', async () => {
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const model = process.env.CLAUDE_MODEL || 'claude-sonnet-4-6';
     const chat = makeLiveChat(client, model);
@@ -51,6 +51,6 @@ const SKIP = !process.env.ANTHROPIC_API_KEY;
     const PRICE_OUT_PER_M = 0.015;
     const usd = (usage.tokens_in / 1_000_000) * PRICE_IN_PER_M + (usage.tokens_out / 1_000_000) * PRICE_OUT_PER_M;
     expect(usd).toBeGreaterThan(0);
-    console.log(`Wire proof: estimated cost $${usd.toFixed(6)} USD (tier: ultra)`);
+    console.log(`Wire proof: estimated cost $${usd.toFixed(6)} USD (tier: high)`);
   }, 30_000);
 });

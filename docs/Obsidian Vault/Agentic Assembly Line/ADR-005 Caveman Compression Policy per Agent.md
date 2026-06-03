@@ -25,7 +25,7 @@ All LLM inference agents (Input AI, Build AI, QA AI, future lanes). The Node.js 
 
 | Agent | Provider | Tier |
 |-------|----------|------|
-| Build AI | Claude Code SDK/CLI | `ultra` |
+| Build AI | Claude Code SDK/CLI | `high` |
 | QA AI | OpenAI API | `full` |
 | Input AI | Gemini (Google) | `lite` |
 
@@ -58,7 +58,7 @@ Every adapter invocation emits to `/runs/{run_id}/cost-report.json`:
 ```json
 {
   "agent": "build-ai",
-  "tier": "ultra",
+  "tier": "high",
   "input_tokens": 1240,
   "output_tokens": 312,
   "run_id": "run-2026-05-27-001"
@@ -82,7 +82,7 @@ Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision;
 
 | Risk | Mitigation |
 |------|------------|
-| `ultra` drops critical Build AI output | Overrides cover errors, envelopes, owner reports. Adapter tests assert token fields present and non-zero. |
+| `high` drops critical Build AI output | Overrides cover errors, envelopes, owner reports. Adapter tests assert token fields present and non-zero. |
 | Provider API change breaks compression injection | Pinned SDK versions (ADR-001). Tier re-validated on minor-version bumps. |
 
 ---

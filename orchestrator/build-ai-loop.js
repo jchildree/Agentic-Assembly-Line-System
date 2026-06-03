@@ -54,7 +54,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       turnCount++;
     }
 
-    const costEst = { provider: 'claude', tier: 'ultra', usd: costUsd('claude', totalUsage), ...totalUsage, raw: {} };
+    const costEst = { provider: 'claude', tier: 'high', usd: costUsd('claude', totalUsage), ...totalUsage, raw: {} };
 
     if (response.includes(BLOCK_SIGNAL)) {
       const signal = extractSignal(response, 'block');

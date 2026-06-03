@@ -12,7 +12,7 @@ jest.mock('../../orchestrator/build-ai-loop', () => ({
     reportFilePath: 'vault/proj/handover/h.md',
     status: 'OK',
     envelopeStatus: 'READY',
-    costEstimate: { provider: 'claude', tier: 'ultra', usd: 0.01, tokens_in: 100, tokens_out: 50, raw: {} }
+    costEstimate: { provider: 'claude', tier: 'high', usd: 0.01, tokens_in: 100, tokens_out: 50, raw: {} }
   })
 }));
 
@@ -46,7 +46,7 @@ test('runAgent calls runBuildAI with chat + runId + vaultRoot', async () => {
 test('runAgent returns result from runBuildAI', async () => {
   const result = await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
   expect(result.status).toBe('OK');
-  expect(result.costEstimate.tier).toBe('ultra');
+  expect(result.costEstimate.tier).toBe('high');
 });
 
 test('runAgent passes inputHandoverPath when handoverFilePath is set', async () => {

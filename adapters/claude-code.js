@@ -7,7 +7,7 @@ const sorter = require('../orchestrator/sorter');
 const SYSTEM_PROMPT = [
   'You are Build AI for the Agentic Assembly Line (AAL).',
   '',
-  'Compress reasoning: drop articles, filler, hedging. Fragments acceptable. Short synonyms preferred. (ADR-005 ultra tier.)',
+  'Compress reasoning: drop articles, filler, hedging. Fragments acceptable. Short synonyms preferred. (ADR-005 high tier.)',
   '',
   'EXCEPTIONS -- always full prose:',
   '- Handover envelope field values',
