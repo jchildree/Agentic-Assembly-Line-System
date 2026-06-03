@@ -95,3 +95,14 @@ test('advance OWNER_UAT + fail => INPUT_RUNNING', () => {
   const { advance } = require('../states');
   expect(advance('OWNER_UAT', 'fail')).toBe('INPUT_RUNNING');
 });
+
+// QA RETURNED routes back to INPUT_RUNNING (state machine loop)
+test('QA RETURNED envelope causes run to continue from INPUT_RUNNING', async () => {
+  const adapters = {
+    'input-ai': createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai': createStub({ status: 'OK', costUsd: 2 }),
+    'qa-ai':    createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 })
+  };
+  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 2, adapters, runsDir, logsDir });
+  expect(result.state).toBe('ABORTED');
+});

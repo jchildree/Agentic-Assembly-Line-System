@@ -64,6 +64,12 @@ async function executeRun({
           status:     'ok'
         });
       }
+      if (result.status === 'NO-OP') {
+        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'QA returned NO-OP: staging list was empty' });
+        state = advance(state, 'error');
+        break;
+      }
+
       envelopePath = result.reportFilePath;
 
       if (result.status === 'ERROR') {
@@ -129,7 +135,7 @@ if (require.main === module) {
   const adapters = {
     'input-ai': require('../adapters/gemini'),
     'build-ai': require('../adapters/claude-code'),
-    'qa-ai':    { runAgent() { throw new Error('QA AI adapter not yet implemented (Phase 05)'); } }
+    'qa-ai':    require('../adapters/qa-ai')
   };
 
   const fn = resumeId
