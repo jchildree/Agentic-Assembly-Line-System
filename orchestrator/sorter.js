@@ -1,5 +1,4 @@
-const fs = require('fs');
-const path = require('path');
+const { appendEntry } = require('./staging-list');
 
 const ZONE_RULES = {
   'input-ai': {
@@ -37,10 +36,7 @@ function route({ agentId, projectSlug, filename, content = '' }) {
 }
 
 function appendToPendingReview(vaultRoot, projectSlug, entry) {
-  const listPath = path.join(vaultRoot, projectSlug, 'memory', 'qa', 'pending-review.md');
-  fs.mkdirSync(path.dirname(listPath), { recursive: true });
-  const line = `- ${new Date().toISOString()} | ${entry}\n`;
-  fs.appendFileSync(listPath, line, 'utf8');
+  appendEntry(vaultRoot, projectSlug, entry);
 }
 
 module.exports = { route, appendToPendingReview };

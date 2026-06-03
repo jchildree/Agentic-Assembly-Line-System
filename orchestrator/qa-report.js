@@ -1,3 +1,5 @@
+const { esc } = require('./html-utils');
+
 function buildQAReport({ runId, projectSlug, verdict, findings, openIssues, buildReportRef }) {
   const verdictLabel = { approved: 'APPROVED', blocked: 'BLOCKED', questions: 'QUESTIONS FOR INPUT AI' };
   const verdictClass = { approved: 'approved', blocked: 'blocked', questions: 'questions' };
@@ -34,14 +36,6 @@ ${findingRows || '<tr><td colspan="2">No findings.</td></tr>'}
 ${issueItems ? `<ul>${issueItems}</ul>` : '<p>None.</p>'}
 </body>
 </html>`;
-}
-
-function esc(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 module.exports = { buildQAReport };

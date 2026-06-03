@@ -1,3 +1,5 @@
+const { esc } = require('./html-utils');
+
 function buildCompletionReport({ runId, projectSlug, summary, artifacts, openIssues }) {
   const artifactRows = artifacts.map(a =>
     `<tr><td>${esc(a.path)}</td><td><code>${esc(a.sha256.slice(0, 12))}...</code></td></tr>`
@@ -25,14 +27,6 @@ ${artifactRows || '<tr><td colspan="2">No artifacts.</td></tr>'}
 ${issueItems ? `<ul>${issueItems}</ul>` : '<p>None.</p>'}
 </body>
 </html>`;
-}
-
-function esc(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 module.exports = { buildCompletionReport };

@@ -6,10 +6,6 @@ const { extractSignal } = require('./signal-extractor');
 const { readDelta, writeCheckpoint } = require('./staging-list');
 const { costUsd } = require('../config/pricing');
 
-const QA_APPROVED  = '"action":"qa-approved"';
-const QA_BLOCK     = '"action":"qa-block"';
-const QA_QUESTIONS = '"action":"qa-questions"';
-
 async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath }) {
   const delta = readDelta(vaultRoot, projectSlug);
 
@@ -45,16 +41,15 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   const usage = { tokens_in: rawUsage.input_tokens || 0, tokens_out: rawUsage.output_tokens || 0 };
   const costEst = { provider: 'openai', tier: 'standard', usd: costUsd('openai', usage), ...usage, raw: {} };
 
-  writeCheckpoint(vaultRoot, projectSlug, runId);
+  const approvedSignal  = extractSignal(text, 'qa-approved');
+  const blockSignal     = extractSignal(text, 'qa-block');
+  const questionsSignal = extractSignal(text, 'qa-questions');
 
-  if (text.includes(QA_APPROVED)) {
-    const signal = extractSignal(text, 'qa-approved');
+  if (approvedSignal.action === 'qa-approved') {
     const reportHtml = buildQAReport({
-      runId,
-      projectSlug,
-      verdict: 'approved',
-      findings: signal.findings || [],
-      openIssues: signal.open_issues || [],
+      runId, projectSlug, verdict: 'approved',
+      findings: approvedSignal.findings || [],
+      openIssues: approvedSignal.open_issues || [],
       buildReportRef: buildHandoverPath || null
     });
     const reportDir = path.join(vaultRoot, projectSlug, 'docs');
@@ -85,15 +80,15 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
       producer_run_log: `runs/${runId}/qa-ai.log`,
       producer_cost_estimate_usd: costEst.usd
     };
-    const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
+    const reportFilePath = handoverProducer.writeHandover({ envelope, body: approvedSignal.summary || '', outPath });
+    writeCheckpoint(vaultRoot, projectSlug, runId);
     return { reportFilePath, status: 'OK', envelopeStatus: 'READY', costEstimate: costEst };
   }
 
-  if (text.includes(QA_BLOCK)) {
-    const signal = extractSignal(text, 'qa-block');
+  if (blockSignal.action === 'qa-block') {
     const reportHtml = buildQAReport({
       runId, projectSlug, verdict: 'blocked',
-      findings: signal.findings || [],
+      findings: blockSignal.findings || [],
       openIssues: [],
       buildReportRef: buildHandoverPath || null
     });
@@ -119,17 +114,17 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
       source_files: [],
       acceptance_criteria: [{ id: 'AC-05-00', description: 'Build AI resolves QA blockers.' }],
       open_questions: [],
-      blockers: signal.blockers || [],
+      blockers: blockSignal.blockers || [],
       confidence: 'low',
       producer_run_log: `runs/${runId}/qa-ai.log`,
       producer_cost_estimate_usd: costEst.usd
     };
-    const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
+    const reportFilePath = handoverProducer.writeHandover({ envelope, body: blockSignal.summary || '', outPath });
+    writeCheckpoint(vaultRoot, projectSlug, runId);
     return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };
   }
 
-  if (text.includes(QA_QUESTIONS)) {
-    const signal = extractSignal(text, 'qa-questions');
+  if (questionsSignal.action === 'qa-questions') {
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'qa-ai', 'input-ai', runId, '05');
     const envelope = {
       schema_version: '1.0',
@@ -146,13 +141,14 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
       languages_declared: [],
       source_files: [],
       acceptance_criteria: [{ id: 'AC-05-00', description: 'Input AI answers QA questions.' }],
-      open_questions: signal.questions || [],
+      open_questions: questionsSignal.questions || [],
       blockers: [],
       confidence: 'low',
       producer_run_log: `runs/${runId}/qa-ai.log`,
       producer_cost_estimate_usd: costEst.usd
     };
-    const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
+    const reportFilePath = handoverProducer.writeHandover({ envelope, body: questionsSignal.summary || '', outPath });
+    writeCheckpoint(vaultRoot, projectSlug, runId);
     return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };
   }
 
