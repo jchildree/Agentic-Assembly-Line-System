@@ -1,5 +1,6 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const { sendAndExtract, costUsd } = require('../input-ai-loop');
+const { sendAndExtract } = require('../input-ai-loop');
+const { costUsd } = require('../../config/pricing');
 
 const SKIP = !process.env.GEMINI_API_KEY;
 
@@ -28,7 +29,7 @@ const SKIP = !process.env.GEMINI_API_KEY;
     const chat = model.startChat({ history: [] });
 
     const { usage } = await sendAndExtract(chat, 'Say: yes');
-    const usd = costUsd(usage);
+    const usd = costUsd('gemini', usage);
     expect(usd).toBeGreaterThan(0);
     console.log(`Wire proof: estimated cost $${usd.toFixed(6)} USD`);
   }, 30_000);
