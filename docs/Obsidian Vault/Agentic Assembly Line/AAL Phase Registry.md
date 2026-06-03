@@ -5,7 +5,7 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 **Canonical file:** `/docs/phase-status/INDEX.md`
 **Impact matrix:** `/docs/phase-status/IMPACT-MATRIX.md`
 
-## Phase Table (as of 2026-05-31)
+## Phase Table (as of 2026-06-02)
 
 | Phase | Title | Status | Gating ADRs |
 |-------|-------|--------|-------------|
@@ -17,7 +17,7 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 | 06 | UAT Create | UNBLOCKED | ADR-006 |
 | 07 | Integration & Ratification | DORMANT | All above |
 
-## Phase Status (2026-06-02, updated Phase 04 complete)
+## Phase Status (2026-06-02, updated Phase 05 implementation milestone)
 
 All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
@@ -25,7 +25,7 @@ All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004
 - Phase 02 -> COMPLETE: memory substrate shipped; 62/62 tests pass; all P0 wire-proof criteria met (2026-06-01).
 - Phase 03 -> COMPLETE: Input AI shipped; 95/95 tests pass; all P0 wire-proof criteria met (2026-06-01).
 - Phase 04 -> COMPLETE: Build AI shipped; 112/112 tests pass; all P0 wire-proof criteria met (2026-06-02).
-- Phase 05 -> FOCUS: QA AI is the current work item; gating ADRs (ADR-002, ADR-003) all ACCEPTED.
+- Phase 05 -> FOCUS: QA AI core implementation shipped on feat/phase-05-qa-ai; 153/157 tests pass (4 skipped: wire-proof guards). Remaining P0: live OPENAI_API_KEY wire-proof run (adapters/test/qa-ai-wire-proof.test.js written and committed). Phase transitions to COMPLETE when wire-proof passes.
 - Phase 06 -> UNBLOCKED: gating ADR (ADR-006) ACCEPTED; carries wire proof as P0 at FOCUS -> COMPLETE.
 - Phase 07 remains DORMANT until 03-06 complete.
 

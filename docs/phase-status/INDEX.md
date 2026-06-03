@@ -1,6 +1,6 @@
 # Phase Registry
 
-Single source of truth for phase status. All other documents defer to this on conflict (per ADR-004). Mirrors `docs/Obsidian Vault/Agentic Assembly Line/AAL Phase Registry.md` (as of 2026-05-31).
+Single source of truth for phase status. All other documents defer to this on conflict (per ADR-004). Mirrors `docs/Obsidian Vault/Agentic Assembly Line/AAL Phase Registry.md` (as of 2026-06-02).
 
 | Phase | Title | Status | Gating ADRs | Source |
 |-------|-------|--------|-------------|--------|
