@@ -8,7 +8,8 @@ const { readAndValidateHandover } = require('./handover-producer');
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
   BUILD_RUNNING: 'build-ai',
-  QA_RUNNING:    'qa-ai'
+  QA_RUNNING:    'qa-ai',
+  UAT_RUNNING:   'uat-create'
 };
 
 async function executeRun({
@@ -113,7 +114,7 @@ async function executeRun({
   const report = cost.report();
   telemetry.emit(EVENTS.COST_REPORT, runId, { ...report, runId, finalState: state });
   telemetry.emit(EVENTS.DAILY_ROLLUP, null, { costUsd: report.total_usd });
-  return { state, ...report };
+  return { state, envelopePath, ...report };
 }
 
 async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs' }) {
@@ -134,18 +135,39 @@ if (require.main === module) {
   const runId       = resumeId || `run-${Date.now()}`;
 
   const adapters = {
-    'input-ai': require('../adapters/gemini'),
-    'build-ai': require('../adapters/claude-code'),
-    'qa-ai':    require('../adapters/qa-ai')
+    'input-ai':   require('../adapters/gemini'),
+    'build-ai':   require('../adapters/claude-code'),
+    'qa-ai':      require('../adapters/qa-ai'),
+    'uat-create': require('../adapters/uat-create')
   };
 
   const fn = resumeId
     ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug })
     : () => executeRun({ runId, capUsd, adapters, projectSlug });
 
-  fn().then(result => {
-    console.log(JSON.stringify(result, null, 2));
-    process.exit(result.state === 'COMPLETE' ? 0 : 1);
+  fn().then(async result => {
+    if (result.state === 'OWNER_UAT') {
+      const { runOwnerUAT } = require('./uat-create-loop');
+      const handoverProducer = require('./handover-producer');
+      const ownerResult = await runOwnerUAT({
+        runId,
+        projectSlug,
+        vaultRoot: 'vault',
+        handoverProducer,
+        envelopePath: result.envelopePath || null
+      });
+      if (ownerResult.event === 'pass') {
+        console.log('UAT PASSED. Run complete.');
+        process.exit(0);
+      } else {
+        console.log('UAT FAILED. Fail handover written: ' + ownerResult.failHandoverPath);
+        console.log('Re-run the pipeline with: node orchestrator/index.js --resume ' + runId);
+        process.exit(1);
+      }
+    } else {
+      console.log(JSON.stringify(result, null, 2));
+      process.exit(result.state === 'PHASE_COMPLETE' ? 0 : 1);
+    }
   }).catch(err => {
     console.error(err.message);
     process.exit(1);

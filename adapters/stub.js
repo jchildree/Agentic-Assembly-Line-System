@@ -3,8 +3,8 @@ const os = require('os');
 const path = require('path');
 const { writeHandover } = require('../orchestrator/handover-producer');
 
-const AGENT_TO_NEXT = { 'input-ai': 'build-ai', 'build-ai': 'qa-ai', 'qa-ai': 'orchestrator' };
-const AGENT_PROVIDER = { 'input-ai': 'gemini', 'build-ai': 'claude-code', 'qa-ai': 'openai', 'orchestrator': 'stub' };
+const AGENT_TO_NEXT = { 'input-ai': 'build-ai', 'build-ai': 'qa-ai', 'qa-ai': 'uat-create', 'uat-create': 'owner' };
+const AGENT_PROVIDER = { 'input-ai': 'gemini', 'build-ai': 'claude-code', 'qa-ai': 'openai', 'uat-create': 'local', 'orchestrator': 'stub' };
 
 function createStub({
   status         = 'OK',

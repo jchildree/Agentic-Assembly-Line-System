@@ -34,7 +34,7 @@ function writeHandover({ envelope, body, outPath }) {
   return outPath;
 }
 
-const AGENT_LABEL = { 'input-ai': 'INPUT', 'build-ai': 'BUILD', 'qa-ai': 'QA', 'orchestrator': 'ORCH' };
+const AGENT_LABEL = { 'input-ai': 'INPUT', 'build-ai': 'BUILD', 'qa-ai': 'QA', 'uat-create': 'UAT', 'orchestrator': 'ORCH' };
 
 function buildOutPath(vaultRoot, projectSlug, fromAgent, toAgent, _runId, phaseId = '03') {
   const ts   = new Date().toISOString().replace(/:/g, '-').replace(/\..+$/, 'Z');

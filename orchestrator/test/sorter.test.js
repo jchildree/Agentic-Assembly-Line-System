@@ -28,6 +28,16 @@ test('build-ai file routes to build memory zone', () => {
   expect(zone).toBe('proj/memory/build/');
 });
 
+test('uat-create doc file routes to docs zone', () => {
+  const zone = route({ agentId: 'uat-create', projectSlug: 'proj', filename: 'req-001-features.md', content: '' });
+  expect(zone).toBe('proj/docs/');
+});
+
+test('uat-create non-doc file routes to uat memory zone', () => {
+  const zone = route({ agentId: 'uat-create', projectSlug: 'proj', filename: 'notes.md', content: '' });
+  expect(zone).toBe('proj/memory/uat/');
+});
+
 test('unknown agent throws', () => {
   expect(() => route({ agentId: 'unknown-ai', projectSlug: 'proj', filename: 'f.md', content: '' })).toThrow('Unknown agent');
 });

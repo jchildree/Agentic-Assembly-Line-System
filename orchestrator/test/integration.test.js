@@ -25,9 +25,10 @@ afterEach(() => {
 
 function okAdapters() {
   return {
-    'input-ai': createStub({ status: 'OK', costUsd: 1 }),
-    'build-ai': createStub({ status: 'OK', costUsd: 2 }),
-    'qa-ai':    createStub({ status: 'OK', costUsd: 1 })
+    'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
   };
 }
 
@@ -74,9 +75,10 @@ test('_daily-cost.json updated after run', async () => {
 // REQ-006: adapter ERROR transitions to ABORTED
 test('adapter ERROR transitions to ABORTED', async () => {
   const adapters = {
-    'input-ai': createStub({ status: 'ERROR', costUsd: 0 }),
-    'build-ai': createStub({ status: 'OK', costUsd: 1 }),
-    'qa-ai':    createStub({ status: 'OK', costUsd: 1 })
+    'input-ai':   createStub({ status: 'ERROR', costUsd: 0 }),
+    'build-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
   };
   const result = await executeRun({ runId: 'run-006', capUsd: 100, adapters, runsDir, logsDir });
   expect(result.state).toBe('ABORTED');
@@ -96,12 +98,26 @@ test('advance OWNER_UAT + fail => INPUT_RUNNING', () => {
   expect(advance('OWNER_UAT', 'fail')).toBe('INPUT_RUNNING');
 });
 
+// Phase 06: UAT_RUNNING adapter is invoked on happy path
+test('uat-create adapter invoked once on happy path', async () => {
+  const uatStub = createStub({ status: 'OK', costUsd: 0 });
+  const adapters = {
+    'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': uatStub
+  };
+  await executeRun({ runId: 'run-uat-01', capUsd: 100, adapters, runsDir, logsDir });
+  expect(uatStub.callCount()).toBe(1);
+});
+
 // QA RETURNED routes back to INPUT_RUNNING (state machine loop)
 test('QA RETURNED envelope causes run to continue from INPUT_RUNNING', async () => {
   const adapters = {
-    'input-ai': createStub({ status: 'OK', costUsd: 1 }),
-    'build-ai': createStub({ status: 'OK', costUsd: 2 }),
-    'qa-ai':    createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 })
+    'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
+    'qa-ai':      createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
   };
   // QA always returns RETURNED -> INPUT_RUNNING -> loops; cap=10 lets QA run twice before BUILD hits the breach
   const result = await executeRun({ runId: 'run-qa-ret', capUsd: 10, adapters, runsDir, logsDir });
