@@ -120,7 +120,6 @@ UAT package is ready for Owner review.
     costEstimate: {
       provider: 'local',
       tier: 'local',
-      usd: 0,
       tokens_in: 0,
       tokens_out: 0,
       raw: {}

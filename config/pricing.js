@@ -2,7 +2,8 @@ const RATES = {
   claude:  { perMIn: 0.003,  perMOut: 0.015 },
   gemini:  { perMIn: 0.075,  perMOut: 0.30  },
   openai:  { perMIn: 0.005,  perMOut: 0.015 },
-  stub:    { perMIn: 0,      perMOut: 0     }
+  stub:    { perMIn: 10,     perMOut: 0     },
+  local:   { perMIn: 0,      perMOut: 0     }
 };
 
 function pricingFor(provider) {

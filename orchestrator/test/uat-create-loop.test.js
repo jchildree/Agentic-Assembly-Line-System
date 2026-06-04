@@ -165,7 +165,8 @@ test('returns OK status with zero cost', async () => {
   const result = await runUATCreate(makeArgs(vaultRoot, qaHandoverPath));
 
   expect(result.status).toBe('OK');
-  expect(result.costEstimate.usd).toBe(0);
+  expect(result.costEstimate.tokens_in).toBe(0);
+  expect(result.costEstimate.tokens_out).toBe(0);
 });
 
 test('handover written with from_agent uat-create and to_agent owner', async () => {

@@ -36,7 +36,7 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   const text = resp.text();
   const rawUsage = resp.usage || {};
   const usage = { tokens_in: rawUsage.input_tokens || 0, tokens_out: rawUsage.output_tokens || 0 };
-  const costEst = { provider: 'openai', tier: 'standard', usd: costUsd('openai', usage), ...usage, raw: {} };
+  const costEst = { provider: 'openai', tier: 'standard', ...usage, raw: {} };
 
   const approvedSignal  = extractSignal(text, 'qa-approved');
   const blockSignal     = extractSignal(text, 'qa-block');

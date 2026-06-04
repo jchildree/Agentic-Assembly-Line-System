@@ -18,7 +18,7 @@ async function executeRun({
   const telemetry = createTelemetry({ runsDir, logsDir });
 
   if (resumeFrom && resumeFrom.totalCostUsd) {
-    cost.add('_preabort', { usd: resumeFrom.totalCostUsd });
+    cost.addRaw('_preabort', resumeFrom.totalCostUsd);
   }
 
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
@@ -56,7 +56,7 @@ async function executeRun({
         state = advance(state, 'error');
         break;
       }
-      cost.add(agentId, result.costEstimate);
+      const agentCostUsd = cost.add(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
           agentId,
@@ -64,7 +64,7 @@ async function executeRun({
           tier:       result.costEstimate.tier      || 'unknown',
           tokens_in:  result.costEstimate.tokens_in  || 0,
           tokens_out: result.costEstimate.tokens_out || 0,
-          cost_usd:   result.costEstimate.usd        || 0,
+          cost_usd:   agentCostUsd,
           status:     'ok'
         });
       }

@@ -87,7 +87,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       reportFilePath,
       status: 'OK',
       envelopeStatus: 'READY',
-      costEstimate: { provider: 'gemini', usd: costUsd('gemini', totalUsage), ...totalUsage, raw: {} }
+      costEstimate: { provider: 'gemini', tier: 'lite', ...totalUsage, raw: {} }
     };
 
   } finally {

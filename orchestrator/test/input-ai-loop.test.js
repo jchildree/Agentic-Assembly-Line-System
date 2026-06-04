@@ -106,7 +106,7 @@ test('runInputAI returns OK when Gemini emits completion signal', async () => {
   expect(result.status).toBe('OK');
   expect(result.envelopeStatus).toBe('READY');
   expect(result.costEstimate.provider).toBe('gemini');
-  expect(result.costEstimate.usd).toBeGreaterThanOrEqual(0);
+  expect(result.costEstimate.tokens_in).toBeGreaterThanOrEqual(0);
   expect(typeof result.reportFilePath).toBe('string');
 });
 
