@@ -12,7 +12,7 @@ triggers:
   - "project lifecycle"
 cache_key: "phase-2.0"
 dependencies: []
-disable-model-invocation: true
+disable-model-invocation: false
 description: >
   Track project phase lifecycle: status snapshots, transitions, and ADR impact analysis.
   Trigger on: "what phase are we in?", "is phase X unblocked?", "did ADR-### move any phase?",
