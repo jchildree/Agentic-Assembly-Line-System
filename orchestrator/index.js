@@ -62,7 +62,6 @@ async function executeRun({
 
       if (result.status === 'NO-OP') {
         writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'qa_no_op' });
-        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'QA returned NO-OP: staging list was empty' });
         state = advance(state, 'error');
         break;
       }

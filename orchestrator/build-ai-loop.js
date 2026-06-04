@@ -58,7 +58,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
 
     if (response.includes(BLOCK_SIGNAL)) {
       const signal = extractSignal(response, 'block');
-      const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'input-ai', runId);
+      const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'input-ai', runId, '04');
       const envelope = {
         schema_version: '1.0',
         run_id: runId,
@@ -112,7 +112,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       { path: `${projectSlug}/docs/build-completion-${runId}.html`, sha256: reportSha }
     ];
 
-    const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'qa-ai', runId);
+    const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'qa-ai', runId, '04');
     const envelope = {
       schema_version: '1.0',
       run_id: runId,

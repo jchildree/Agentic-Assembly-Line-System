@@ -38,6 +38,11 @@ test('uat-create non-doc file routes to uat memory zone', () => {
   expect(zone).toBe('proj/memory/uat/');
 });
 
+test('uat-create queries-classified file routes to uat memory zone', () => {
+  const zone = route({ agentId: 'uat-create', projectSlug: 'proj', filename: 'clarifications.md', content: '' });
+  expect(zone).toBe('proj/memory/uat/');
+});
+
 test('unknown agent throws', () => {
   expect(() => route({ agentId: 'unknown-ai', projectSlug: 'proj', filename: 'f.md', content: '' })).toThrow('Unknown agent');
 });

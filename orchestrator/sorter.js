@@ -17,8 +17,9 @@ const ZONE_RULES = {
     memory:  (slug) => `${slug}/memory/qa/`
   },
   'uat-create': {
-    docs:   (slug) => `${slug}/docs/`,
-    memory: (slug) => `${slug}/memory/uat/`
+    docs:    (slug) => `${slug}/docs/`,
+    queries: (slug) => `${slug}/memory/uat/`,
+    memory:  (slug) => `${slug}/memory/uat/`
   },
   'sorter': {
     docs:    (slug) => `${slug}/docs/`,
