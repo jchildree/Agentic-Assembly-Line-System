@@ -5,7 +5,7 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 **Canonical file:** `/docs/phase-status/INDEX.md`
 **Impact matrix:** `/docs/phase-status/IMPACT-MATRIX.md`
 
-## Phase Table (as of 2026-06-02)
+## Phase Table (as of 2026-06-04)
 
 | Phase | Title | Status | Gating ADRs |
 |-------|-------|--------|-------------|
@@ -15,11 +15,11 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 | 04 | Build AI | COMPLETE | ADR-003, ADR-005, ADR-008 |
 | 05 | QA AI | COMPLETE | ADR-002, ADR-003 |
 | 06 | UAT Create | COMPLETE | ADR-006 |
-| 07 | Integration & Ratification | DORMANT | All above |
+| 07 | Integration & Ratification | UNBLOCKED | All above |
 
-## Phase Status (2026-06-03, updated Phase 06 COMPLETE)
+## Phase Status (2026-06-04, updated Phase 07 UNBLOCKED)
 
-All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
+All 18 ADRs ACCEPTED; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
 - Phase 01 -> COMPLETE: governance scaffolding shipped, all gating ADRs ACCEPTED.
 - Phase 02 -> COMPLETE: memory substrate shipped; 62/62 tests pass; all P0 wire-proof criteria met (2026-06-01).
@@ -27,9 +27,9 @@ All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004
 - Phase 04 -> COMPLETE: Build AI shipped; 112/112 tests pass; all P0 wire-proof criteria met (2026-06-02).
 - Phase 05 -> COMPLETE: QA AI shipped; 153/157 tests pass (4 skipped: wire-proof guards); live OpenAI wire-proof passed (2026-06-02): input_tokens=211, output_tokens=57, cost=$0.000002 USD, valid qa-questions signal returned.
 - Phase 06 -> COMPLETE: UAT Create shipped; 188 tests pass (5 wire-proof); all ADR-006 P0 wire-proof criteria met (2026-06-03): executeRun reached OWNER_UAT, UAT report written, PASS/FAIL routing verified.
-- Phase 07 remains DORMANT until 03-06 complete.
+- Phase 07 -> UNBLOCKED: gate met (Phases 01-06 all COMPLETE, 2026-06-04). Engineering may begin. No FOCUS held.
 
-One-FOCUS invariant holds: no phase holds FOCUS (Phase 07 dormant; no active FOCUS).
+One-FOCUS invariant holds: no phase holds FOCUS.
 
 ## Status Lexicon
 
