@@ -1,4 +1,5 @@
 const OpenAI = require('openai');
+const { SIGNALS } = require('../schemas/signals');
 const { runQAAI } = require('../orchestrator/qa-ai-loop');
 const { appendEntry } = require('../orchestrator/staging-list');
 const { createRetryChatInterface } = require('./chat-factory');
@@ -13,9 +14,9 @@ const SYSTEM_PROMPT = [
   'Review the staging list delta against requirements and the build state.',
   '',
   'Respond with exactly one JSON signal on its own line:',
-  '{"action":"qa-approved","findings":[],"open_issues":[],"summary":""}',
-  '{"action":"qa-block","findings":[{"severity":"error","description":"..."}],"blockers":["..."],"summary":""}',
-  '{"action":"qa-questions","questions":["..."],"summary":""}',
+  `{"action":"${SIGNALS.QA_AI.APPROVED}","findings":[],"open_issues":[],"summary":""}`,
+  `{"action":"${SIGNALS.QA_AI.BLOCK}","findings":[{"severity":"error","description":"..."}],"blockers":["..."],"summary":""}`,
+  `{"action":"${SIGNALS.QA_AI.QUESTIONS}","questions":["..."],"summary":""}`,
   '',
   'Use qa-approved only when all requirements are demonstrably met with no blocking issues.',
   'Use qa-block when there are errors, missing requirements, or major quality issues.',

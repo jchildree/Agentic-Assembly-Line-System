@@ -1,4 +1,5 @@
 const Anthropic = require('@anthropic-ai/sdk');
+const { SIGNALS } = require('../schemas/signals');
 const { runBuildAI } = require('../orchestrator/build-ai-loop');
 const { createRetryChatInterface } = require('./chat-factory');
 const handoverProducer = require('../orchestrator/handover-producer');
@@ -19,10 +20,10 @@ const SYSTEM_PROMPT = [
   'Use ONLY languages declared in languages_declared. Apply Lazy Scaffolding (ADR-010).',
   '',
   'When implementation is complete, output this signal on its own line:',
-  '{"action":"complete","artifacts":[{"path":"relative/path","sha256":"64-char-hex"}],"languages":["lang1"],"summary":"One paragraph summary.","open_issues":[]}',
+  `{"action":"${SIGNALS.BUILD_AI.COMPLETE}","artifacts":[{"path":"relative/path","sha256":"64-char-hex"}],"languages":["lang1"],"summary":"One paragraph summary.","open_issues":[]}`,
   '',
   'If you have blocking questions for Input AI, output this signal on its own line:',
-  '{"action":"block","questions":["question text"],"blockers":["blocker text"]}'
+  `{"action":"${SIGNALS.BUILD_AI.BLOCK}","questions":["question text"],"blockers":["blocker text"]}`
 ].join('\n');
 
 function createChatInterface(client, modelName) {

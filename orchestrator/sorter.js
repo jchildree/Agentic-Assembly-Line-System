@@ -1,5 +1,3 @@
-const { appendEntry } = require('./staging-list');
-
 const ZONE_RULES = {
   'input-ai': {
     docs:    (slug) => `${slug}/docs/`,
@@ -43,8 +41,4 @@ function route({ agentId, projectSlug, filename, content = '' }) {
   return zoneFn(projectSlug);
 }
 
-function appendToPendingReview(vaultRoot, projectSlug, entry) {
-  appendEntry(vaultRoot, projectSlug, entry);
-}
-
-module.exports = { route, appendToPendingReview };
+module.exports = { route };

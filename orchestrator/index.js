@@ -1,7 +1,6 @@
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostTracker } = require('./cost-tracker');
 const { writeSnapshot, readSnapshot } = require('./snapshot');
-const { AclGuard } = require('./acl-guard');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 
@@ -16,11 +15,10 @@ async function executeRun({
   runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null
 }) {
   const cost     = new CostTracker(capUsd);
-  const aclGuard = new AclGuard(3);
   const telemetry = createTelemetry({ runsDir, logsDir });
 
   if (resumeFrom && resumeFrom.totalCostUsd) {
-    cost.add('_preabort', { usd: resumeFrom.totalCostUsd });
+    cost.addRaw('_preabort', resumeFrom.totalCostUsd);
   }
 
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
@@ -35,13 +33,6 @@ async function executeRun({
         writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'cap_breach' });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
         state = advance(state, 'cap');
-        break;
-      }
-
-      if (aclGuard.isHalted(agentId)) {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'acl_halt' });
-        telemetry.emit(EVENTS.ACL_HALT, runId, { agentId });
-        state = advance(state, 'error');
         break;
       }
 
@@ -65,7 +56,7 @@ async function executeRun({
         state = advance(state, 'error');
         break;
       }
-      cost.add(agentId, result.costEstimate);
+      const agentCostUsd = cost.add(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
           agentId,
@@ -73,7 +64,7 @@ async function executeRun({
           tier:       result.costEstimate.tier      || 'unknown',
           tokens_in:  result.costEstimate.tokens_in  || 0,
           tokens_out: result.costEstimate.tokens_out || 0,
-          cost_usd:   result.costEstimate.usd        || 0,
+          cost_usd:   agentCostUsd,
           status:     'ok'
         });
       }

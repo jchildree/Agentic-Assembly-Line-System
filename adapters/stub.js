@@ -23,7 +23,7 @@ function createStub({
           reportFilePath: null,
           status: effectiveStatus,
           envelopeStatus,
-          costEstimate: { provider: 'stub', usd: costUsd, tokens_in: 100, tokens_out: 50, raw: {} }
+          costEstimate: { provider: 'stub', tokens_in: Math.round(costUsd * 100_000), tokens_out: 0, raw: {} }
         };
       }
 
@@ -58,7 +58,7 @@ function createStub({
         reportFilePath: outPath,
         status: effectiveStatus,
         envelopeStatus,
-        costEstimate: { provider: 'stub', usd: costUsd, tokens_in: 100, tokens_out: 50, raw: {} }
+        costEstimate: { provider: 'stub', tokens_in: Math.round(costUsd * 100_000), tokens_out: 0, raw: {} }
       };
     },
     callCount() { return calls; }

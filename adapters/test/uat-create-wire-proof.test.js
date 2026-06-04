@@ -92,7 +92,8 @@ describe('UAT Create wire proof', () => {
     writeSpy = jest.spyOn(handoverProducer, 'writeHandover');
     const result = await runUATCreate({ qaHandoverPath, projectSlug: 'proj', vaultRoot, handoverProducer, sorter, runId });
     expect(result.status).toBe('OK');
-    expect(result.costEstimate.usd).toBe(0);
+    expect(result.costEstimate.tokens_in).toBe(0);
+    expect(result.costEstimate.tokens_out).toBe(0);
     const { envelope } = writeSpy.mock.calls[0][0];
     expect(envelope.from_agent).toBe('uat-create');
     expect(envelope.to_agent).toBe('owner');

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
+const { appendEntry } = require('./staging-list');
 
 async function runUATCreate({ qaHandoverPath, projectSlug, vaultRoot, handoverProducer, sorter, runId }) {
   const envelope = handoverProducer.readAndValidateHandover(qaHandoverPath);
@@ -78,33 +79,17 @@ UAT package is ready for Owner review.
 
   fs.writeFileSync(reportPath, reportContent, 'utf8');
 
-  sorter.appendToPendingReview(vaultRoot, projectSlug, 'uat-report: ' + reportPath);
+  appendEntry(vaultRoot, projectSlug, 'uat-report: ' + reportPath);
   console.log(`\nUAT Package ready. Report: ${reportPath}\n`);
 
   const reportSha = crypto.createHash('sha256').update(fs.readFileSync(reportPath)).digest('hex');
   const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'uat-create', 'owner', runId, '06');
 
-  const handoverEnvelope = {
-    schema_version: '1.0',
-    run_id: runId,
-    handover_id: `PHASE-06-UAT-TO-OWNER-${runId}`,
-    phase_id: '06',
-    from_agent: 'uat-create',
-    from_provider: 'local',
-    to_agent: 'owner',
-    to_provider: 'local',
-    issued_at: new Date().toISOString(),
-    status: 'READY',
-    replaces: null,
-    languages_declared: [],
-    source_files: [{ path: `${projectSlug}/docs/uat-report-${runId}.md`, sha256: reportSha }],
-    acceptance_criteria: [{ id: 'AC-06-01', description: 'UAT package delivered; Owner review pending.' }],
-    open_questions: [],
-    blockers: [],
-    confidence: 'high',
-    producer_run_log: `runs/${runId}/uat-create.log`,
-    producer_cost_estimate_usd: 0
-  };
+  const handoverEnvelope = handoverProducer.buildEnvelope({
+    runId, phaseId: '06', fromAgent: 'uat-create', toAgent: 'owner',
+    sourceFiles: [{ path: `${projectSlug}/docs/uat-report-${runId}.md`, sha256: reportSha }],
+    acceptanceCriteria: [{ id: 'AC-06-01', description: 'UAT package delivered; Owner review pending.' }]
+  });
 
   const writtenPath = handoverProducer.writeHandover({
     envelope: handoverEnvelope,
@@ -119,7 +104,6 @@ UAT package is ready for Owner review.
     costEstimate: {
       provider: 'local',
       tier: 'local',
-      usd: 0,
       tokens_in: 0,
       tokens_out: 0,
       raw: {}
@@ -189,27 +173,13 @@ async function runOwnerUAT({ runId, projectSlug, vaultRoot, handoverProducer, en
 
   const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'uat-create', 'input-ai', runId, '06');
 
-  const handoverEnvelope = {
-    schema_version: '1.0',
-    run_id: runId,
-    handover_id: `PHASE-06-UAT-FAIL-${runId}`,
-    phase_id: '06',
-    from_agent: 'uat-create',
-    from_provider: 'local',
-    to_agent: 'input-ai',
-    to_provider: 'gemini',
-    issued_at: new Date().toISOString(),
+  const handoverEnvelope = handoverProducer.buildEnvelope({
+    runId, phaseId: '06', fromAgent: 'uat-create', toAgent: 'input-ai',
     status: 'RETURNED',
-    replaces: null,
-    languages_declared: [],
-    source_files: [],
-    acceptance_criteria: [{ id: 'AC-06-00', description: 'Input AI resolves UAT failures.' }],
-    open_questions: [],
+    acceptanceCriteria: [{ id: 'AC-06-00', description: 'Input AI resolves UAT failures.' }],
     blockers: [`UAT FAIL (${severity}): ${testIds}`],
-    confidence: 'low',
-    producer_run_log: `runs/${runId}/uat-create.log`,
-    producer_cost_estimate_usd: 0
-  };
+    confidence: 'low'
+  });
 
   const writtenPath = handoverProducer.writeHandover({
     envelope: handoverEnvelope,

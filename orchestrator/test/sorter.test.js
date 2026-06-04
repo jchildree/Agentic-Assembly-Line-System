@@ -1,7 +1,4 @@
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { route, appendToPendingReview } = require('../sorter');
+const { route } = require('../sorter');
 
 test('input-ai requirement file routes to docs zone', () => {
   const zone = route({ agentId: 'input-ai', projectSlug: 'proj', filename: 'req-001-features.md', content: '' });
@@ -45,22 +42,4 @@ test('uat-create queries-classified file routes to uat memory zone', () => {
 
 test('unknown agent throws', () => {
   expect(() => route({ agentId: 'unknown-ai', projectSlug: 'proj', filename: 'f.md', content: '' })).toThrow('Unknown agent');
-});
-
-test('appendToPendingReview creates file and appends line', () => {
-  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sorter-test-'));
-  appendToPendingReview(vaultRoot, 'proj', 'req-001-features.md written by input-ai');
-  const listPath = path.join(vaultRoot, 'proj', 'memory', 'qa', 'pending-review.md');
-  expect(fs.existsSync(listPath)).toBe(true);
-  const content = fs.readFileSync(listPath, 'utf8');
-  expect(content).toContain('req-001-features.md written by input-ai');
-});
-
-test('appendToPendingReview appends (does not overwrite)', () => {
-  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sorter-test2-'));
-  appendToPendingReview(vaultRoot, 'proj', 'first entry');
-  appendToPendingReview(vaultRoot, 'proj', 'second entry');
-  const content = fs.readFileSync(path.join(vaultRoot, 'proj', 'memory', 'qa', 'pending-review.md'), 'utf8');
-  expect(content).toContain('first entry');
-  expect(content).toContain('second entry');
 });
