@@ -57,27 +57,12 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
     const reportSha = crypto.createHash('sha256').update(reportHtml).digest('hex');
 
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'qa-ai', 'uat-create', runId, '05');
-    const envelope = {
-      schema_version: '1.0',
-      run_id: runId,
-      handover_id: `PHASE-05-QA-TO-UAT-${runId}`,
-      phase_id: '05',
-      from_agent: 'qa-ai',
-      from_provider: 'openai',
-      to_agent: 'uat-create',
-      to_provider: 'gemini',
-      issued_at: new Date().toISOString(),
-      status: 'READY',
-      replaces: null,
-      languages_declared: [],
-      source_files: [{ path: `${projectSlug}/docs/qa-report-${runId}.html`, sha256: reportSha }],
-      acceptance_criteria: [{ id: 'AC-05-01', description: 'QA approved; UAT Create may proceed.' }],
-      open_questions: [],
-      blockers: [],
-      confidence: 'high',
-      producer_run_log: `runs/${runId}/qa-ai.log`,
-      producer_cost_estimate_usd: costEst.usd
-    };
+    const envelope = handoverProducer.buildEnvelope({
+      runId, phaseId: '05', fromAgent: 'qa-ai', toAgent: 'uat-create',
+      sourceFiles: [{ path: `${projectSlug}/docs/qa-report-${runId}.html`, sha256: reportSha }],
+      acceptanceCriteria: [{ id: 'AC-05-01', description: 'QA approved; UAT Create may proceed.' }],
+      costEstimateUsd: costUsd('openai', usage)
+    });
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: approvedSignal.summary || '', outPath });
     writeCheckpoint(vaultRoot, projectSlug, runId);
     return { reportFilePath, status: 'OK', envelopeStatus: 'READY', costEstimate: costEst };
@@ -95,27 +80,14 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
     fs.writeFileSync(reportPath, reportHtml, 'utf8');
 
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'qa-ai', 'build-ai', runId, '05');
-    const envelope = {
-      schema_version: '1.0',
-      run_id: runId,
-      handover_id: `PHASE-05-QA-TO-BUILD-${runId}`,
-      phase_id: '05',
-      from_agent: 'qa-ai',
-      from_provider: 'openai',
-      to_agent: 'build-ai',
-      to_provider: 'claude-code',
-      issued_at: new Date().toISOString(),
+    const envelope = handoverProducer.buildEnvelope({
+      runId, phaseId: '05', fromAgent: 'qa-ai', toAgent: 'build-ai',
       status: 'RETURNED',
-      replaces: null,
-      languages_declared: [],
-      source_files: [],
-      acceptance_criteria: [{ id: 'AC-05-00', description: 'Build AI resolves QA blockers.' }],
-      open_questions: [],
+      acceptanceCriteria: [{ id: 'AC-05-00', description: 'Build AI resolves QA blockers.' }],
       blockers: blockSignal.blockers || [],
       confidence: 'low',
-      producer_run_log: `runs/${runId}/qa-ai.log`,
-      producer_cost_estimate_usd: costEst.usd
-    };
+      costEstimateUsd: costUsd('openai', usage)
+    });
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: blockSignal.summary || '', outPath });
     writeCheckpoint(vaultRoot, projectSlug, runId);
     return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };
@@ -123,27 +95,14 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
 
   if (questionsSignal.action === 'qa-questions') {
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'qa-ai', 'input-ai', runId, '05');
-    const envelope = {
-      schema_version: '1.0',
-      run_id: runId,
-      handover_id: `PHASE-05-QA-TO-INPUT-${runId}`,
-      phase_id: '05',
-      from_agent: 'qa-ai',
-      from_provider: 'openai',
-      to_agent: 'input-ai',
-      to_provider: 'gemini',
-      issued_at: new Date().toISOString(),
+    const envelope = handoverProducer.buildEnvelope({
+      runId, phaseId: '05', fromAgent: 'qa-ai', toAgent: 'input-ai',
       status: 'RETURNED',
-      replaces: null,
-      languages_declared: [],
-      source_files: [],
-      acceptance_criteria: [{ id: 'AC-05-00', description: 'Input AI answers QA questions.' }],
-      open_questions: questionsSignal.questions || [],
-      blockers: [],
+      acceptanceCriteria: [{ id: 'AC-05-00', description: 'Input AI answers QA questions.' }],
+      openQuestions: questionsSignal.questions || [],
       confidence: 'low',
-      producer_run_log: `runs/${runId}/qa-ai.log`,
-      producer_cost_estimate_usd: costEst.usd
-    };
+      costEstimateUsd: costUsd('openai', usage)
+    });
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: questionsSignal.summary || '', outPath });
     writeCheckpoint(vaultRoot, projectSlug, runId);
     return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };

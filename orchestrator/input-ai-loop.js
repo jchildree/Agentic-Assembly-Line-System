@@ -57,28 +57,16 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     const outOfScope = checkCeiling(declaredLanguages, permitted);
     const isBlocked = outOfScope && outOfScope.length > 0;
 
-    const envelope = {
-      schema_version: '1.0',
-      run_id: runId,
-      handover_id: `PHASE-03-INPUT-TO-BUILD-${runId}`,
-      phase_id: '03',
-      from_agent: 'input-ai',
-      from_provider: 'gemini',
-      to_agent: 'build-ai',
-      to_provider: 'claude-code',
-      issued_at: new Date().toISOString(),
+    const envelope = handoverProducer.buildEnvelope({
+      runId, phaseId: '03', fromAgent: 'input-ai', toAgent: 'build-ai',
       status: isBlocked ? 'BLOCKED' : 'READY',
-      replaces: null,
-      languages_declared: declaredLanguages,
-      source_files: [],
-      acceptance_criteria: [{ id: 'AC-03-01', description: 'All requirements gathered and validated by Input AI.' }],
-      open_questions: [],
+      languages: declaredLanguages,
+      acceptanceCriteria: [{ id: 'AC-03-01', description: 'All requirements gathered and validated by Input AI.' }],
       blockers: isBlocked ? outOfScope.map(l => `Language out of scope: ${l} (not in permitted_languages)`) : [],
       confidence: isBlocked ? 'low' : 'high',
-      producer_run_log: `runs/${runId}/input-ai.log`,
-      producer_cost_estimate_usd: costUsd('gemini', totalUsage),
-      ...(webSources.length > 0 ? { web_sources: webSources } : {})
-    };
+      costEstimateUsd: costUsd('gemini', totalUsage),
+      webSources: webSources.length > 0 ? webSources : undefined
+    });
 
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
     appendEntry(vaultRoot, projectSlug, `input-handover: ${reportFilePath}`);

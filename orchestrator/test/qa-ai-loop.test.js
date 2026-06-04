@@ -28,7 +28,17 @@ function makeProducer() {
     }),
     buildOutPath: jest.fn().mockImplementation((vaultRoot, slug, from, to, runId) =>
       path.join(vaultRoot, slug, 'handover', `PHASE-05-${from.toUpperCase()}-TO-${to.toUpperCase()}-${runId}.md`)
-    )
+    ),
+    buildEnvelope: jest.fn().mockImplementation((opts) => ({
+      schema_version: '1.0', run_id: opts.runId, handover_id: `PHASE-${opts.phaseId}-TEST`,
+      phase_id: String(opts.phaseId).padStart(2, '0'), from_agent: opts.fromAgent, from_provider: 'test',
+      to_agent: opts.toAgent, to_provider: 'test', issued_at: new Date().toISOString(),
+      status: opts.status || 'READY', replaces: null,
+      languages_declared: opts.languages || [], source_files: opts.sourceFiles || [],
+      acceptance_criteria: opts.acceptanceCriteria || [], open_questions: opts.openQuestions || [],
+      blockers: opts.blockers || [], confidence: opts.confidence || 'high',
+      producer_run_log: `runs/${opts.runId}/test.log`, producer_cost_estimate_usd: opts.costEstimateUsd || 0
+    }))
   };
 }
 

@@ -52,4 +52,52 @@ function readAndValidateHandover(filePath) {
   return data;
 }
 
-module.exports = { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover };
+const PROVIDERS = {
+  'input-ai':   'gemini',
+  'build-ai':   'claude-code',
+  'qa-ai':      'openai',
+  'uat-create': 'local',
+  'owner':      'local'
+};
+
+function buildEnvelope({
+  runId, phaseId, fromAgent, toAgent,
+  status = 'READY',
+  languages = [],
+  sourceFiles = [],
+  acceptanceCriteria,
+  openQuestions = [],
+  blockers = [],
+  confidence = 'high',
+  costEstimateUsd = 0,
+  webSources
+}) {
+  const phase = String(phaseId).padStart(2, '0');
+  const fromLabel = AGENT_LABEL[fromAgent] || fromAgent.toUpperCase();
+  const toLabel   = AGENT_LABEL[toAgent]   || toAgent.toUpperCase();
+  const envelope = {
+    schema_version: '1.0',
+    run_id: runId,
+    handover_id: `PHASE-${phase}-${fromLabel}-TO-${toLabel}-${runId}`,
+    phase_id: phase,
+    from_agent: fromAgent,
+    from_provider: PROVIDERS[fromAgent] || 'unknown',
+    to_agent: toAgent,
+    to_provider: PROVIDERS[toAgent] || 'unknown',
+    issued_at: new Date().toISOString(),
+    status,
+    replaces: null,
+    languages_declared: languages,
+    source_files: sourceFiles,
+    acceptance_criteria: acceptanceCriteria || [{ id: `AC-${phase}-01`, description: 'Handover accepted.' }],
+    open_questions: openQuestions,
+    blockers,
+    confidence,
+    producer_run_log: `runs/${runId}/${fromAgent}.log`,
+    producer_cost_estimate_usd: costEstimateUsd
+  };
+  if (webSources && webSources.length > 0) envelope.web_sources = webSources;
+  return envelope;
+}
+
+module.exports = { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, buildEnvelope };

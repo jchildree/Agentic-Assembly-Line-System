@@ -60,27 +60,15 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     if (response.includes(BLOCK_SIGNAL)) {
       const signal = extractSignal(response, 'block');
       const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'input-ai', runId, '04');
-      const envelope = {
-        schema_version: '1.0',
-        run_id: runId,
-        handover_id: `PHASE-04-BUILD-TO-INPUT-${runId}`,
-        phase_id: '04',
-        from_agent: 'build-ai',
-        from_provider: 'claude-code',
-        to_agent: 'input-ai',
-        to_provider: 'gemini',
-        issued_at: new Date().toISOString(),
+      const envelope = handoverProducer.buildEnvelope({
+        runId, phaseId: '04', fromAgent: 'build-ai', toAgent: 'input-ai',
         status: 'RETURNED',
-        replaces: null,
-        languages_declared: [],
-        source_files: [],
-        acceptance_criteria: [{ id: 'AC-04-00', description: 'Input AI resolves Build AI questions.' }],
-        open_questions: signal.questions || [],
+        acceptanceCriteria: [{ id: 'AC-04-00', description: 'Input AI resolves Build AI questions.' }],
+        openQuestions: signal.questions || [],
         blockers: signal.blockers || [],
         confidence: 'low',
-        producer_run_log: `runs/${runId}/build-ai.log`,
-        producer_cost_estimate_usd: costEst.usd
-      };
+        costEstimateUsd: costUsd('claude', totalUsage)
+      });
       const reportFilePath = handoverProducer.writeHandover({ envelope, body: 'Build AI has questions for Input AI.', outPath });
       return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };
     }
@@ -114,27 +102,13 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     ];
 
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'qa-ai', runId, '04');
-    const envelope = {
-      schema_version: '1.0',
-      run_id: runId,
-      handover_id: `PHASE-04-BUILD-TO-QA-${runId}`,
-      phase_id: '04',
-      from_agent: 'build-ai',
-      from_provider: 'claude-code',
-      to_agent: 'qa-ai',
-      to_provider: 'openai',
-      issued_at: new Date().toISOString(),
-      status: 'READY',
-      replaces: null,
-      languages_declared: signal.languages || [],
-      source_files: sourceFiles,
-      acceptance_criteria: [{ id: 'AC-04-01', description: 'Build complete and reviewed by QA AI.' }],
-      open_questions: [],
-      blockers: [],
-      confidence: 'high',
-      producer_run_log: `runs/${runId}/build-ai.log`,
-      producer_cost_estimate_usd: costEst.usd
-    };
+    const envelope = handoverProducer.buildEnvelope({
+      runId, phaseId: '04', fromAgent: 'build-ai', toAgent: 'qa-ai',
+      languages: signal.languages || [],
+      sourceFiles,
+      acceptanceCriteria: [{ id: 'AC-04-01', description: 'Build complete and reviewed by QA AI.' }],
+      costEstimateUsd: costUsd('claude', totalUsage)
+    });
 
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
     return { reportFilePath, status: 'OK', envelopeStatus: 'READY', costEstimate: costEst };
