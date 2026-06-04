@@ -77,12 +77,11 @@ ${methodNote}
 UAT package is ready for Owner review.
 `;
 
+  const reportSha = crypto.createHash('sha256').update(reportContent).digest('hex');
   fs.writeFileSync(reportPath, reportContent, 'utf8');
 
   appendEntry(vaultRoot, projectSlug, 'uat-report: ' + reportPath);
   console.log(`\nUAT Package ready. Report: ${reportPath}\n`);
-
-  const reportSha = crypto.createHash('sha256').update(fs.readFileSync(reportPath)).digest('hex');
   const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'uat-create', 'owner', runId, '06');
 
   const handoverEnvelope = handoverProducer.buildEnvelope({

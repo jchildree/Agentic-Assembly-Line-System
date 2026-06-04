@@ -9,7 +9,7 @@ class CostTracker {
 
   add(agentId, estimate) {
     const { provider, tokens_in = 0, tokens_out = 0 } = estimate || {};
-    const usd = (provider && typeof tokens_in === 'number')
+    const usd = (provider && (tokens_in || tokens_out))
       ? costUsd(provider, { tokens_in, tokens_out })
       : 0;
     this._total += usd;
