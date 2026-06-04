@@ -14,9 +14,12 @@ jest.mock('readline', () => ({
   })
 }));
 
+jest.mock('../staging-list', () => ({ appendEntry: jest.fn() }));
+
 const { runUATCreate } = require('../uat-create-loop');
 const handoverProducer = require('../handover-producer');
-const sorter = { appendToPendingReview: jest.fn() };
+const stagingList = require('../staging-list');
+const sorter = {};
 
 const VALID_ENVELOPE = {
   schema_version: '1.0',
@@ -182,14 +185,14 @@ test('handover written with from_agent uat-create and to_agent owner', async () 
   writeHandoverSpy.mockRestore();
 });
 
-test('calls sorter.appendToPendingReview', async () => {
+test('calls stagingList.appendEntry', async () => {
   const vaultRoot = tmpVault();
   const qaHandoverPath = path.join(vaultRoot, 'handover.md');
   writeHandover(qaHandoverPath, VALID_ENVELOPE);
 
   await runUATCreate(makeArgs(vaultRoot, qaHandoverPath));
 
-  expect(sorter.appendToPendingReview).toHaveBeenCalled();
+  expect(stagingList.appendEntry).toHaveBeenCalled();
 });
 
 // runOwnerUAT tests

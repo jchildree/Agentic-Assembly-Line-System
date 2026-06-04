@@ -5,6 +5,7 @@ const { buildCompletionReport } = require('./build-report');
 const { extractSignal } = require('./signal-extractor');
 const { costUsd } = require('../config/pricing');
 const { assertCompressible } = require('./chat-session');
+const { appendEntry } = require('./staging-list');
 
 const COMPLETION_SIGNAL = '"action":"complete"';
 const BLOCK_SIGNAL = '"action":"block"';
@@ -102,7 +103,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     fs.mkdirSync(reportDir, { recursive: true });
     const reportPath = path.join(reportDir, `build-completion-${runId}.html`);
     fs.writeFileSync(reportPath, reportHtml, 'utf8');
-    sorter.appendToPendingReview(vaultRoot, projectSlug, `build-completion-report: ${reportPath}`);
+    appendEntry(vaultRoot, projectSlug, `build-completion-report: ${reportPath}`);
 
     const crypto = require('crypto');
     const reportSha = crypto.createHash('sha256').update(reportHtml).digest('hex');

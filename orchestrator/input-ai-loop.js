@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { extractSignal } = require('./signal-extractor');
 const { costUsd } = require('../config/pricing');
+const { appendEntry } = require('./staging-list');
 
 const COMPLETION_SIGNAL = '"action":"handover"';
 const COMPRESS_EVERY = 10;
@@ -80,7 +81,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     };
 
     const reportFilePath = handoverProducer.writeHandover({ envelope, body: signal.summary || '', outPath });
-    sorter.appendToPendingReview(vaultRoot, projectSlug, `input-handover: ${reportFilePath}`);
+    appendEntry(vaultRoot, projectSlug, `input-handover: ${reportFilePath}`);
 
     return {
       reportFilePath,

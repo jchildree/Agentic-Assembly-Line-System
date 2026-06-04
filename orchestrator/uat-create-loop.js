@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
+const { appendEntry } = require('./staging-list');
 
 async function runUATCreate({ qaHandoverPath, projectSlug, vaultRoot, handoverProducer, sorter, runId }) {
   const envelope = handoverProducer.readAndValidateHandover(qaHandoverPath);
@@ -78,7 +79,7 @@ UAT package is ready for Owner review.
 
   fs.writeFileSync(reportPath, reportContent, 'utf8');
 
-  sorter.appendToPendingReview(vaultRoot, projectSlug, 'uat-report: ' + reportPath);
+  appendEntry(vaultRoot, projectSlug, 'uat-report: ' + reportPath);
   console.log(`\nUAT Package ready. Report: ${reportPath}\n`);
 
   const reportSha = crypto.createHash('sha256').update(fs.readFileSync(reportPath)).digest('hex');
