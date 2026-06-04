@@ -5,30 +5,31 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 **Canonical file:** `/docs/phase-status/INDEX.md`
 **Impact matrix:** `/docs/phase-status/IMPACT-MATRIX.md`
 
-## Phase Table (as of 2026-05-31)
+## Phase Table (as of 2026-06-02)
 
 | Phase | Title | Status | Gating ADRs |
 |-------|-------|--------|-------------|
 | 01 | Foundation & Governance | COMPLETE | -- |
 | 02 | Shared Memory Substrate | COMPLETE | ADR-001, ADR-002 |
 | 03 | Input AI | COMPLETE | ADR-001, ADR-002, ADR-003, ADR-001A |
-| 04 | Build AI | FOCUS | ADR-003, ADR-005, ADR-008 |
-| 05 | QA AI | UNBLOCKED | ADR-002, ADR-003 |
-| 06 | UAT Create | UNBLOCKED | ADR-006 |
+| 04 | Build AI | COMPLETE | ADR-003, ADR-005, ADR-008 |
+| 05 | QA AI | COMPLETE | ADR-002, ADR-003 |
+| 06 | UAT Create | COMPLETE | ADR-006 |
 | 07 | Integration & Ratification | DORMANT | All above |
 
-## Phase Status (2026-06-01, updated Phase 03 complete)
+## Phase Status (2026-06-03, updated Phase 06 COMPLETE)
 
 All 14 ADRs ACCEPTED 2026-05-31; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
 - Phase 01 -> COMPLETE: governance scaffolding shipped, all gating ADRs ACCEPTED.
 - Phase 02 -> COMPLETE: memory substrate shipped; 62/62 tests pass; all P0 wire-proof criteria met (2026-06-01).
 - Phase 03 -> COMPLETE: Input AI shipped; 95/95 tests pass; all P0 wire-proof criteria met (2026-06-01).
-- Phase 04 -> FOCUS: Build AI is the current work item; gating ADRs (ADR-003, ADR-005, ADR-008) all ACCEPTED.
-- Phases 05-06 -> UNBLOCKED: gating ADRs ACCEPTED; each carries its wire proof as a P0 acceptance criterion verified at that phase FOCUS -> COMPLETE.
+- Phase 04 -> COMPLETE: Build AI shipped; 112/112 tests pass; all P0 wire-proof criteria met (2026-06-02).
+- Phase 05 -> COMPLETE: QA AI shipped; 153/157 tests pass (4 skipped: wire-proof guards); live OpenAI wire-proof passed (2026-06-02): input_tokens=211, output_tokens=57, cost=$0.000002 USD, valid qa-questions signal returned.
+- Phase 06 -> COMPLETE: UAT Create shipped; 188 tests pass (5 wire-proof); all ADR-006 P0 wire-proof criteria met (2026-06-03): executeRun reached OWNER_UAT, UAT report written, PASS/FAIL routing verified.
 - Phase 07 remains DORMANT until 03-06 complete.
 
-One-FOCUS invariant holds: Phase 02 is the sole FOCUS.
+One-FOCUS invariant holds: no phase holds FOCUS (Phase 07 dormant; no active FOCUS).
 
 ## Status Lexicon
 

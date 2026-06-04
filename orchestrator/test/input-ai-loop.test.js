@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const yaml = require('js-yaml');
 
 jest.mock('readline', () => ({
   createInterface: jest.fn().mockReturnValue({
@@ -9,7 +10,8 @@ jest.mock('readline', () => ({
   })
 }));
 
-const { runInputAI, sendAndExtract, costUsd } = require('../input-ai-loop');
+const { runInputAI, sendAndExtract } = require('../input-ai-loop');
+const { costUsd } = require('../../config/pricing');
 
 function makeChat(responses) {
   let i = 0;
@@ -78,11 +80,11 @@ test('sendAndExtract extracts web sources from grounding chunks', async () => {
 });
 
 test('costUsd returns positive number for non-zero tokens', () => {
-  expect(costUsd({ tokens_in: 1000, tokens_out: 500 })).toBeGreaterThan(0);
+  expect(costUsd('gemini', { tokens_in: 1000, tokens_out: 500 })).toBeGreaterThan(0);
 });
 
 test('costUsd returns 0 for zero tokens', () => {
-  expect(costUsd({ tokens_in: 0, tokens_out: 0 })).toBe(0);
+  expect(costUsd('gemini', { tokens_in: 0, tokens_out: 0 })).toBe(0);
 });
 
 test('runInputAI returns OK when Gemini emits completion signal', async () => {
@@ -173,4 +175,91 @@ test('runInputAI handles completion signal with braces in summary', async () => 
   expect(result.status).toBe('OK');
   const { envelope } = producer.writeHandover.mock.calls[0][0];
   expect(envelope.languages_declared).toEqual(['javascript']);
+});
+
+test('runInputAI writes BLOCKED handover when language exceeds ceiling', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-ceiling-test-'));
+  fs.mkdirSync(path.join(vaultRoot, 'proj'), { recursive: true });
+  fs.writeFileSync(
+    path.join(vaultRoot, 'proj', 'project.yaml'),
+    yaml.dump({ project_slug: 'proj', permitted_languages: ['javascript'] })
+  );
+
+  const signal = JSON.stringify({ action: 'handover', languages: ['python'], summary: 'Done.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat, projectSlug: 'proj', vaultRoot,
+    handoverProducer: producer, sorter: stubSorter,
+    runId: 'run-ceiling-01', priorHandover: null
+  });
+
+  expect(producer.writeHandover).toHaveBeenCalledTimes(1);
+  const { envelope } = producer.writeHandover.mock.calls[0][0];
+  expect(envelope.status).toBe('BLOCKED');
+  expect(envelope.blockers.length).toBeGreaterThan(0);
+  expect(envelope.blockers[0]).toContain('python');
+});
+
+test('runInputAI writes READY handover when all languages are within ceiling', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-ceiling-test2-'));
+  fs.mkdirSync(path.join(vaultRoot, 'proj'), { recursive: true });
+  fs.writeFileSync(
+    path.join(vaultRoot, 'proj', 'project.yaml'),
+    yaml.dump({ project_slug: 'proj', permitted_languages: ['javascript', 'python'] })
+  );
+
+  const signal = JSON.stringify({ action: 'handover', languages: ['javascript'], summary: 'Done.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat, projectSlug: 'proj', vaultRoot,
+    handoverProducer: producer, sorter: stubSorter,
+    runId: 'run-ceiling-02', priorHandover: null
+  });
+
+  const { envelope } = producer.writeHandover.mock.calls[0][0];
+  expect(envelope.status).toBe('READY');
+  expect(envelope.blockers).toHaveLength(0);
+});
+
+test('runInputAI writes READY when project.yaml absent (no ceiling)', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-ceiling-test3-'));
+
+  const signal = JSON.stringify({ action: 'handover', languages: ['rust'], summary: 'Done.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat, projectSlug: 'proj', vaultRoot,
+    handoverProducer: producer, sorter: stubSorter,
+    runId: 'run-ceiling-03', priorHandover: null
+  });
+
+  const { envelope } = producer.writeHandover.mock.calls[0][0];
+  expect(envelope.status).toBe('READY');
+});
+
+test('runInputAI writes READY when permitted_languages is empty (no ceiling)', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-ceiling-test4-'));
+  fs.mkdirSync(path.join(vaultRoot, 'proj'), { recursive: true });
+  fs.writeFileSync(
+    path.join(vaultRoot, 'proj', 'project.yaml'),
+    yaml.dump({ project_slug: 'proj', permitted_languages: [] })
+  );
+
+  const signal = JSON.stringify({ action: 'handover', languages: ['elixir'], summary: 'Done.' });
+  const chat = makeChat([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat, projectSlug: 'proj', vaultRoot,
+    handoverProducer: producer, sorter: stubSorter,
+    runId: 'run-ceiling-04', priorHandover: null
+  });
+
+  const { envelope } = producer.writeHandover.mock.calls[0][0];
+  expect(envelope.status).toBe('READY');
 });

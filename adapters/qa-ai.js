@@ -1,0 +1,55 @@
+const OpenAI = require('openai');
+const { runQAAI } = require('../orchestrator/qa-ai-loop');
+const { appendEntry } = require('../orchestrator/staging-list');
+const { createRetryChatInterface } = require('./chat-factory');
+const handoverProducer = require('../orchestrator/handover-producer');
+
+const SYSTEM_PROMPT = [
+  'You are QA AI for the Agentic Assembly Line (AAL). You are an independent skeptical reviewer.',
+  '',
+  'Your job is to find problems, not validate work. Be thorough. Flag errors, missing requirements,',
+  'and quality issues. Apply the same standards you would apply to a production code review.',
+  '',
+  'Review the staging list delta against requirements and the build state.',
+  '',
+  'Respond with exactly one JSON signal on its own line:',
+  '{"action":"qa-approved","findings":[],"open_issues":[],"summary":""}',
+  '{"action":"qa-block","findings":[{"severity":"error","description":"..."}],"blockers":["..."],"summary":""}',
+  '{"action":"qa-questions","questions":["..."],"summary":""}',
+  '',
+  'Use qa-approved only when all requirements are demonstrably met with no blocking issues.',
+  'Use qa-block when there are errors, missing requirements, or major quality issues.',
+  'Use qa-questions when you need clarification from Input AI before you can review.'
+].join('\n');
+
+function createChatInterface(client, modelName) {
+  return createRetryChatInterface(
+    (messages) => client.chat.completions.create({ model: modelName, messages }),
+    {
+      extractText: (response) => response.choices[0].message.content || '',
+      extractUsage: (response) => {
+        const raw = response.usage || {};
+        return { input_tokens: raw.prompt_tokens || 0, output_tokens: raw.completion_tokens || 0 };
+      },
+      exhaustedMessage: 'QA AI: OpenAI API retries exhausted',
+      systemMessage: { role: 'system', content: SYSTEM_PROMPT }
+    }
+  );
+}
+
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error('OPENAI_API_KEY env var required for QA AI adapter');
+
+  if (handoverFilePath) {
+    appendEntry(vaultRoot, projectSlug, `build-handover: ${handoverFilePath}`);
+  }
+
+  const modelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const client = new OpenAI({ apiKey });
+  const chat = createChatInterface(client, modelName);
+
+  return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath });
+}
+
+module.exports = { runAgent, createChatInterface };

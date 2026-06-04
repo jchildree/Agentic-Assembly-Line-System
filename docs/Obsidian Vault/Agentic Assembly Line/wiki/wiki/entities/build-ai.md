@@ -2,7 +2,7 @@
 
 **Type:** LLM inference agent
 **Provider:** Claude Code (Anthropic SDK/CLI) -- locked by [[sources/adr-001|ADR-001]]
-**Compression tier:** `ultra` -- [[sources/adr-005|ADR-005]]
+**Compression tier:** `high` -- [[sources/adr-005|ADR-005]]
 **Phase:** Phase 04
 
 ## Role

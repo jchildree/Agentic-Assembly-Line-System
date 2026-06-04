@@ -20,7 +20,7 @@ Wenyan variants are explicitly excluded.
 
 | Agent | Tier | Rationale |
 |-------|------|-----------|
-| Build AI | `ultra` | Pure internal work product; no human reads raw output |
+| Build AI | `high` | Pure internal work product; no human reads raw output |
 | QA AI | `full` | Finding severity must survive compression; `ultra` risks dropping discriminating detail |
 | Input AI | `lite` | Closest to user-facing; clarity outweighs savings |
 
@@ -43,7 +43,7 @@ Every adapter invocation must emit to `/runs/{run_id}/cost-report.json`:
 ```json
 {
   "agent": "build-ai",
-  "tier": "ultra",
+  "tier": "high",
   "input_tokens": 1240,
   "output_tokens": 312,
   "run_id": "run-2026-05-27-001"

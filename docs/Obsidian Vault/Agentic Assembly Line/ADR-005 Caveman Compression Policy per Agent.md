@@ -25,7 +25,7 @@ All LLM inference agents (Input AI, Build AI, QA AI, future lanes). The Node.js 
 
 | Agent | Provider | Tier |
 |-------|----------|------|
-| Build AI | Claude Code SDK/CLI | `ultra` |
+| Build AI | Claude Code SDK/CLI | `high` |
 | QA AI | OpenAI API | `full` |
 | Input AI | Gemini (Google) | `lite` |
 
@@ -49,7 +49,7 @@ Always uncompressed:
 
 Capped at `lite` (never `full` or `ultra`, regardless of the agent's assigned tier):
 
-5. Inter-agent Artifacts -- Q&A Report, Question Report, and any Recognized Artifact Type (ADR-003) that crosses an agent boundary. Their purpose is cross-agent comprehension; `full`/`ultra` reintroduce the ambiguity ADR-003 exists to prevent.
+1. Inter-agent Artifacts -- Q&A Report, Question Report, and any Recognized Artifact Type (ADR-003) that crosses an agent boundary. Their purpose is cross-agent comprehension; `full`/`ultra` reintroduce the ambiguity ADR-003 exists to prevent.
 
 ### Observability
 
@@ -58,7 +58,7 @@ Every adapter invocation emits to `/runs/{run_id}/cost-report.json`:
 ```json
 {
   "agent": "build-ai",
-  "tier": "ultra",
+  "tier": "high",
   "input_tokens": 1240,
   "output_tokens": 312,
   "run_id": "run-2026-05-27-001"
@@ -82,7 +82,7 @@ Per ADR-004 (Governance ADR Ratification), this ADR is ACCEPTED on its decision;
 
 | Risk | Mitigation |
 |------|------------|
-| `ultra` drops critical Build AI output | Overrides cover errors, envelopes, owner reports. Adapter tests assert token fields present and non-zero. |
+| `high` drops critical Build AI output | Overrides cover errors, envelopes, owner reports. Adapter tests assert token fields present and non-zero. |
 | Provider API change breaks compression injection | Pinned SDK versions (ADR-001). Tier re-validated on minor-version bumps. |
 
 ---

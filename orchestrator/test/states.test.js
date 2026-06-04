@@ -28,8 +28,8 @@ test('QA_RUNNING + returned => INPUT_RUNNING (QA reject loop)', () => {
   expect(advance('QA_RUNNING', 'returned')).toBe('INPUT_RUNNING');
 });
 
-test('QA_COMPLETE + next => UAT_PACKAGED', () => {
-  expect(advance('QA_COMPLETE', 'next')).toBe('UAT_PACKAGED');
+test('QA_COMPLETE + next => UAT_RUNNING', () => {
+  expect(advance('QA_COMPLETE', 'next')).toBe('UAT_RUNNING');
 });
 
 test('UAT_PACKAGED + next => OWNER_UAT', () => {
@@ -72,4 +72,21 @@ test('TERMINAL set contains PHASE_COMPLETE and ABORTED', () => {
   expect(TERMINAL.has('PHASE_COMPLETE')).toBe(true);
   expect(TERMINAL.has('ABORTED')).toBe(true);
   expect(TERMINAL.has('INPUT_RUNNING')).toBe(false);
+});
+
+test('UAT_RUNNING + ok => UAT_PACKAGED', () => {
+  expect(advance('UAT_RUNNING', 'ok')).toBe('UAT_PACKAGED');
+});
+
+test('UAT_RUNNING + error => ABORTED', () => {
+  expect(advance('UAT_RUNNING', 'error')).toBe('ABORTED');
+});
+
+test('UAT_RUNNING + cap => ABORTED', () => {
+  expect(advance('UAT_RUNNING', 'cap')).toBe('ABORTED');
+});
+
+test('UAT_RUNNING is in RUNNING_STATES', () => {
+  const { RUNNING_STATES } = require('../states');
+  expect(RUNNING_STATES.has('UAT_RUNNING')).toBe(true);
 });

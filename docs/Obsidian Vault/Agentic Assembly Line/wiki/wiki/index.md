@@ -9,7 +9,7 @@ Last updated: 2026-05-28
 | Page | Summary |
 |------|---------|
 | [[entities/input-ai\|Input AI]] | First agent; requirements gathering; Gemini provider; `lite` compression |
-| [[entities/build-ai\|Build AI]] | Second agent; implementation; Claude Code; `ultra` compression; Lazy Scaffolding |
+| [[entities/build-ai\|Build AI]] | Second agent; implementation; Claude Code; `high` compression; Lazy Scaffolding |
 | [[entities/qa-ai\|QA AI]] | Third agent; independent reviewer; OpenAI; `full` compression; event-driven |
 | [[entities/uat-create\|UAT Create]] | Deterministic packager (not LLM); adapts scripts; delivers UAT Package |
 | [[entities/sorter\|Sorter]] | Deterministic memory router; LLM fallback; maintains QA Staging List |

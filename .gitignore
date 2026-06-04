@@ -5,3 +5,16 @@
 .obsidian/
 .smart-env/
 docs/mnt/
+
+# Runtime ephemeral state -- ADR-016 Run Snapshots + ADR-012 cost reports
+runs/
+
+# Audit log -- ADR-017; never committed; per-invocation token + cost data
+logs/
+
+# Project memory vault -- agent runtime memory, not source code
+vault/
+
+# Build artifacts
+node_modules/
+coverage/

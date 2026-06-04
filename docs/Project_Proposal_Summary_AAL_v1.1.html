@@ -325,18 +325,18 @@
 
   <header class="briefing">
     <div class="tag-row">
-      <span class="tag live">Phase 01 — Focus</span>
-      <span class="tag new">Doc v1.1 — Multi-Provider Locked</span>
-      <span class="tag">ADR-001..004 Proposed</span>
-      <span class="tag">Owner Ratification Pending</span>
+      <span class="tag live">Phase 04 -- Focus</span>
+      <span class="tag new">Status 2026-06-01 -- All 19 ADRs Accepted</span>
+      <span class="tag">Phases 01-03 Complete</span>
+      <span class="tag">Build AI Active</span>
     </div>
     <h1 class="title">Agentic Assembly Line<br><span class="accent">// v1.1 Proposal Briefing</span></h1>
-    <p class="subtitle">Three providers. One vault. One UI. One orchestrator that runs no inference. The line ships when ADRs 001–004 are ratified.</p>
+    <p class="subtitle">Three providers confirmed: Gemini (Input AI), Claude (Build AI), OpenAI (QA AI). One vault. One orchestrator. Phases 01-03 complete. Phase 04 Build AI is the current focus.</p>
     <div class="meta-grid">
       <div class="cell"><div class="label">Project</div><div class="val">Agentic Assembly Line</div></div>
       <div class="cell"><div class="label">Repo</div><div class="val">jchildree/Agentic-Assembly-Line</div></div>
-      <div class="cell"><div class="label">Date</div><div class="val">2026-05-25</div></div>
-      <div class="cell"><div class="label">Current Focus</div><div class="val focus">Phase 01 — Foundation</div></div>
+      <div class="cell"><div class="label">Date</div><div class="val">2026-06-01</div></div>
+      <div class="cell"><div class="label">Current Focus</div><div class="val focus">Phase 04 -- Build AI</div></div>
       <div class="cell"><div class="label">Author</div><div class="val">Joseph Childree</div></div>
     </div>
   </header>
@@ -345,12 +345,25 @@
     <div class="changelog">
       <div class="clog-head">// What Changed Since v1.0</div>
       <ul>
-        <li>Orchestration: in-session subagents → <strong style="color: var(--info);">multi-provider federation</strong> (Claude + OpenAI + TBD)</li>
-        <li>Memory: gitignored sibling folder → <strong style="color: var(--info);">single vault with ACL hook</strong> enforcing per-agent scopes</li>
+        <li>Orchestration: in-session subagents -&gt; <strong style="color: var(--info);">multi-provider federation</strong> (Claude + OpenAI + TBD)</li>
+        <li>Memory: gitignored sibling folder -&gt; <strong style="color: var(--info);">single vault with ACL hook</strong> enforcing per-agent scopes</li>
         <li>Repo structure confirmed: <strong style="color: var(--info);">separate repo</strong>, pinned dependency on Claude-ITect-Skill</li>
         <li>Risk register grew by four (cost, rate limits, API drift, credential leakage)</li>
         <li>Phase 02 scope expanded: the ACL hook is now a real engineering deliverable</li>
         <li>ADR-001A (Input AI Provider) added to the backlog as PLANNED</li>
+      </ul>
+    </div>
+    <div class="changelog" style="border-left-color: var(--green-full); background: rgba(0,230,118,0.05);">
+      <div class="clog-head" style="color: var(--green-full);">// Status Update -- 2026-06-01</div>
+      <ul>
+        <li>All 14 ADRs ACCEPTED (ADR-001 through ADR-013); no open proposals</li>
+        <li>Input AI provider locked: <strong style="color: var(--green-full);">Gemini</strong> (ADR-001A, ratified 2026-05-31)</li>
+        <li>Phase 01 Foundation -&gt; <strong style="color: var(--green-full);">COMPLETE</strong></li>
+        <li>Phase 02 Shared Memory Substrate -&gt; <strong style="color: var(--green-full);">COMPLETE</strong> (62/62 tests pass)</li>
+        <li>Phase 03 Input AI -&gt; <strong style="color: var(--green-full);">COMPLETE</strong> (95/95 tests pass; Gemini wire proof verified)</li>
+        <li>Phase 04 Build AI -&gt; <strong style="color: var(--info);">FOCUS</strong> -- Claude Code adapter + build loop shipped; project.yaml + language enforcement done</li>
+        <li>Five new ADRs ratified: ADR-009 (Sorter), ADR-010 (Lazy Scaffolding), ADR-011 (QA Event-Driven), ADR-012 (Cost Report), ADR-013 (ADR Canonical Location)</li>
+        <li>Open questions Q1 and Q2 resolved: UAT manual-default (ADR-006), $5.00 cost cap (ADR-001)</li>
       </ul>
     </div>
   </section>
@@ -369,9 +382,9 @@
       <div class="arch-row">
         <div>
           <div class="arch-name">Input AI</div>
-          <div class="arch-detail">Requirements, ADRs, designs · Locked at Phase 03 kickoff via ADR-001A</div>
+          <div class="arch-detail">Requirements, ADRs, designs · Gemini native search + Files API · lite compression (ADR-005)</div>
         </div>
-        <div class="arch-provider tbd">Provider TBD</div>
+        <div class="arch-provider">Gemini</div>
       </div>
       <div class="arch-row">
         <div>
@@ -404,10 +417,10 @@
     <h2 class="sec">// The Crew</h2>
     <div class="card-grid">
       <div class="card">
-        <div class="card-tag">Stage 01</div>
-        <span class="provider tbd">Provider TBD</span>
-        <h3><span class="num">▸</span>Input AI</h3>
-        <p>Gathers requirements, drafts ADRs and designs, maintains the LLM Wiki. Provider locks in at Phase 03 kickoff (ADR-001A).</p>
+        <div class="card-tag">Stage 01 -- COMPLETE</div>
+        <span class="provider">Gemini</span>
+        <h3><span class="num">&#9658;</span>Input AI</h3>
+        <p>Gathers requirements, drafts ADRs and designs, maintains the LLM Wiki. Locked to Gemini (ADR-001A). Native Google Search grounding. Phase 03 complete; 95/95 tests pass.</p>
       </div>
       <div class="card">
         <div class="card-tag">Stage 02 — Caveman Mode</div>
@@ -436,38 +449,38 @@
       <div class="phase-row">
         <div class="pnum">01</div>
         <div class="ptitle">Foundation &amp; Governance</div>
-        <div class="pstat focus">Focus</div>
-        <div class="padr">Gate: ADR-001..004 Ratification</div>
+        <div class="pstat" style="color:var(--green-full);border-color:var(--green-full);">Complete</div>
+        <div class="padr">All ADRs accepted; governance scaffolded</div>
       </div>
       <div class="phase-row">
         <div class="pnum">02</div>
         <div class="ptitle">Shared Memory Substrate (LLM Wiki + ACL Hook)</div>
-        <div class="pstat dormant">Dormant</div>
-        <div class="padr">Gate: ADR-001, ADR-002</div>
+        <div class="pstat" style="color:var(--green-full);border-color:var(--green-full);">Complete</div>
+        <div class="padr">62/62 tests pass; wire proof met</div>
       </div>
       <div class="phase-row">
         <div class="pnum">03</div>
         <div class="ptitle">Input AI</div>
-        <div class="pstat dormant">Dormant</div>
-        <div class="padr">Gate: ADR-001, ADR-002, ADR-003, ADR-001A</div>
+        <div class="pstat" style="color:var(--green-full);border-color:var(--green-full);">Complete</div>
+        <div class="padr">95/95 tests pass; Gemini wire proof met</div>
       </div>
       <div class="phase-row">
         <div class="pnum">04</div>
         <div class="ptitle">Build AI</div>
-        <div class="pstat dormant">Dormant</div>
-        <div class="padr">Gate: ADR-003, ADR-005, ADR-008</div>
+        <div class="pstat focus">Focus</div>
+        <div class="padr">Gate: ADR-003, ADR-005, ADR-008 (all accepted)</div>
       </div>
       <div class="phase-row">
         <div class="pnum">05</div>
         <div class="ptitle">QA AI</div>
-        <div class="pstat dormant">Dormant</div>
-        <div class="padr">Gate: ADR-002, ADR-003</div>
+        <div class="pstat unblocked">Unblocked</div>
+        <div class="padr">Gate: ADR-002, ADR-003 (all accepted)</div>
       </div>
       <div class="phase-row">
         <div class="pnum">06</div>
         <div class="ptitle">UAT Create</div>
-        <div class="pstat dormant">Dormant</div>
-        <div class="padr">Gate: ADR-006</div>
+        <div class="pstat unblocked">Unblocked</div>
+        <div class="padr">Gate: ADR-006 (accepted)</div>
       </div>
       <div class="phase-row">
         <div class="pnum">07</div>
@@ -484,56 +497,116 @@
       <div class="adr-row proposed">
         <div class="aid">ADR-001</div>
         <div class="atitle">Multi-Provider Agent Federation</div>
-        <div class="astatus shipped">Proposed</div>
-        <div class="aunblock">Unblocks 02·03·04·05</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-28</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-001A</div>
+        <div class="atitle">Input AI Provider Selection (Gemini)</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
       <div class="adr-row proposed">
         <div class="aid">ADR-002</div>
-        <div class="atitle">Memory Architecture — Single Vault with ACL Hook</div>
-        <div class="astatus shipped">Proposed</div>
-        <div class="aunblock">Unblocks 02·03·05</div>
+        <div class="atitle">Memory Architecture -- Single Vault with ACL Hook</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
       <div class="adr-row proposed">
         <div class="aid">ADR-003</div>
-        <div class="atitle">Handover Protocol — Provider-Neutral Envelope</div>
-        <div class="astatus shipped">Proposed</div>
-        <div class="aunblock">Unblocks 03·04·05</div>
+        <div class="atitle">Handover Protocol -- Provider-Neutral Envelope</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
       <div class="adr-row proposed">
         <div class="aid">ADR-004</div>
         <div class="atitle">Phase Registry Binding &amp; Governance</div>
-        <div class="astatus shipped">Proposed</div>
-        <div class="aunblock">Unblocks all</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-30</div>
       </div>
-      <div class="adr-row draft">
+      <div class="adr-row proposed">
         <div class="aid">ADR-005</div>
         <div class="atitle">Caveman Compression Policy per Agent</div>
-        <div class="astatus">Draft</div>
-        <div class="aunblock">Unblocks 04</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
-      <div class="adr-row draft">
+      <div class="adr-row proposed">
         <div class="aid">ADR-006</div>
-        <div class="atitle">UAT Mode — Manual Default, Automation Opt-In</div>
-        <div class="astatus">Draft</div>
-        <div class="aunblock">Unblocks 06</div>
+        <div class="atitle">UAT Mode -- Manual Default, Automation Opt-In</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
-      <div class="adr-row draft">
+      <div class="adr-row proposed">
         <div class="aid">ADR-007</div>
-        <div class="atitle">Web Search Policy — Source &amp; Confidence Rules</div>
-        <div class="astatus">Draft</div>
-        <div class="aunblock">Unblocks 03</div>
+        <div class="atitle">Web Search Policy -- Source &amp; Confidence Rules</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
-      <div class="adr-row draft">
+      <div class="adr-row proposed">
         <div class="aid">ADR-008</div>
-        <div class="atitle">Language Scope Discipline — Declaration &amp; Enforcement</div>
-        <div class="astatus">Draft</div>
-        <div class="aunblock">Unblocks 04</div>
+        <div class="atitle">Language Scope Discipline -- Declaration &amp; Enforcement</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
       </div>
-      <div class="adr-row planned">
-        <div class="aid">ADR-001A</div>
-        <div class="atitle">Input AI Provider Selection</div>
-        <div class="astatus planned">Planned</div>
-        <div class="aunblock">Phase 03 kickoff</div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-009</div>
+        <div class="atitle">Sorter Memory Routing</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-30</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-010</div>
+        <div class="atitle">Demand-Driven Build Scaffolding (Lazy)</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-30</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-011</div>
+        <div class="atitle">QA Event-Driven Monitoring</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-30</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-012</div>
+        <div class="atitle">Unified Cross-Provider Cost Report</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-31</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-013</div>
+        <div class="atitle">ADR Canonical Location and Index</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-05-30</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-014</div>
+        <div class="atitle">Self-Contained Single-Process Deployment</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-06-01</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-015</div>
+        <div class="atitle">Build Completion Report Schema</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-06-01</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-016</div>
+        <div class="atitle">Run Checkpoint and Resume Policy</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-06-01</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-017</div>
+        <div class="atitle">Audit Log Schema and Retention</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-06-01</div>
+      </div>
+      <div class="adr-row proposed">
+        <div class="aid">ADR-018</div>
+        <div class="atitle">Adapter SDK Version Pinning Contract</div>
+        <div class="astatus shipped">Accepted</div>
+        <div class="aunblock">2026-06-01</div>
       </div>
     </div>
   </section>
@@ -575,19 +648,19 @@
   </section>
 
   <section>
-    <h2 class="sec">// Remaining Open Questions</h2>
+    <h2 class="sec">// Resolved Questions</h2>
     <div class="q-block">
       <div class="q-item">
-        <div class="q-text"><span class="q-num">Q1</span>UAT default mode? (drives ADR-006)</div>
-        <div class="q-default">Manual by default, automation opt-in per project.</div>
+        <div class="q-text"><span class="q-num" style="color:var(--green-full);">Q1 RESOLVED</span>UAT default mode -- encoded in ADR-006</div>
+        <div class="q-default">Manual by default; automation opt-in per project allowlist.</div>
       </div>
       <div class="q-item">
-        <div class="q-text"><span class="q-num">Q2</span>Per-run cost cap before the orchestrator aborts? (informs ADR-001)</div>
-        <div class="q-default">$5.00 per run unless Owner specifies otherwise.</div>
+        <div class="q-text"><span class="q-num" style="color:var(--green-full);">Q2 RESOLVED</span>Per-run cost cap -- encoded in ADR-001 + ADR-012</div>
+        <div class="q-default">$5.00 per run; orchestrator aborts if running total exceeds cap before next agent boundary.</div>
       </div>
     </div>
     <p style="margin-top: 18px; color: var(--text-dim); font-size: 12px; max-width: 700px; font-family: var(--serif); font-style: italic;">
-      Three of four v1.0 questions are encoded in ADR-001..004. Answer these two and the DRAFT ADRs (005, 006, 007, 008) can author. Then Phase 01 is one ratification away from COMPLETE.
+      All v1.0 and v1.1 open questions resolved. All 14 ADRs accepted. No open questions remain as of 2026-06-01. New questions surface during Phase 04-06 implementation as P0 acceptance criteria.
     </p>
   </section>
 
@@ -595,9 +668,9 @@
     <div class="sig">
       <div class="sig-line">Prepared by</div>
       <div class="sig-name">Joseph Childree</div>
-      <div class="sig-title">Senior Software Engineer · PM, Validation · 2026-05-25 · v1.1</div>
+      <div class="sig-title">Senior Software Engineer · PM, Validation · 2026-06-01 · v1.1 (status update)</div>
     </div>
-    <div class="stamp">ADR Batch · Awaiting Ratification</div>
+    <div class="stamp">Phase 04 Active · 14 ADRs Accepted</div>
   </footer>
 
 </div>

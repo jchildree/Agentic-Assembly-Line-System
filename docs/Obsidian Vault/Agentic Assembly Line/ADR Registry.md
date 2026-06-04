@@ -21,10 +21,15 @@ All Architectural Decision Records for the Agentic Assembly Line project.
 - [[ADR-011 QA Event-Driven Monitoring]] -- event-driven QA invocation, Staging List, Checkpoint (ACCEPTED 2026-05-30)
 - [[ADR-012 Unified Cross-Provider Cost Report]] -- adapter costEstimate shape, per-run aggregation, USD canonical (ACCEPTED 2026-05-31)
 - [[ADR-013 ADR Canonical Location and Index]] -- vault-canonical ADR home, ADR Registry as index, docs/ copies retired (ACCEPTED 2026-05-30)
+- [[ADR-014 Self-Contained Single-Process Deployment]] -- single Node.js process, no adapter servers, one entry point (ACCEPTED 2026-06-01)
+- [[ADR-015 Build Completion Report Schema]] -- cross-agent HTML report contract between Build AI and QA AI (ACCEPTED 2026-06-01)
+- [[ADR-016 Run Snapshot and Resume Policy]] -- run snapshot schema, resume via --resume flag, non-resumable conditions (ACCEPTED 2026-06-01)
+- [[ADR-017 Audit Log Schema and Retention]] -- credential-use.jsonl schema, agent read prohibition, 90-day retention (ACCEPTED 2026-06-01)
+- [[ADR-018 Adapter SDK Version Pinning Contract]] -- exact version pins, three-gate upgrade process (ACCEPTED 2026-06-01)
 
 ## Active ADRs (PROPOSED)
 
-None -- all ADRs ratified as of 2026-05-31. New proposals are added here before Owner ratification.
+None -- all ADRs ratified as of 2026-06-01. New proposals are added here before Owner ratification.
 
 ## Draft ADRs (not yet ratified)
 

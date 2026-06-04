@@ -1,5 +1,4 @@
-const fs = require('fs');
-const path = require('path');
+const { appendEntry } = require('./staging-list');
 
 const ZONE_RULES = {
   'input-ai': {
@@ -14,10 +13,17 @@ const ZONE_RULES = {
   },
   'qa-ai': {
     docs:    (slug) => `${slug}/docs/`,
+    queries: (slug) => `${slug}/memory/qa/`,
     memory:  (slug) => `${slug}/memory/qa/`
+  },
+  'uat-create': {
+    docs:    (slug) => `${slug}/docs/`,
+    queries: (slug) => `${slug}/memory/uat/`,
+    memory:  (slug) => `${slug}/memory/uat/`
   },
   'sorter': {
     docs:    (slug) => `${slug}/docs/`,
+    queries: (slug) => `${slug}/memory/input/`,
     memory:  (slug) => `${slug}/memory/input/`
   }
 };
@@ -32,15 +38,13 @@ function route({ agentId, projectSlug, filename, content = '' }) {
   const zones = ZONE_RULES[agentId];
   if (!zones) throw new Error(`Unknown agent: ${agentId}`);
   const zoneKey = classify(filename);
-  const zoneFn = zones[zoneKey] || zones['memory'];
+  const zoneFn = zones[zoneKey];
+  if (!zoneFn) throw new Error(`No zone '${zoneKey}' for agent: ${agentId}`);
   return zoneFn(projectSlug);
 }
 
 function appendToPendingReview(vaultRoot, projectSlug, entry) {
-  const listPath = path.join(vaultRoot, projectSlug, 'memory', 'qa', 'pending-review.md');
-  fs.mkdirSync(path.dirname(listPath), { recursive: true });
-  const line = `- ${new Date().toISOString()} | ${entry}\n`;
-  fs.appendFileSync(listPath, line, 'utf8');
+  appendEntry(vaultRoot, projectSlug, entry);
 }
 
 module.exports = { route, appendToPendingReview };
