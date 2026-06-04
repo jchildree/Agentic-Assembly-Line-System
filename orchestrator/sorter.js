@@ -23,6 +23,7 @@ const ZONE_RULES = {
   },
   'sorter': {
     docs:    (slug) => `${slug}/docs/`,
+    queries: (slug) => `${slug}/memory/input/`,
     memory:  (slug) => `${slug}/memory/input/`
   }
 };

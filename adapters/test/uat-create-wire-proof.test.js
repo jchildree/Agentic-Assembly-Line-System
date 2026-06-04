@@ -64,7 +64,7 @@ function writeQAHandover(vaultRoot, projectSlug, runId) {
 // ---------------------------------------------------------------------------
 
 describe('UAT Create wire proof', () => {
-  let vaultRoot, runId, qaHandoverPath;
+  let vaultRoot, runId, qaHandoverPath, writeSpy;
 
   beforeEach(() => {
     vaultRoot = tmpVault();
@@ -75,6 +75,7 @@ describe('UAT Create wire proof', () => {
 
   afterEach(() => {
     fs.rmSync(vaultRoot, { recursive: true, force: true });
+    if (writeSpy) { writeSpy.mockRestore(); writeSpy = null; }
   });
 
   test('runUATCreate writes UAT report to vault', async () => {
@@ -88,7 +89,7 @@ describe('UAT Create wire proof', () => {
   });
 
   test('runUATCreate returns OK with zero cost and valid handover envelope', async () => {
-    const writeSpy = jest.spyOn(handoverProducer, 'writeHandover');
+    writeSpy = jest.spyOn(handoverProducer, 'writeHandover');
     const result = await runUATCreate({ qaHandoverPath, projectSlug: 'proj', vaultRoot, handoverProducer, sorter, runId });
     expect(result.status).toBe('OK');
     expect(result.costEstimate.usd).toBe(0);
@@ -98,7 +99,6 @@ describe('UAT Create wire proof', () => {
     expect(envelope.status).toBe('READY');
     expect(envelope.phase_id).toBe('06');
     console.log(`Wire proof: handover from_agent=${envelope.from_agent}, to_agent=${envelope.to_agent}, status=${envelope.status}`);
-    writeSpy.mockRestore();
   });
 
   test('runOwnerUAT PASS returns event:pass with no fail handover', async () => {
@@ -155,6 +155,7 @@ describe('executeRun Phase 06 path wire proof', () => {
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(path.join('vault', 'default'), { recursive: true, force: true });
     delete process.env.GEMINI_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.OPENAI_API_KEY;
@@ -173,6 +174,5 @@ describe('executeRun Phase 06 path wire proof', () => {
     expect(fs.existsSync(reportPath)).toBe(true);
     console.log(`Wire proof: executeRun final state = ${result.state}`);
     console.log(`Wire proof: UAT report exists at ${reportPath}`);
-    fs.rmSync(path.join('vault', 'default'), { recursive: true, force: true });
   });
 });
