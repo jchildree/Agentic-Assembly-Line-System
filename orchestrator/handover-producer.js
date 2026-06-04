@@ -36,12 +36,12 @@ function writeHandover({ envelope, body, outPath }) {
 
 const AGENT_LABEL = { 'input-ai': 'INPUT', 'build-ai': 'BUILD', 'qa-ai': 'QA', 'uat-create': 'UAT', 'orchestrator': 'ORCH' };
 
+function fmtPhase(phaseId) { return String(phaseId).padStart(2, '0'); }
+function fmtAgent(agent)   { return AGENT_LABEL[agent] || agent.toUpperCase(); }
+
 function buildOutPath(vaultRoot, projectSlug, fromAgent, toAgent, _runId, phaseId = '03') {
   const ts   = new Date().toISOString().replace(/:/g, '-').replace(/\..+$/, 'Z');
-  const from = AGENT_LABEL[fromAgent] || fromAgent.toUpperCase();
-  const to   = AGENT_LABEL[toAgent]   || toAgent.toUpperCase();
-  const phase = String(phaseId).padStart(2, '0');
-  const filename = `PHASE-${phase}-${from}-TO-${to}-${ts}.md`;
+  const filename = `PHASE-${fmtPhase(phaseId)}-${fmtAgent(fromAgent)}-TO-${fmtAgent(toAgent)}-${ts}.md`;
   return path.join(vaultRoot, projectSlug, 'handover', filename);
 }
 
@@ -72,13 +72,11 @@ function buildEnvelope({
   costEstimateUsd = 0,
   webSources
 }) {
-  const phase = String(phaseId).padStart(2, '0');
-  const fromLabel = AGENT_LABEL[fromAgent] || fromAgent.toUpperCase();
-  const toLabel   = AGENT_LABEL[toAgent]   || toAgent.toUpperCase();
+  const phase = fmtPhase(phaseId);
   const envelope = {
     schema_version: '1.0',
     run_id: runId,
-    handover_id: `PHASE-${phase}-${fromLabel}-TO-${toLabel}-${runId}`,
+    handover_id: `PHASE-${phase}-${fmtAgent(fromAgent)}-TO-${fmtAgent(toAgent)}-${runId}`,
     phase_id: phase,
     from_agent: fromAgent,
     from_provider: PROVIDERS[fromAgent] || 'unknown',
