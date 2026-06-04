@@ -2,10 +2,11 @@ const readline = require('readline');
 const fs = require('fs');
 const path = require('path');
 const { extractSignal } = require('./signal-extractor');
+const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { appendEntry } = require('./staging-list');
 
-const COMPLETION_SIGNAL = '"action":"handover"';
+const COMPLETION_SIGNAL = detector(SIGNALS.INPUT_AI.HANDOVER);
 const COMPRESS_EVERY = 10;
 
 async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, priorHandover }) {
@@ -48,7 +49,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       turnCount++;
     }
 
-    const signal = extractSignal(response, 'handover');
+    const signal = extractSignal(response, SIGNALS.INPUT_AI.HANDOVER);
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'input-ai', 'build-ai', runId);
     const webSources = dedupeWebSources(allSources);
 

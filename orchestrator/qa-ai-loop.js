@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { buildQAReport } = require('./qa-report');
 const { extractSignal } = require('./signal-extractor');
+const { SIGNALS } = require('../schemas/signals');
 const { readDelta, writeCheckpoint } = require('./staging-list');
 const { costUsd } = require('../config/pricing');
 
@@ -38,9 +39,9 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   const usage = { tokens_in: rawUsage.input_tokens || 0, tokens_out: rawUsage.output_tokens || 0 };
   const costEst = { provider: 'openai', tier: 'standard', ...usage, raw: {} };
 
-  const approvedSignal  = extractSignal(text, 'qa-approved');
-  const blockSignal     = extractSignal(text, 'qa-block');
-  const questionsSignal = extractSignal(text, 'qa-questions');
+  const approvedSignal  = extractSignal(text, SIGNALS.QA_AI.APPROVED);
+  const blockSignal     = extractSignal(text, SIGNALS.QA_AI.BLOCK);
+  const questionsSignal = extractSignal(text, SIGNALS.QA_AI.QUESTIONS);
 
   const reportDir = path.join(vaultRoot, projectSlug, 'docs');
 
