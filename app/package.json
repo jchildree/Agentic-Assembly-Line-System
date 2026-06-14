@@ -1,7 +1,7 @@
 {
-  "name": "aal-desktop",
+  "name": "ourobores",
   "version": "0.1.0",
-  "description": "Agentic Assembly Line - Desktop GUI",
+  "description": "Ourobores - Agentic Assembly Line Desktop",
   "main": "main.js",
   "scripts": {
     "dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",

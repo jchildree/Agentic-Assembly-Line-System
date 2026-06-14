@@ -1,5 +1,5 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 const path = require('path');
 
 const DEV_URL = 'http://localhost:5173';
@@ -11,7 +11,8 @@ function createWindow() {
     height: 800,
     minWidth: 800,
     minHeight: 600,
-    title: 'AAL Desktop',
+    title: 'Ourobores',
+    icon: path.join(__dirname, 'assets', 'ourobores-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -69,6 +70,30 @@ app.whenReady().then(() => {
       runProcess.kill();
       runProcess = null;
     }
+  });
+
+  ipcMain.handle('auth:check', async () => {
+    try {
+      execFileSync('claude', ['-p', 'ping', '--output-format', 'json'], {
+        timeout: 12000,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        encoding: 'utf8'
+      });
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  });
+
+  ipcMain.handle('auth:login', async () => {
+    return new Promise((resolve) => {
+      const proc = spawn('claude', ['auth', 'login'], {
+        stdio: 'inherit',
+        shell: true
+      });
+      proc.on('close', (code) => resolve({ exitCode: code }));
+      proc.on('error', () => resolve({ exitCode: 1 }));
+    });
   });
 
   app.on('activate', () => {

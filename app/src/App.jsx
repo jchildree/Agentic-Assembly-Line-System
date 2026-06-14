@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import Onboarding from './Onboarding';
 
 const STAGES = [
   { id: 'INPUT_RUNNING',  label: 'Input AI' },
@@ -14,6 +15,7 @@ function stageIndex(id) {
 }
 
 export default function App() {
+  const [authenticated, setAuthenticated] = useState(null);
   const [projectSlug, setProjectSlug] = useState('');
   const [capUsd, setCapUsd]           = useState('5.00');
   const [resumeId, setResumeId]       = useState('');
@@ -25,6 +27,10 @@ export default function App() {
   const [userInput, setUserInput]         = useState('');
   const logRef    = useRef(null);
   const inputRef  = useRef(null);
+
+  useEffect(() => {
+    window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
+  }, []);
 
   useEffect(() => {
     window.aal.onOutput(({ line, stream }) => {
@@ -88,11 +94,14 @@ export default function App() {
 
   const activeIdx = stageIndex(activeStage);
 
+  if (authenticated === null) return null;
+  if (!authenticated) return <Onboarding onAuthenticated={() => setAuthenticated(true)} />;
+
   return (
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-logo">AAL</span>
+          <span className="brand-logo">OUROBORES</span>
           <span className="brand-sub">Agentic Assembly Line</span>
         </div>
 
