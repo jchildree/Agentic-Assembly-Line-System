@@ -17,8 +17,7 @@ jest.mock('../../orchestrator/qa-ai-loop', () => ({
 }));
 
 jest.mock('../../orchestrator/artifact-log', () => ({
-  appendEntry: jest.fn(),
-  readDelta: jest.fn().mockReturnValue([])
+  appendEntry: jest.fn()
 }));
 
 const { runAgent, createChatInterface } = require('../qa-ai');
