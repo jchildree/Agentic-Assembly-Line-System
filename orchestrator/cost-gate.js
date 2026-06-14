@@ -5,7 +5,7 @@ const { CostTracker } = require('./cost-tracker');
 class CostGate {
   constructor(capUsd, resumeCostUsd = 0) {
     this._tracker = new CostTracker(capUsd);
-    if (resumeCostUsd) this._tracker.addRaw('_preabort', resumeCostUsd);
+    if (resumeCostUsd > 0) this._tracker.addRaw('_preabort', resumeCostUsd);
   }
 
   overCap() { return this._tracker.overCap(); }

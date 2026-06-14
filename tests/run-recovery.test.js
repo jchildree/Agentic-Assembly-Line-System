@@ -28,4 +28,16 @@ describe('run-recovery', () => {
     expect(() => loadSnapshot(runsDir, 'ghost-run'))
       .toThrow('No snapshot found for run: ghost-run');
   });
+
+  it('saveFailure writes zero cost when costReport is null', () => {
+    saveFailure(runsDir, 'run-2', {
+      state: 'INPUT_RUNNING',
+      envelopePath: null,
+      costReport: null,
+      reason: 'adapter_error'
+    });
+    const snap = loadSnapshot(runsDir, 'run-2');
+    expect(snap.totalCostUsd).toBe(0);
+    expect(snap.reason).toBe('adapter_error');
+  });
 });

@@ -6,7 +6,7 @@ function saveFailure(runsDir, runId, { state, envelopePath, costReport, reason }
   writeSnapshot(runsDir, runId, {
     state,
     envelopePath,
-    totalCostUsd: costReport.total_usd,
+    totalCostUsd: costReport ? costReport.total_usd : 0,
     reason
   });
 }
