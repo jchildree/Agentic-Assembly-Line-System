@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const { spawn, execFileSync } = require('child_process');
 const path = require('path');
 
@@ -33,12 +33,14 @@ app.whenReady().then(() => {
   const win = createWindow();
   let runProcess = null;
 
-  ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId }) => {
+  ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions }) => {
     if (runProcess) return;
 
     const orchestratorPath = path.join(__dirname, '..', 'orchestrator', 'index.js');
     const args = ['--project-slug', projectSlug, '--cap-usd', String(capUsd)];
     if (resumeId) args.push('--resume', resumeId);
+    if (workDir) args.push('--work-dir', workDir);
+    if (autoAcceptPermissions) args.push('--auto-accept-permissions');
 
     runProcess = spawn('node', [orchestratorPath, ...args], {
       cwd: path.join(__dirname, '..'),
@@ -94,6 +96,11 @@ app.whenReady().then(() => {
       proc.on('close', (code) => resolve({ exitCode: code }));
       proc.on('error', () => resolve({ exitCode: 1 }));
     });
+  });
+
+  ipcMain.handle('dialog:pick-folder', async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+    return result.canceled ? null : result.filePaths[0];
   });
 
   app.on('activate', () => {
