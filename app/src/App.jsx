@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Onboarding from './Onboarding';
 import Settings, { loadAISettings } from './Settings';
+import FileTree from './FileTree';
 
 const STAGES = [
   { id: 'INPUT_RUNNING',  label: 'Input AI' },
@@ -33,6 +34,9 @@ export default function App() {
   const [theme, setTheme]   = useState(() => localStorage.getItem('aal.theme')   || 'dark');
   const [accent, setAccent] = useState(() => localStorage.getItem('aal.accent')  || 'green');
   const [showSettings, setShowSettings] = useState(false);
+  const [showTree, setShowTree]         = useState(false);
+  const [treeEntries, setTreeEntries]   = useState([]);
+  const [treeReady, setTreeReady]       = useState(false);
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -66,6 +70,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!workDir) return;
+    setTreeEntries([]);
+    setTreeReady(false);
+    window.aal.fileTree.start(workDir);
+
+    window.aal.fileTree.onEvent(({ event, path: p }) => {
+      if (event === 'add') {
+        setTreeEntries(prev => {
+          if (prev.find(e => e.path === p)) return prev;
+          return [...prev, { type: 'file', path: p }];
+        });
+      } else if (event === 'addDir') {
+        setTreeEntries(prev => {
+          if (prev.find(e => e.path === p)) return prev;
+          return [...prev, { type: 'dir', path: p }];
+        });
+      } else if (event === 'unlink' || event === 'unlinkDir') {
+        setTreeEntries(prev => prev.filter(e => e.path !== p));
+      }
+    });
+
+    window.aal.fileTree.onReady(() => setTreeReady(true));
+
+    return () => {
+      window.aal.fileTree.off();
+      window.aal.fileTree.stop();
+    };
+  }, [workDir]);
+
+  useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
@@ -84,6 +118,7 @@ export default function App() {
     setExitCode(null);
     setActiveStage('INPUT_RUNNING');
     setRunning(true);
+    if (workDir) setShowTree(true);
     const aiSettings = loadAISettings();
     window.aal.startRun({
       projectSlug: projectSlug.trim(),
@@ -219,6 +254,14 @@ export default function App() {
         <button className="btn-gear" onClick={() => setShowSettings(true)} title="Settings">
           &#9881;
         </button>
+        <button
+          className="btn-gear"
+          onClick={() => setShowTree(t => !t)}
+          title="Toggle file tree"
+          style={{ bottom: '52px' }}
+        >
+          &#128193;
+        </button>
       </aside>
 
       <div className="log-container">
@@ -254,6 +297,17 @@ export default function App() {
           </div>
         )}
       </div>
+
+      {showTree && (
+        <aside className="filetree-panel">
+          <div className="filetree-header">
+            <span className="filetree-title">FILES</span>
+            <button className="filetree-close" onClick={() => setShowTree(false)}>x</button>
+          </div>
+          <FileTree entries={treeEntries} ready={treeReady} />
+        </aside>
+      )}
+
       {showSettings && (
         <Settings
           onClose={() => setShowSettings(false)}
