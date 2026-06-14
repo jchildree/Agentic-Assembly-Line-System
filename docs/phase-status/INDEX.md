@@ -11,6 +11,6 @@ Single source of truth for phase status. All other documents defer to this on co
 | 05 | QA AI | COMPLETE | ADR-002, ADR-003 | Plan v1.1 |
 | 06 | UAT Create | COMPLETE | ADR-006 | Plan v1.1 |
 | 07 | Integration and Ratification | COMPLETE | All above | Plan v1.1 |
-| 08 | Architecture Deepening | UNBLOCKED | ADR-019 | Plan 2026-06-13 |
+| 08 | Architecture Deepening | COMPLETE | ADR-019, ADR-020 | Plan 2026-06-13 |
 
 Update this table first; prose updates follow. At most one phase may hold FOCUS (enforced by `.claude/skills/phase/check-focus-invariant.sh`).

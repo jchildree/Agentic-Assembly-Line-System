@@ -23,7 +23,7 @@ A deterministic packaging process (not an LLM agent) that receives QA-approved t
 _Avoid_: UAT agent, test runner, user tester
 
 **Sorter**:
-The deterministic routing script that classifies and routes all memory writes to the correct vault zone. Falls back to LLM only when classification is ambiguous or input is untagged.
+The routing layer specified in ADR-009 and superseded by ADR-020. Never implemented; deleted as dead code in Phase 07. Do not reference as an active component.
 _Avoid_: router, dispatcher, classifier, memory manager
 
 **Handover Subagent**:
@@ -53,7 +53,7 @@ Vault zones under `/vault/{project-slug}/`. Stores project-specific content. Re-
 _Avoid_: local memory, per-project vault
 
 **Staging List**:
-The file `/vault/{project-slug}/memory/qa/pending-review.md`. Maintained by the Sorter. Contains a curated delta of memory writes for QA AI to review on its next invocation.
+The file `/vault/{project-slug}/memory/qa/pending-review.md`. Maintained by `orchestrator/artifact-log.js`, called directly by Input AI, Build AI, and QA AI loops at each handover write. Contains a curated delta of artifact entries for QA AI to review on its next invocation.
 _Avoid_: QA queue, review queue, pending list
 
 **Checkpoint**:

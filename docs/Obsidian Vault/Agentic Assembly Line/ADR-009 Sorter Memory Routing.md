@@ -1,6 +1,7 @@
 # ADR-009 Sorter Memory Routing
 
-**Status:** ACCEPTED
+**Status:** SUPERSEDED
+**Superseded by:** ADR-020 (2026-06-14)
 **Ratified:** 2026-05-30 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-05-26
 **Affected Layers:** Memory - Orchestration
