@@ -6,8 +6,10 @@ const { extractSignal } = require('./signal-extractor');
 const { SIGNALS } = require('../schemas/signals');
 const { readDelta, writeCheckpoint } = require('./staging-list');
 const { costUsd } = require('../config/pricing');
+const { validateChatInterface } = require('../adapters/chat-interface');
 
 async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath }) {
+  validateChatInterface(chat);
   const delta = readDelta(vaultRoot, projectSlug);
 
   if (delta.length === 0) {

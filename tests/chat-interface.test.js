@@ -12,6 +12,16 @@ describe('validateChatInterface', () => {
       .toThrow('Chat interface missing required method: sendMessage');
   });
 
+  it('throws when chat is null', () => {
+    expect(() => validateChatInterface(null))
+      .toThrow('Chat interface missing required method: sendMessage');
+  });
+
+  it('throws when chat is undefined', () => {
+    expect(() => validateChatInterface(undefined))
+      .toThrow('Chat interface missing required method: sendMessage');
+  });
+
   it('throws when a required extra method is missing', () => {
     const chat = { sendMessage: async () => {} };
     expect(() => validateChatInterface(chat, { requires: ['compress'] }))

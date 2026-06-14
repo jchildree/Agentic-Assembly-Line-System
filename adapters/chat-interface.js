@@ -15,6 +15,9 @@
  * @param {{ requires?: string[] }} [opts]
  */
 function validateChatInterface(chat, opts = {}) {
+  if (chat == null || typeof chat !== 'object') {
+    throw new Error('Chat interface missing required method: sendMessage');
+  }
   const required = ['sendMessage', ...(opts.requires || [])];
   for (const method of required) {
     if (typeof chat[method] !== 'function') {
