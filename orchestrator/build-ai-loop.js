@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { buildCompletionReport } = require('./build-report');
-const { extractSignal } = require('./signal-extractor');
+const { extractSignal, SignalParseError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
@@ -59,7 +59,15 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     const costEst = { provider: 'claude', tier: 'high', ...totalUsage, raw: {} };
 
     if (response.includes(BLOCK_SIGNAL)) {
-      const signal = extractSignal(response, SIGNALS.BUILD_AI.BLOCK);
+      let signal;
+      try {
+        signal = extractSignal(response, SIGNALS.BUILD_AI.BLOCK);
+      } catch (err) {
+        if (err instanceof SignalParseError) {
+          return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: costEst };
+        }
+        throw err;
+      }
       const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'build-ai', 'input-ai', runId, '04');
       const envelope = handoverProducer.buildEnvelope({
         runId, phaseId: '04', fromAgent: 'build-ai', toAgent: 'input-ai',
@@ -74,7 +82,15 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       return { reportFilePath, status: 'OK', envelopeStatus: 'RETURNED', costEstimate: costEst };
     }
 
-    const signal = extractSignal(response, SIGNALS.BUILD_AI.COMPLETE);
+    let signal;
+    try {
+      signal = extractSignal(response, SIGNALS.BUILD_AI.COMPLETE);
+    } catch (err) {
+      if (err instanceof SignalParseError) {
+        return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: costEst };
+      }
+      throw err;
+    }
     const artifacts = (signal.artifacts || []).map(a => ({
       path: a.path,
       sha256: a.sha256 || 'unknown'
