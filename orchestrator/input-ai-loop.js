@@ -38,8 +38,10 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
           'Summarize all requirements gathered so far in a structured format. This summary replaces raw history.'
         );
         accumulate(totalUsage, cu);
-        if (typeof chat.compress === 'function') chat.compress(summary);
-        console.log(`[Context compressed at turn ${turnCount}]`);
+        if (typeof chat.compress === 'function') {
+          chat.compress(summary);
+          console.log('[Context compressed at turn ' + turnCount + ']');
+        }
       }
 
       const userInput = await ask('You: ');

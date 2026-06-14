@@ -154,9 +154,11 @@ describe('createGeminiChatInterface', () => {
 
   test('createGeminiChatInterface has a compress() method that restarts chat session', () => {
     let chatCallCount = 0;
+    let lastStartChatOpts = null;
     const model = {
       startChat: (opts) => {
         chatCallCount++;
+        lastStartChatOpts = opts;
         return {
           sendMessage: async () => ({
             response: {
@@ -174,5 +176,11 @@ describe('createGeminiChatInterface', () => {
 
     chat.compress('Summary of conversation so far.');
     expect(chatCallCount).toBe(2); // initial startChat + one restart
+    expect(lastStartChatOpts).toBeDefined();
+    expect(Array.isArray(lastStartChatOpts.history)).toBe(true);
+    expect(lastStartChatOpts.history.length).toBe(2);
+    expect(lastStartChatOpts.history[0].role).toBe('user');
+    expect(lastStartChatOpts.history[1].role).toBe('model');
+    expect(lastStartChatOpts.history[1].parts[0].text).toBe('Summary of conversation so far.');
   });
 });
