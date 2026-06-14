@@ -304,3 +304,9 @@ test('runInputAI writes READY when permitted_languages is empty (no ceiling)', a
   const { envelope } = producer.writeHandover.mock.calls[0][0];
   expect(envelope.status).toBe('READY');
 });
+
+test('js-yaml is resolvable as a direct project dependency', () => {
+  expect(() => require('js-yaml')).not.toThrow();
+  const jsYaml = require('js-yaml');
+  expect(jsYaml.load('foo: bar')).toEqual({ foo: 'bar' });
+});
