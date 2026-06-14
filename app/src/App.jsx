@@ -1,0 +1,193 @@
+import { useState, useEffect, useRef } from 'react';
+
+const STAGES = [
+  { id: 'INPUT_RUNNING',  label: 'Input AI' },
+  { id: 'BUILD_RUNNING',  label: 'Build AI' },
+  { id: 'QA_RUNNING',     label: 'QA AI' },
+  { id: 'UAT_RUNNING',    label: 'UAT Create' },
+  { id: 'OWNER_UAT',      label: 'Owner UAT' },
+  { id: 'PHASE_COMPLETE', label: 'Complete' },
+];
+
+function stageIndex(id) {
+  return STAGES.findIndex(s => s.id === id);
+}
+
+export default function App() {
+  const [projectSlug, setProjectSlug] = useState('');
+  const [capUsd, setCapUsd]           = useState('5.00');
+  const [resumeId, setResumeId]       = useState('');
+  const [running, setRunning]             = useState(false);
+  const [logs, setLogs]                   = useState([]);
+  const [activeStage, setActiveStage]     = useState(null);
+  const [exitCode, setExitCode]           = useState(null);
+  const [waitingInput, setWaitingInput]   = useState(false);
+  const [userInput, setUserInput]         = useState('');
+  const logRef    = useRef(null);
+  const inputRef  = useRef(null);
+
+  useEffect(() => {
+    window.aal.onOutput(({ line, stream }) => {
+      setLogs(prev => [...prev, { text: line, stream }]);
+      if (line.includes('You: ')) {
+        setWaitingInput(true);
+        setTimeout(() => inputRef.current?.focus(), 50);
+      }
+      for (const stage of STAGES) {
+        if (line.includes(stage.id)) {
+          setActiveStage(stage.id);
+          break;
+        }
+      }
+    });
+
+    window.aal.onDone(({ exitCode: code }) => {
+      setRunning(false);
+      setExitCode(code);
+      if (code === 0) setActiveStage('PHASE_COMPLETE');
+    });
+
+    return () => {
+      window.aal.off('run:output');
+      window.aal.off('run:done');
+    };
+  }, []);
+
+  useEffect(() => {
+    if (logRef.current) {
+      logRef.current.scrollTop = logRef.current.scrollHeight;
+    }
+  }, [logs]);
+
+  function handleStart() {
+    if (!projectSlug.trim()) return;
+    setLogs([]);
+    setExitCode(null);
+    setActiveStage('INPUT_RUNNING');
+    setRunning(true);
+    window.aal.startRun({
+      projectSlug: projectSlug.trim(),
+      capUsd: parseFloat(capUsd) || 5,
+      resumeId: resumeId.trim() || undefined
+    });
+  }
+
+  function handleStop() {
+    window.aal.stopRun();
+    setRunning(false);
+  }
+
+  function handleSendInput(e) {
+    if (e.key !== 'Enter' || !userInput.trim()) return;
+    const text = userInput.trim();
+    window.aal.sendInput(text);
+    setLogs(prev => [...prev, { text: 'You: ' + text, stream: 'user' }]);
+    setUserInput('');
+    setWaitingInput(false);
+  }
+
+  const activeIdx = stageIndex(activeStage);
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-logo">AAL</span>
+          <span className="brand-sub">Agentic Assembly Line</span>
+        </div>
+
+        <div className="form">
+          <label className="field-label">Project Slug</label>
+          <input
+            className="field-input"
+            value={projectSlug}
+            onChange={e => setProjectSlug(e.target.value)}
+            placeholder="my-project"
+            disabled={running}
+          />
+
+          <label className="field-label">Cost Cap (USD)</label>
+          <input
+            className="field-input"
+            type="number"
+            value={capUsd}
+            onChange={e => setCapUsd(e.target.value)}
+            min="0.01"
+            step="0.50"
+            disabled={running}
+          />
+
+          <label className="field-label">Resume ID (optional)</label>
+          <input
+            className="field-input"
+            value={resumeId}
+            onChange={e => setResumeId(e.target.value)}
+            placeholder="run-1234567890"
+            disabled={running}
+          />
+
+          {running
+            ? <button className="btn btn-stop" onClick={handleStop}>Stop</button>
+            : <button className="btn btn-start" onClick={handleStart} disabled={!projectSlug.trim()}>Run</button>
+          }
+        </div>
+
+        <div className="stage-list">
+          {STAGES.map((stage, i) => {
+            const isActive = stage.id === activeStage;
+            const isDone   = activeIdx > i;
+            return (
+              <div
+                key={stage.id}
+                className={`stage${isActive ? ' stage-active' : ''}${isDone ? ' stage-done' : ''}`}
+              >
+                <span className="stage-dot" />
+                {stage.label}
+              </div>
+            );
+          })}
+        </div>
+
+        {exitCode !== null && (
+          <div className={`exit-badge${exitCode === 0 ? ' exit-ok' : ' exit-fail'}`}>
+            {exitCode === 0 ? 'COMPLETE' : `ABORTED (exit ${exitCode})`}
+          </div>
+        )}
+      </aside>
+
+      <div className="log-container">
+        <main className="log-panel" ref={logRef}>
+          {logs.length === 0 && !running && (
+            <div className="log-empty">Enter a project slug and press Run.</div>
+          )}
+          {logs.map((entry, i) => (
+            <div
+              key={i}
+              className={`log-line${
+                entry.stream === 'stderr' ? ' log-err' :
+                entry.stream === 'user'   ? ' log-user' : ''
+              }`}
+            >
+              {entry.text}
+            </div>
+          ))}
+        </main>
+
+        {waitingInput && (
+          <div className="input-bar">
+            <span className="input-prompt">You:</span>
+            <input
+              ref={inputRef}
+              className="input-field"
+              value={userInput}
+              onChange={e => setUserInput(e.target.value)}
+              onKeyDown={handleSendInput}
+              placeholder="Type your message and press Enter"
+              autoFocus
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
