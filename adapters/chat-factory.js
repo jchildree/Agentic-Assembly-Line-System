@@ -10,7 +10,8 @@ function createRetryChatInterface(callFn, opts) {
     exhaustedMessage = 'API retries exhausted',
     systemMessage,
     onCompress,
-    logRetry = null
+    logRetry = null,
+    retryOptions = {}
   } = opts;
 
   const history = [];
@@ -24,8 +25,12 @@ function createRetryChatInterface(callFn, opts) {
       history.push({ role: 'user', content });
       const result = await runWithRetry(async () => {
         let stallTimer;
-        const stallPromise = new Promise(resolve => {
-          stallTimer = setTimeout(() => resolve({ status: 'RETRYABLE' }), stall);
+        const stallPromise = new Promise((_, reject) => {
+          stallTimer = setTimeout(() => {
+            const err = new Error(`Provider stall: no response after ${stall / 1000}s`);
+            err.code = 'STALL';
+            reject(err);
+          }, stall);
         });
         try {
           const response = await Promise.race([callFn(history), stallPromise]);
@@ -41,7 +46,7 @@ function createRetryChatInterface(callFn, opts) {
           if (s === 429 || (s >= 500 && s < 600)) return { status: 'RETRYABLE', statusCode: s };
           throw err;
         }
-      }, { onRetry: logRetry });
+      }, { onRetry: logRetry, ...retryOptions });
       if (result.status === 'ERROR') throw new Error(exhaustedMessage);
       history.push({ role: 'assistant', content: result.text });
       return { response: { text: () => result.text, usage: result.usage } };
