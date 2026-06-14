@@ -9,7 +9,8 @@ function createRetryChatInterface(callFn, opts) {
     extractUsage,
     exhaustedMessage = 'API retries exhausted',
     systemMessage,
-    onCompress
+    onCompress,
+    logRetry = null
   } = opts;
 
   const history = [];
@@ -37,10 +38,10 @@ function createRetryChatInterface(callFn, opts) {
           clearTimeout(stallTimer);
           const s = err.status || err.statusCode;
           if (s === 401 || s === 403) throw err;
-          if (s === 429 || (s >= 500 && s < 600)) return { status: 'RETRYABLE' };
+          if (s === 429 || (s >= 500 && s < 600)) return { status: 'RETRYABLE', statusCode: s };
           throw err;
         }
-      });
+      }, { onRetry: logRetry });
       if (result.status === 'ERROR') throw new Error(exhaustedMessage);
       history.push({ role: 'assistant', content: result.text });
       return { response: { text: () => result.text, usage: result.usage } };

@@ -5,17 +5,19 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "jest",
+    "test:wire": "jest --testPathPattern=wire-proof",
+    "check:pins": "node scripts/check-pins.js",
     "validate:handover": "jest schemas/test",
     "validate:acl": "jest hooks/test"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.100.0",
-    "@google/generative-ai": "^0.24.0",
+    "@anthropic-ai/sdk": "0.100.0",
+    "@google/generative-ai": "0.24.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "gray-matter": "^4.0.3",
     "minimatch": "^10.0.1",
-    "openai": "^4.77.0"
+    "openai": "4.77.0"
   },
   "devDependencies": {
     "jest": "^29.7.0"

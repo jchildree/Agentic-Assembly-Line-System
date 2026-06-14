@@ -1,8 +1,10 @@
+const path = require('path');
 const OpenAI = require('openai');
 const { SIGNALS } = require('../schemas/signals');
 const { runQAAI } = require('../orchestrator/qa-ai-loop');
 const { appendEntry } = require('../orchestrator/artifact-log');
 const { createRetryChatInterface } = require('./chat-factory');
+const { makeRetryLogger } = require('./base-adapter');
 const handoverProducer = require('../orchestrator/handover-producer');
 
 const SYSTEM_PROMPT = [
@@ -23,7 +25,7 @@ const SYSTEM_PROMPT = [
   'Use qa-questions when you need clarification from Input AI before you can review.'
 ].join('\n');
 
-function createChatInterface(client, modelName) {
+function createChatInterface(client, modelName, { logRetry = null } = {}) {
   return createRetryChatInterface(
     (messages) => client.chat.completions.create({ model: modelName, messages }),
     {
@@ -33,14 +35,18 @@ function createChatInterface(client, modelName) {
         return { input_tokens: raw.prompt_tokens || 0, output_tokens: raw.completion_tokens || 0 };
       },
       exhaustedMessage: 'QA AI: OpenAI API retries exhausted',
-      systemMessage: { role: 'system', content: SYSTEM_PROMPT }
+      systemMessage: { role: 'system', content: SYSTEM_PROMPT },
+      logRetry
     }
   );
 }
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY env var required for QA AI adapter');
+
+  const resolvedLogsDir = logsDir || path.join(process.cwd(), 'logs');
+  const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'qa-ai', 'openai', 'standard');
 
   if (handoverFilePath) {
     appendEntry(vaultRoot, projectSlug, `build-handover: ${handoverFilePath}`);
@@ -48,7 +54,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
 
   const modelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   const client = new OpenAI({ apiKey });
-  const chat = createChatInterface(client, modelName);
+  const chat = createChatInterface(client, modelName, { logRetry });
 
   return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath });
 }

@@ -1,4 +1,6 @@
+const path = require('path');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { runWithRetry, makeRetryLogger, DEFAULT_MAX_RETRIES, DEFAULT_MAX_BACKOFF_MS, DEFAULT_BUDGET_MS } = require('./base-adapter');
 const { runInputAI } = require('../orchestrator/input-ai-loop');
 const handoverProducer = require('../orchestrator/handover-producer');
 const sorter = require('../orchestrator/sorter');
@@ -19,9 +21,41 @@ const SYSTEM_PROMPT = [
   'Replace "summary" with a brief summary of all requirements gathered.'
 ].join('\n');
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {
+function createGeminiChatInterface(geminiChat, { logRetry = null, retryOptions = {} } = {}) {
+  return {
+    async sendMessage(content) {
+      const result = await runWithRetry(async () => {
+        try {
+          const res = await geminiChat.sendMessage(content);
+          return { status: 'OK', response: res.response };
+        } catch (err) {
+          const s = err.status || err.httpStatus;
+          if (s === 401 || s === 403) throw err;
+          if (s === 429 || (s >= 500 && s < 600)) return { status: 'RETRYABLE', statusCode: s };
+          throw err;
+        }
+      }, { onRetry: logRetry, ...retryOptions });
+
+      if (result.status === 'ERROR') throw new Error('Input AI: Gemini API retries exhausted');
+
+      const resp = result.response;
+      return {
+        response: {
+          text: () => resp.text(),
+          usageMetadata: resp.usageMetadata || {},
+          candidates: resp.candidates || []
+        }
+      };
+    }
+  };
+}
+
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY env var required for Input AI adapter');
+
+  const resolvedLogsDir = logsDir || path.join(process.cwd(), 'logs');
+  const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'input-ai', 'gemini', 'lite');
 
   const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const genAI = new GoogleGenerativeAI(apiKey);
@@ -31,7 +65,8 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     tools: [{ googleSearch: {} }]
   });
 
-  const chat = model.startChat({ history: [] });
+  const geminiChat = model.startChat({ history: [] });
+  const chat = createGeminiChatInterface(geminiChat, { logRetry });
 
   return runInputAI({
     chat,
@@ -44,4 +79,4 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   });
 }
 
-module.exports = { runAgent };
+module.exports = { runAgent, createGeminiChatInterface };
