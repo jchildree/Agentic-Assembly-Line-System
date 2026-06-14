@@ -13,7 +13,8 @@ const ADAPTER_FOR_STATE = {
 };
 
 async function executeRun({
-  runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null
+  runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null,
+  workDir, autoAcceptPermissions = false
 }) {
   const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
   const telemetry = createTelemetry({ runsDir, logsDir });
@@ -37,7 +38,7 @@ async function executeRun({
       let result;
       let adapterErr = null;
       try {
-        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir });
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir, workDir, autoAcceptPermissions });
       } catch (err) {
         adapterErr = err;
       } finally {
@@ -128,9 +129,9 @@ async function executeRun({
   return { state, envelopePath, ...report };
 }
 
-async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs' }) {
+async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false }) {
   const cp = loadSnapshot(runsDir, runId);
-  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp });
+  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions });
 }
 
 module.exports = { executeRun, resumeRun };
@@ -143,6 +144,8 @@ if (require.main === module) {
   const resumeId    = get('--resume');
   const capUsd      = parseFloat(get('--cap-usd') || process.env.AAL_CAP_USD || '5.00');
   const runId       = resumeId || `run-${Date.now()}`;
+  const workDir             = get('--work-dir') || undefined;
+  const autoAcceptPermissions = args.includes('--auto-accept-permissions');
 
   const adapters = {
     'input-ai':   require('../adapters/gemini'),
@@ -152,8 +155,8 @@ if (require.main === module) {
   };
 
   const fn = resumeId
-    ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug })
-    : () => executeRun({ runId, capUsd, adapters, projectSlug });
+    ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug, workDir, autoAcceptPermissions })
+    : () => executeRun({ runId, capUsd, adapters, projectSlug, workDir, autoAcceptPermissions });
 
   fn().then(async result => {
     if (result.state === 'OWNER_UAT') {
