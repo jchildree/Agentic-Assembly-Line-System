@@ -4,7 +4,7 @@ const path = require('path');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
-const { appendEntry } = require('./staging-list');
+const { appendEntry } = require('./artifact-log');
 const { validateChatInterface } = require('../adapters/chat-interface');
 
 const COMPLETION_SIGNAL = detector(SIGNALS.INPUT_AI.HANDOVER);

@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { buildQAReport } = require('./qa-report');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
-const { readDelta, writeCheckpoint } = require('./staging-list');
+const { readDelta, writeCheckpoint } = require('./qa-staging-cursor');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
 

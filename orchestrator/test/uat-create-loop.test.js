@@ -14,11 +14,11 @@ jest.mock('readline', () => ({
   })
 }));
 
-jest.mock('../staging-list', () => ({ appendEntry: jest.fn() }));
+jest.mock('../artifact-log', () => ({ appendEntry: jest.fn() }));
 
 const { runUATCreate } = require('../uat-create-loop');
 const handoverProducer = require('../handover-producer');
-const stagingList = require('../staging-list');
+const stagingList = require('../artifact-log');
 const sorter = {};
 
 const VALID_ENVELOPE = {

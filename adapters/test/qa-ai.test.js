@@ -16,14 +16,14 @@ jest.mock('../../orchestrator/qa-ai-loop', () => ({
   })
 }));
 
-jest.mock('../../orchestrator/staging-list', () => ({
+jest.mock('../../orchestrator/artifact-log', () => ({
   appendEntry: jest.fn(),
   readDelta: jest.fn().mockReturnValue([])
 }));
 
 const { runAgent, createChatInterface } = require('../qa-ai');
 const { runQAAI } = require('../../orchestrator/qa-ai-loop');
-const { appendEntry } = require('../../orchestrator/staging-list');
+const { appendEntry } = require('../../orchestrator/artifact-log');
 
 beforeEach(() => {
   process.env.OPENAI_API_KEY = 'test-key';

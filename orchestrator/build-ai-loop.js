@@ -6,7 +6,7 @@ const { extractSignal, SignalParseError, SignalNotFoundError } = require('./sign
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
-const { appendEntry } = require('./staging-list');
+const { appendEntry } = require('./artifact-log');
 
 const COMPLETION_SIGNAL = detector(SIGNALS.BUILD_AI.COMPLETE);
 const BLOCK_SIGNAL      = detector(SIGNALS.BUILD_AI.BLOCK);
