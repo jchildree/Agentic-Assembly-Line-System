@@ -103,7 +103,9 @@ async function executeRun({
         break;
       }
 
-      const event = (agentId === 'qa-ai' && result.envelopeStatus === 'RETURNED') ? 'returned' : 'ok';
+      const isReturned = result.envelopeStatus === 'RETURNED' &&
+        (agentId === 'qa-ai' || agentId === 'build-ai');
+      const event = isReturned ? 'returned' : 'ok';
       state = advance(state, event);
     } else {
       state = advance(state, 'next');
