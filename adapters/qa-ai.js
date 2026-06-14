@@ -41,7 +41,14 @@ function createChatInterface(client, modelName, { logRetry = null } = {}) {
   );
 }
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir }) {
+const OPENAI_EFFORT_MODELS = {
+  Low:      'gpt-4o-mini',
+  Normal:   'gpt-4o-mini',
+  High:     'gpt-4o',
+  Thinking: 'o3-mini',
+};
+
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, agentCfg = {} }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY env var required for QA AI adapter');
 
@@ -52,7 +59,8 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     appendEntry(vaultRoot, projectSlug, `build-handover: ${handoverFilePath}`);
   }
 
-  const modelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const effort = agentCfg.effort || 'Normal';
+  const modelName = process.env.OPENAI_MODEL || OPENAI_EFFORT_MODELS[effort] || 'gpt-4o-mini';
   const client = new OpenAI({ apiKey });
   const chat = createChatInterface(client, modelName, { logRetry });
 

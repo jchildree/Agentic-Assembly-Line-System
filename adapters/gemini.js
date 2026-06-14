@@ -75,22 +75,33 @@ function createGeminiChatInterface(model, { logRetry = null, retryOptions = {}, 
   };
 }
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir }) {
+const GEMINI_EFFORT_MODELS = {
+  Low:      'gemini-2.0-flash',
+  Normal:   'gemini-2.5-flash',
+  High:     'gemini-2.5-pro',
+  Thinking: 'gemini-2.5-flash',
+};
+
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, agentCfg = {} }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY env var required for Input AI adapter');
 
   const resolvedLogsDir = logsDir || path.join(process.cwd(), 'logs');
   const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'input-ai', 'gemini', 'lite');
 
-  const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({
-    model: modelName,
-    systemInstruction: SYSTEM_PROMPT,
-    tools: [{ googleSearch: {} }]
-  });
+  const effort = agentCfg.effort || 'Normal';
+  const modelName = process.env.GEMINI_MODEL || GEMINI_EFFORT_MODELS[effort] || 'gemini-2.5-flash';
+  const stallMs = agentCfg.timeoutSec ? agentCfg.timeoutSec * 1000 : undefined;
 
-  const chat = createGeminiChatInterface(model, { logRetry });
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const modelConfig = { model: modelName, systemInstruction: SYSTEM_PROMPT, tools: [{ googleSearch: {} }] };
+  if (effort === 'Thinking') {
+    modelConfig.generationConfig = { thinkingConfig: { thinkingBudget: -1 } };
+  }
+  const model = genAI.getGenerativeModel(modelConfig);
+
+  const chatOpts = stallMs ? { logRetry, stallMs } : { logRetry };
+  const chat = createGeminiChatInterface(model, chatOpts);
 
   return runInputAI({
     chat,

@@ -14,7 +14,7 @@ const ADAPTER_FOR_STATE = {
 
 async function executeRun({
   runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null,
-  workDir, autoAcceptPermissions = false
+  workDir, autoAcceptPermissions = false, agentSettings = {}
 }) {
   const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
   const telemetry = createTelemetry({ runsDir, logsDir });
@@ -38,7 +38,7 @@ async function executeRun({
       let result;
       let adapterErr = null;
       try {
-        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir, workDir, autoAcceptPermissions });
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir, workDir, autoAcceptPermissions, agentCfg: agentSettings[agentId] || {} });
       } catch (err) {
         adapterErr = err;
       } finally {
@@ -129,9 +129,9 @@ async function executeRun({
   return { state, envelopePath, ...report };
 }
 
-async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false }) {
+async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {} }) {
   const cp = loadSnapshot(runsDir, runId);
-  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions });
+  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings });
 }
 
 module.exports = { executeRun, resumeRun };
@@ -147,6 +147,27 @@ if (require.main === module) {
   const workDir             = get('--work-dir') || undefined;
   const autoAcceptPermissions = args.includes('--auto-accept-permissions');
 
+  const agentSettings = {
+    'input-ai': {
+      effort:     get('--input-effort')      || 'Normal',
+      costCap:    parseFloat(get('--input-cost-cap')  || '1.00'),
+      timeoutSec: parseInt(get('--input-timeout')     || '120', 10),
+      maxRetries: parseInt(get('--input-max-retries') || '2',   10),
+    },
+    'build-ai': {
+      effort:     get('--build-effort')      || 'Normal',
+      costCap:    parseFloat(get('--build-cost-cap')  || '3.00'),
+      timeoutSec: parseInt(get('--build-timeout')     || '300', 10),
+      maxRetries: parseInt(get('--build-max-retries') || '3',   10),
+    },
+    'qa-ai': {
+      effort:     get('--qa-effort')         || 'Normal',
+      costCap:    parseFloat(get('--qa-cost-cap')     || '1.00'),
+      timeoutSec: parseInt(get('--qa-timeout')        || '120', 10),
+      maxRetries: parseInt(get('--qa-max-retries')    || '2',   10),
+    },
+  };
+
   const adapters = {
     'input-ai':   require('../adapters/gemini'),
     'build-ai':   require('../adapters/claude-code'),
@@ -155,8 +176,8 @@ if (require.main === module) {
   };
 
   const fn = resumeId
-    ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug, workDir, autoAcceptPermissions })
-    : () => executeRun({ runId, capUsd, adapters, projectSlug, workDir, autoAcceptPermissions });
+    ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug, workDir, autoAcceptPermissions, agentSettings })
+    : () => executeRun({ runId, capUsd, adapters, projectSlug, workDir, autoAcceptPermissions, agentSettings });
 
   fn().then(async result => {
     if (result.state === 'OWNER_UAT') {

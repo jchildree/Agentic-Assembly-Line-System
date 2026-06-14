@@ -27,19 +27,28 @@ const SYSTEM_PROMPT = [
   `{"action":"${SIGNALS.BUILD_AI.BLOCK}","questions":["question text"],"blockers":["blocker text"]}`
 ].join('\n');
 
-const CLI_TIMEOUT_MS = 10 * 60 * 1000;
+const DEFAULT_CLI_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_BUFFER = 50 * 1024 * 1024;
 
-function createChatInterface({ workDir, autoAcceptPermissions }) {
+const CLAUDE_EFFORT_MODELS = {
+  Low:      'claude-haiku-4-5-20251001',
+  Normal:   'claude-sonnet-4-6',
+  High:     'claude-opus-4-8',
+  Thinking: 'claude-opus-4-8',
+};
+
+function createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs }) {
   let sessionId = null;
+  const timeoutMs = cliTimeoutMs || DEFAULT_CLI_TIMEOUT_MS;
 
   function callCli(args) {
+    const baseArgs = modelName ? [...args, '--model', modelName] : args;
     const allArgs = autoAcceptPermissions
-      ? [...args, '--dangerously-skip-permissions']
-      : args;
+      ? [...baseArgs, '--dangerously-skip-permissions']
+      : baseArgs;
     return new Promise((resolve, reject) => {
       execFile('claude', allArgs,
-        { timeout: CLI_TIMEOUT_MS, encoding: 'utf8', maxBuffer: MAX_BUFFER, cwd: workDir || undefined },
+        { timeout: timeoutMs, encoding: 'utf8', maxBuffer: MAX_BUFFER, cwd: workDir || undefined },
         (err, stdout) => {
           if (err) return reject(err);
           resolve(JSON.parse(stdout));
@@ -96,12 +105,16 @@ function createChatInterface({ workDir, autoAcceptPermissions }) {
   };
 }
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, autoAcceptPermissions = true }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, autoAcceptPermissions = true, agentCfg = {} }) {
   const resolvedLogsDir = logsDir || path.join(process.cwd(), 'logs');
   const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'build-ai', 'claude', 'high');
   void logRetry;
 
-  const chat = createChatInterface({ workDir, autoAcceptPermissions });
+  const effort = agentCfg.effort || 'Normal';
+  const modelName = CLAUDE_EFFORT_MODELS[effort] || 'claude-sonnet-4-6';
+  const cliTimeoutMs = agentCfg.timeoutSec ? agentCfg.timeoutSec * 1000 : undefined;
+
+  const chat = createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs });
 
   return runBuildAI({
     chat,
