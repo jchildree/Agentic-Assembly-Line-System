@@ -19,6 +19,8 @@ export default function App() {
   const [projectSlug, setProjectSlug] = useState('');
   const [capUsd, setCapUsd]           = useState('5.00');
   const [resumeId, setResumeId]       = useState('');
+  const [workDir, setWorkDir]         = useState(() => localStorage.getItem('aal.workDir') || '');
+  const [autoAccept, setAutoAccept]   = useState(() => localStorage.getItem('aal.autoAccept') !== 'false');
   const [running, setRunning]             = useState(false);
   const [logs, setLogs]                   = useState([]);
   const [activeStage, setActiveStage]     = useState(null);
@@ -74,13 +76,29 @@ export default function App() {
     window.aal.startRun({
       projectSlug: projectSlug.trim(),
       capUsd: parseFloat(capUsd) || 5,
-      resumeId: resumeId.trim() || undefined
+      resumeId: resumeId.trim() || undefined,
+      workDir: workDir.trim() || undefined,
+      autoAcceptPermissions: autoAccept
     });
   }
 
   function handleStop() {
     window.aal.stopRun();
     setRunning(false);
+  }
+
+  async function handleBrowse() {
+    const folder = await window.aal.pickFolder();
+    if (folder) {
+      setWorkDir(folder);
+      localStorage.setItem('aal.workDir', folder);
+    }
+  }
+
+  function handleToggleAutoAccept(e) {
+    const val = e.target.checked;
+    setAutoAccept(val);
+    localStorage.setItem('aal.autoAccept', String(val));
   }
 
   function handleSendInput(e) {
@@ -134,6 +152,29 @@ export default function App() {
             placeholder="run-1234567890"
             disabled={running}
           />
+
+          <label className="field-label">Work Directory</label>
+          <div className="dir-row">
+            <input
+              className="field-input"
+              value={workDir}
+              onChange={e => { setWorkDir(e.target.value); localStorage.setItem('aal.workDir', e.target.value); }}
+              placeholder="(repo root)"
+              disabled={running}
+            />
+            <button className="btn-browse" onClick={handleBrowse} disabled={running} title="Browse">...</button>
+          </div>
+
+          <div className="toggle-row">
+            <span className="toggle-label">Auto-accept permissions</span>
+            <input
+              type="checkbox"
+              className="toggle-check"
+              checked={autoAccept}
+              onChange={handleToggleAutoAccept}
+              disabled={running}
+            />
+          </div>
 
           {running
             ? <button className="btn btn-stop" onClick={handleStop}>Stop</button>
