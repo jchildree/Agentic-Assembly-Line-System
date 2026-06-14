@@ -1,34 +1,45 @@
-// Wire proof for ADR-005: Build AI adapter logs all token fields from live Anthropic API.
-// Skipped automatically when ANTHROPIC_API_KEY is not set.
-// Run with: ANTHROPIC_API_KEY=<key> npx jest orchestrator/test/claude-code-wire-proof.test.js
+// Wire proof for ADR-005: Build AI adapter logs all token fields from live Claude Code CLI.
+// Skipped automatically when Claude Code CLI is not available or not authenticated.
+// Run with: npx jest orchestrator/test/claude-code-wire-proof.test.js
 
-const Anthropic = require('@anthropic-ai/sdk');
+const { execFileSync } = require('child_process');
 const { sendAndExtractBuild } = require('../build-ai-loop');
 
-const SKIP = !process.env.ANTHROPIC_API_KEY;
+function isClaudeCliReady() {
+  try {
+    execFileSync('claude', ['--version'], { timeout: 5000, stdio: 'pipe' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-(SKIP ? describe.skip : describe)('Claude Code wire proof (requires ANTHROPIC_API_KEY)', () => {
-  function makeLiveChat(client, model) {
-    const history = [];
+const SKIP = !isClaudeCliReady();
+
+(SKIP ? describe.skip : describe)('Claude Code wire proof (requires Claude Code CLI auth)', () => {
+  function makeLiveChat() {
     return {
       async sendMessage(content) {
-        history.push({ role: 'user', content });
-        const msg = await client.messages.create({
-          model,
-          max_tokens: 64,
-          messages: history
-        });
-        const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
-        history.push({ role: 'assistant', content: text });
-        return { response: { text: () => text, usage: msg.usage } };
+        const output = execFileSync(
+          'claude',
+          ['-p', content, '--output-format', 'json'],
+          { timeout: 30000, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
+        );
+        const json = JSON.parse(output);
+        const text = json.result || '';
+        const usage = json.usage || {};
+        return {
+          response: {
+            text: () => text,
+            usage: { input_tokens: usage.input_tokens || 0, output_tokens: usage.output_tokens || 0 }
+          }
+        };
       }
     };
   }
 
-  test('sendAndExtractBuild returns text + non-zero token counts from live Anthropic API', async () => {
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-    const model = process.env.CLAUDE_MODEL || 'claude-sonnet-4-6';
-    const chat = makeLiveChat(client, model);
+  test('sendAndExtractBuild returns text + non-zero token counts from live Claude Code CLI', async () => {
+    const chat = makeLiveChat();
 
     const { text, usage } = await sendAndExtractBuild(chat, 'Reply with the single word: pong');
 
@@ -41,9 +52,7 @@ const SKIP = !process.env.ANTHROPIC_API_KEY;
   }, 30_000);
 
   test('tier is high in costEstimate from live run', async () => {
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-    const model = process.env.CLAUDE_MODEL || 'claude-sonnet-4-6';
-    const chat = makeLiveChat(client, model);
+    const chat = makeLiveChat();
 
     const { usage } = await sendAndExtractBuild(chat, 'Say: yes');
 
