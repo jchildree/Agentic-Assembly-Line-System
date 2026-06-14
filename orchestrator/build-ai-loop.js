@@ -5,7 +5,7 @@ const { buildCompletionReport } = require('./build-report');
 const { extractSignal } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
-const { assertCompressible } = require('./chat-session');
+const { validateChatInterface } = require('../adapters/chat-interface');
 const { appendEntry } = require('./staging-list');
 
 const COMPLETION_SIGNAL = detector(SIGNALS.BUILD_AI.COMPLETE);
@@ -13,7 +13,7 @@ const BLOCK_SIGNAL      = detector(SIGNALS.BUILD_AI.BLOCK);
 const COMPRESS_EVERY = 10;
 
 async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, inputHandoverPath }) {
-  assertCompressible(chat);
+  validateChatInterface(chat, { requires: ['compress'] });
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
