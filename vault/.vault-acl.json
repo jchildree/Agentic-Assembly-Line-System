@@ -83,6 +83,16 @@
     "orchestrator": {
       "write": ["_metadata.yml", "{project-slug}/handover/**"],
       "read": ["**"]
+    },
+    "uat-create": {
+      "write": [
+        "{project-slug}/docs/**",
+        "{project-slug}/handover/PHASE-*-UAT-TO-*.md"
+      ],
+      "read": [
+        "{project-slug}/handover/**",
+        "{project-slug}/docs/**"
+      ]
     }
   }
 }

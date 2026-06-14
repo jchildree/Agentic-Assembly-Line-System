@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const Ajv = require('ajv');
 const addFormats = require('ajv-formats');
 const matter = require('gray-matter');
+const { checkWritePermitted, recordWrite, recordViolation } = require('../hooks/vault-acl');
 
 const schema = require('../schemas/handover.schema.json');
 const ajv = new Ajv({ strict: false });
@@ -28,9 +29,25 @@ function validateEnvelope(data) {
 
 function writeHandover({ envelope, body, outPath }) {
   validateEnvelope(envelope);
+
+  const agentId = process.env.AAL_AGENT_ID || 'unknown';
+  const vaultRoot = process.env.AAL_VAULT_ROOT || './vault';
+  const relativePath = path.relative(vaultRoot, outPath).replace(/\\/g, '/');
+  if (!relativePath.startsWith('..')) {
+    const aclResult = checkWritePermitted(agentId, relativePath);
+    if (!aclResult.allowed) {
+      recordViolation(agentId, relativePath, aclResult.reason);
+      throw new Error('ACL denied: agent \'' + agentId + '\' cannot write \'' + relativePath + '\': ' + aclResult.reason);
+    }
+  }
+
   const content = matter.stringify(body || '', envelope);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, content, 'utf8');
+
+  const sha = crypto.createHash('sha256').update(content).digest('hex');
+  if (!relativePath.startsWith('..')) recordWrite(agentId, relativePath, sha);
+
   return outPath;
 }
 

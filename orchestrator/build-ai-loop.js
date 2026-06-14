@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const readline = require('readline');
+const { checkWritePermitted, recordWrite, recordViolation } = require('../hooks/vault-acl');
 const { buildCompletionReport } = require('./build-report');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
@@ -106,12 +108,21 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
 
     const reportDir = path.join(vaultRoot, projectSlug, 'docs');
     fs.mkdirSync(reportDir, { recursive: true });
-    const reportPath = path.join(reportDir, `build-completion-${runId}.html`);
+    const reportPath = path.join(reportDir, 'build-completion-' + runId + '.html');
+    const buildAgentId = process.env.AAL_AGENT_ID || 'build-ai';
+    const buildRelPath = path.relative(vaultRoot, reportPath).replace(/\\/g, '/');
+    if (!buildRelPath.startsWith('..')) {
+      const buildAclResult = checkWritePermitted(buildAgentId, buildRelPath);
+      if (!buildAclResult.allowed) {
+        recordViolation(buildAgentId, buildRelPath, buildAclResult.reason);
+        return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: costEst };
+      }
+    }
     fs.writeFileSync(reportPath, reportHtml, 'utf8');
-    appendEntry(vaultRoot, projectSlug, `build-completion-report: ${reportPath}`);
+    appendEntry(vaultRoot, projectSlug, 'build-completion-report: ' + reportPath);
 
-    const crypto = require('crypto');
     const reportSha = crypto.createHash('sha256').update(reportHtml).digest('hex');
+    if (!buildRelPath.startsWith('..')) recordWrite(buildAgentId, buildRelPath, reportSha);
 
     const sourceFiles = [
       ...artifacts,

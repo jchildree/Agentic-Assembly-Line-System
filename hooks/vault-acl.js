@@ -1,6 +1,6 @@
 const fs        = require('fs');
 const path      = require('path');
-const minimatch = require('minimatch');
+const { minimatch } = require('minimatch');
 
 const VAULT_ROOT    = process.env.AAL_VAULT_ROOT || './vault';
 const ACL_FILE      = path.join(VAULT_ROOT, '.vault-acl.json');
@@ -9,22 +9,26 @@ const WRITE_LOG     = './logs/vault-writes.jsonl';
 
 function checkWritePermitted(agentId, relativePath) {
   relativePath = relativePath.replace(/\\/g, '/');
-  const acl = JSON.parse(fs.readFileSync(ACL_FILE, 'utf8'));
+  let acl;
+  try {
+    acl = JSON.parse(fs.readFileSync(ACL_FILE, 'utf8'));
+  } catch (err) {
+    if (err.code === 'ENOENT') return { allowed: true, reason: 'acl_not_configured' };
+    throw err;
+  }
   const agentRules = acl.agents[agentId];
   if (!agentRules) {
-    return { allowed: false, reason: `Unknown agent id: ${agentId}` };
+    return { allowed: false, reason: 'Unknown agent id: ' + agentId };
   }
   const slug = relativePath.split('/')[0];
-  const normalizedPatterns = (agentRules.write ?? []).map(p => p.replace('{project-slug}', slug));
-  const matchedPattern = normalizedPatterns.find(pattern =>
-    minimatch(relativePath, pattern)
-  );
+  const normalizedPatterns = (agentRules.write || []).map(p => p.replace('{project-slug}', slug));
+  const matchedPattern = normalizedPatterns.find(pattern => minimatch(relativePath, pattern));
   if (matchedPattern) {
     return { allowed: true, matchedPattern };
   }
   return {
     allowed: false,
-    reason: `Agent '${agentId}' has no write permission for path '${relativePath}'`
+    reason: 'Agent \'' + agentId + '\' has no write permission for path \'' + relativePath + '\''
   };
 }
 
