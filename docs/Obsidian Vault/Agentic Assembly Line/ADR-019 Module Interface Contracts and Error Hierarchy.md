@@ -2,7 +2,8 @@
 
 **Project:** Agentic Assembly Line (AAL)
 **ADR ID:** ADR-019
-**Status:** PROPOSED
+**Status:** ACCEPTED
+**Ratified:** 2026-06-14 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-06-14
 **Authors:** Joseph Childree
 **Affected Layers:** Adapters - Orchestration - Tests
