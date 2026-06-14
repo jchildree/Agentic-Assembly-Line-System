@@ -1,11 +1,10 @@
-const mockCreate = jest.fn().mockResolvedValue({
-  content: [{ type: 'text', text: 'mock response' }],
+const mockExecFileSync = jest.fn().mockReturnValue(JSON.stringify({
+  result: 'mock response',
+  session_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
   usage: { input_tokens: 10, output_tokens: 5 }
-});
+}));
 
-jest.mock('@anthropic-ai/sdk', () =>
-  jest.fn().mockImplementation(() => ({ messages: { create: mockCreate } }))
-);
+jest.mock('child_process', () => ({ execFileSync: mockExecFileSync }));
 
 jest.mock('../../orchestrator/build-ai-loop', () => ({
   runBuildAI: jest.fn().mockResolvedValue({
@@ -19,20 +18,7 @@ jest.mock('../../orchestrator/build-ai-loop', () => ({
 const { runAgent } = require('../claude-code');
 const { runBuildAI } = require('../../orchestrator/build-ai-loop');
 
-beforeEach(() => {
-  process.env.ANTHROPIC_API_KEY = 'test-key';
-  jest.clearAllMocks();
-});
-
-afterEach(() => {
-  delete process.env.ANTHROPIC_API_KEY;
-});
-
-test('runAgent throws when ANTHROPIC_API_KEY is missing', async () => {
-  delete process.env.ANTHROPIC_API_KEY;
-  await expect(runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' }))
-    .rejects.toThrow('ANTHROPIC_API_KEY');
-});
+beforeEach(() => jest.clearAllMocks());
 
 test('runAgent calls runBuildAI with chat + runId + vaultRoot', async () => {
   await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', vaultRoot: 'vault' });
@@ -55,16 +41,33 @@ test('runAgent passes inputHandoverPath when handoverFilePath is set', async () 
   expect(args.inputHandoverPath).toBe('vault/proj/handover/prev.md');
 });
 
-test('runAgent uses CLAUDE_MODEL env var when set', async () => {
-  process.env.CLAUDE_MODEL = 'claude-opus-4-8';
+test('chat.sendMessage on first call uses --session-id and --system-prompt', async () => {
   await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
-  const args = runBuildAI.mock.calls[0][0];
-  expect(args.chat).toBeDefined();
-  expect(typeof args.chat.sendMessage).toBe('function');
-  // Verify the model actually reaches messages.create
-  const resp = await args.chat.sendMessage('test');
-  expect(mockCreate).toHaveBeenCalledWith(
-    expect.objectContaining({ model: 'claude-opus-4-8' })
-  );
-  delete process.env.CLAUDE_MODEL;
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('hello');
+  const firstCall = mockExecFileSync.mock.calls[0];
+  const args = firstCall[0] === 'claude' ? firstCall[1] : [];
+  expect(args).toContain('--session-id');
+  expect(args).toContain('--system-prompt');
+  expect(args).toContain('--output-format');
+});
+
+test('chat.sendMessage on second call uses --resume', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('first');
+  mockExecFileSync.mockClear();
+  await chat.sendMessage('second');
+  const args = mockExecFileSync.mock.calls[0][1];
+  expect(args).toContain('--resume');
+  expect(args).not.toContain('--session-id');
+});
+
+test('chat.sendMessage returns text and token counts', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  const result = await chat.sendMessage('hello');
+  expect(result.response.text()).toBe('mock response');
+  expect(result.response.usage.input_tokens).toBe(10);
+  expect(result.response.usage.output_tokens).toBe(5);
 });

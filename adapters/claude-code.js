@@ -1,8 +1,8 @@
 const path = require('path');
-const Anthropic = require('@anthropic-ai/sdk');
+const { execFileSync } = require('child_process');
+const { randomUUID } = require('crypto');
 const { SIGNALS } = require('../schemas/signals');
 const { runBuildAI } = require('../orchestrator/build-ai-loop');
-const { createRetryChatInterface } = require('./chat-factory');
 const { makeRetryLogger } = require('./base-adapter');
 const handoverProducer = require('../orchestrator/handover-producer');
 
@@ -27,40 +27,74 @@ const SYSTEM_PROMPT = [
   `{"action":"${SIGNALS.BUILD_AI.BLOCK}","questions":["question text"],"blockers":["blocker text"]}`
 ].join('\n');
 
-function createChatInterface(client, modelName, { logRetry = null } = {}) {
-  return createRetryChatInterface(
-    (messages) => client.messages.create({
-      model: modelName,
-      max_tokens: 8192,
-      system: SYSTEM_PROMPT,
-      messages
-    }),
-    {
-      extractText: (msg) => msg.content.filter(b => b.type === 'text').map(b => b.text).join(''),
-      extractUsage: (msg) => ({ input_tokens: msg.usage.input_tokens || 0, output_tokens: msg.usage.output_tokens || 0 }),
-      exhaustedMessage: 'Build AI: Anthropic API retries exhausted',
-      logRetry,
-      onCompress: (history, summaryText) => {
-        history.length = 0;
-        history.push(
-          { role: 'user', content: 'Resuming from compressed context. Summary of work completed so far:' },
-          { role: 'assistant', content: summaryText }
-        );
+const CLI_TIMEOUT_MS = 10 * 60 * 1000;
+
+function callCli(args) {
+  const output = execFileSync('claude', args, {
+    timeout: CLI_TIMEOUT_MS,
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
+  const json = JSON.parse(output);
+  return json;
+}
+
+function createChatInterface() {
+  let sessionId = null;
+
+  return {
+    async sendMessage(content) {
+      let json;
+      if (!sessionId) {
+        const id = randomUUID();
+        json = callCli([
+          '-p', content,
+          '--system-prompt', SYSTEM_PROMPT,
+          '--session-id', id,
+          '--output-format', 'json'
+        ]);
+        sessionId = json.session_id || id;
+      } else {
+        json = callCli([
+          '-p', content,
+          '--resume', sessionId,
+          '--output-format', 'json'
+        ]);
+        if (json.session_id) sessionId = json.session_id;
       }
+
+      const text = json.result || '';
+      const usage = json.usage || {};
+      return {
+        response: {
+          text: () => text,
+          usage: {
+            input_tokens:  usage.input_tokens  || 0,
+            output_tokens: usage.output_tokens || 0
+          }
+        }
+      };
+    },
+
+    compress(summaryText) {
+      const id = randomUUID();
+      const json = callCli([
+        '-p', 'Resuming from compressed context. Summary of work completed so far: ' + summaryText,
+        '--system-prompt', SYSTEM_PROMPT,
+        '--session-id', id,
+        '--output-format', 'json'
+      ]);
+      sessionId = json.session_id || id;
     }
-  );
+  };
 }
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir }) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY env var required for Build AI adapter');
-
   const resolvedLogsDir = logsDir || path.join(process.cwd(), 'logs');
   const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'build-ai', 'claude', 'high');
+  void logRetry;
 
-  const modelName = process.env.CLAUDE_MODEL || 'claude-sonnet-4-6';
-  const client = new Anthropic({ apiKey });
-  const chat = createChatInterface(client, modelName, { logRetry });
+  const chat = createChatInterface();
 
   return runBuildAI({
     chat,
