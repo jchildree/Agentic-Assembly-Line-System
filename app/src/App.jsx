@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Onboarding from './Onboarding';
+import Settings from './Settings';
 
 const STAGES = [
   { id: 'INPUT_RUNNING',  label: 'Input AI' },
@@ -31,6 +32,7 @@ export default function App() {
   const inputRef  = useRef(null);
   const [theme, setTheme]   = useState(() => localStorage.getItem('aal.theme')   || 'dark');
   const [accent, setAccent] = useState(() => localStorage.getItem('aal.accent')  || 'green');
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -212,6 +214,9 @@ export default function App() {
             {exitCode === 0 ? 'COMPLETE' : `ABORTED (exit ${exitCode})`}
           </div>
         )}
+        <button className="btn-gear" onClick={() => setShowSettings(true)} title="Settings">
+          &#9881;
+        </button>
       </aside>
 
       <div className="log-container">
@@ -247,6 +252,15 @@ export default function App() {
           </div>
         )}
       </div>
+      {showSettings && (
+        <Settings
+          onClose={() => setShowSettings(false)}
+          theme={theme}
+          accent={accent}
+          onThemeChange={t => setTheme(t)}
+          onAccentChange={a => setAccent(a)}
+        />
+      )}
     </div>
   );
 }
