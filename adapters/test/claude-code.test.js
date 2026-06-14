@@ -79,3 +79,30 @@ test('chat.sendMessage returns text and token counts', async () => {
   expect(result.response.usage.input_tokens).toBe(10);
   expect(result.response.usage.output_tokens).toBe(5);
 });
+
+test('chat.sendMessage includes --dangerously-skip-permissions when autoAcceptPermissions is true', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', autoAcceptPermissions: true });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('hello');
+  const call = mockExecFile().mock.calls[0];
+  const args = call[0] === 'claude' ? call[1] : [];
+  expect(args).toContain('--dangerously-skip-permissions');
+});
+
+test('chat.sendMessage omits --dangerously-skip-permissions when autoAcceptPermissions is false', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', autoAcceptPermissions: false });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('hello');
+  const call = mockExecFile().mock.calls[0];
+  const args = call[0] === 'claude' ? call[1] : [];
+  expect(args).not.toContain('--dangerously-skip-permissions');
+});
+
+test('chat.sendMessage sets cwd to workDir in execFile options', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', workDir: 'C:\\Users\\test\\myproject' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('hello');
+  const call = mockExecFile().mock.calls[0];
+  const opts = call[2];
+  expect(opts.cwd).toBe('C:\\Users\\test\\myproject');
+});

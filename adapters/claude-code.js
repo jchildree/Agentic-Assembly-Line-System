@@ -30,20 +30,23 @@ const SYSTEM_PROMPT = [
 const CLI_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_BUFFER = 50 * 1024 * 1024;
 
-function callCli(args) {
-  return new Promise((resolve, reject) => {
-    execFile('claude', args,
-      { timeout: CLI_TIMEOUT_MS, encoding: 'utf8', maxBuffer: MAX_BUFFER },
-      (err, stdout) => {
-        if (err) return reject(err);
-        resolve(JSON.parse(stdout));
-      }
-    );
-  });
-}
-
-function createChatInterface() {
+function createChatInterface({ workDir, autoAcceptPermissions }) {
   let sessionId = null;
+
+  function callCli(args) {
+    const allArgs = autoAcceptPermissions
+      ? [...args, '--dangerously-skip-permissions']
+      : args;
+    return new Promise((resolve, reject) => {
+      execFile('claude', allArgs,
+        { timeout: CLI_TIMEOUT_MS, encoding: 'utf8', maxBuffer: MAX_BUFFER, cwd: workDir || undefined },
+        (err, stdout) => {
+          if (err) return reject(err);
+          resolve(JSON.parse(stdout));
+        }
+      );
+    });
+  }
 
   return {
     async sendMessage(content) {
@@ -93,12 +96,12 @@ function createChatInterface() {
   };
 }
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, autoAcceptPermissions = true }) {
   const resolvedLogsDir = logsDir || path.join(process.cwd(), 'logs');
   const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'build-ai', 'claude', 'high');
   void logRetry;
 
-  const chat = createChatInterface();
+  const chat = createChatInterface({ workDir, autoAcceptPermissions });
 
   return runBuildAI({
     chat,
