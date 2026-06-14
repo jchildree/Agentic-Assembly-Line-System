@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } = require('ele
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const chokidar = require('chokidar');
 
 const DEV_URL = 'http://localhost:5173';
 const isDev = process.env.NODE_ENV === 'development';
@@ -49,6 +50,7 @@ function createWindow() {
 app.whenReady().then(() => {
   const win = createWindow();
   let runProcess = null;
+  let activeWatcher = null;
   loadKeyCache();
 
   ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions, aiSettings }) => {
@@ -140,6 +142,33 @@ app.whenReady().then(() => {
   ipcMain.handle('dialog:pick-folder', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
     return result.canceled ? null : result.filePaths[0];
+  });
+
+  ipcMain.handle('filetree:start', (_e, dirPath) => {
+    if (activeWatcher) { activeWatcher.close(); activeWatcher = null; }
+    if (!dirPath) return;
+
+    activeWatcher = chokidar.watch(dirPath, {
+      ignored: /(^|[/\\])\.(git|node_modules)/,
+      persistent: true,
+      ignoreInitial: false,
+      depth: 8
+    });
+
+    const send = (event, filePath) => {
+      const rel = filePath.replace(dirPath, '').replace(/^[/\\]/, '');
+      if (rel) win.webContents.send('filetree:event', { event, path: rel });
+    };
+
+    activeWatcher.on('add',       p => send('add',       p));
+    activeWatcher.on('addDir',    p => send('addDir',    p));
+    activeWatcher.on('unlink',    p => send('unlink',    p));
+    activeWatcher.on('unlinkDir', p => send('unlinkDir', p));
+    activeWatcher.on('ready',     () => win.webContents.send('filetree:ready'));
+  });
+
+  ipcMain.handle('filetree:stop', () => {
+    if (activeWatcher) { activeWatcher.close(); activeWatcher = null; }
   });
 
   ipcMain.handle('settings:get-key', (_e, name) => {

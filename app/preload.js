@@ -13,6 +13,16 @@ contextBridge.exposeInMainWorld('aal', {
     setKey:   (name, value) => ipcRenderer.invoke('settings:set-key', name, value),
     clearKey: (name)        => ipcRenderer.invoke('settings:clear-key', name)
   },
+  fileTree: {
+    start:   (dir) => ipcRenderer.invoke('filetree:start', dir),
+    stop:    ()    => ipcRenderer.invoke('filetree:stop'),
+    onEvent: (cb)  => ipcRenderer.on('filetree:event', (_e, data) => cb(data)),
+    onReady: (cb)  => ipcRenderer.on('filetree:ready', () => cb()),
+    off:     ()    => {
+      ipcRenderer.removeAllListeners('filetree:event');
+      ipcRenderer.removeAllListeners('filetree:ready');
+    }
+  },
   auth: {
     check: () => ipcRenderer.invoke('auth:check'),
     login: () => ipcRenderer.invoke('auth:login')
