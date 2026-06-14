@@ -26,16 +26,20 @@ The orchestrator writes a Run Snapshot after every agent boundary. A crashed or 
 
 ```json
 {
-  "run_id": "string",
-  "phase_id": "string",
-  "last_completed_agent": "input-ai | build-ai | qa-ai | uat-create",
-  "handover_path": "string",
-  "cost_so_far_usd": 0.0,
-  "timestamp": "ISO-8601"
+  "runId": "string",
+  "state": "string",
+  "envelopePath": "string",
+  "totalCostUsd": 0.0,
+  "reason": "string",
+  "abortedAt": "ISO-8601"
 }
 ```
 
+`state` is the orchestrator FSM state name at the time of failure (e.g., `"INPUT_DONE"`, `"BUILD_DONE"`). `reason` describes why the run stopped (cost cap, ACL halt, blocked signal, etc.).
+
 Run Snapshots are written to `runs/{run_id}/snapshot.json` at the repo root. `runs/` is gitignored ephemeral state -- not vault content, not agent memory -- alongside `logs/`.
+
+**Implementation:** `orchestrator/run-recovery.js` exports `saveFailure()` and `loadSnapshot()`. These delegate file I/O to `orchestrator/snapshot.js`.
 
 ### Resume Behavior
 
@@ -45,12 +49,16 @@ The orchestrator reads the Run Snapshot, skips all completed agents, and injects
 
 ### When Run Snapshots Are Written
 
+Snapshots are written only on failure or clean abort -- not after every successful agent boundary.
+
 | Event | Snapshot written? |
 |-------|-----------------|
-| Agent emits READY handover | Yes |
-| Agent emits RETURNED handover | Yes |
+| Cost cap exceeded | Yes |
+| ACL halt | Yes |
 | Agent emits BLOCK signal | Yes |
-| Mid-agent (no signal yet) | No |
+| Non-retryable provider error | Yes |
+| Mid-agent crash (no signal emitted) | No |
+| Successful agent boundary (READY/RETURNED) | No |
 
 ### Non-Resumable Conditions
 

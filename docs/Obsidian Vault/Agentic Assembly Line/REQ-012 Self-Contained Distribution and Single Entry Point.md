@@ -1,6 +1,7 @@
 # REQ-012 Self-Contained Distribution and Single Entry Point
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
+**Ratified:** 2026-06-13 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-06-01
 **Phase Gate:** Phase 07 (Integration)
 **Source:** Owner design intent (2026-06-01); see [[ADR-014 Self-Contained Single-Process Deployment]]
