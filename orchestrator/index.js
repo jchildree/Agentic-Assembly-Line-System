@@ -67,6 +67,14 @@ async function executeRun({
         state = advance(state, 'error');
         break;
       }
+
+      if (result.status === 'UNRECOGNIZED_SIGNAL') {
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'unrecognized_signal' });
+        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'unrecognized signal from ' + agentId });
+        state = advance(state, 'error');
+        break;
+      }
+
       const agentCostUsd = cost.record(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
