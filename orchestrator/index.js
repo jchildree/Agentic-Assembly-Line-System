@@ -1,6 +1,6 @@
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
-const { CostTracker } = require('./cost-tracker');
-const { writeSnapshot, readSnapshot } = require('./snapshot');
+const { CostGate }     = require('./cost-gate');
+const { saveFailure, loadSnapshot } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 
@@ -14,12 +14,8 @@ const ADAPTER_FOR_STATE = {
 async function executeRun({
   runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null
 }) {
-  const cost     = new CostTracker(capUsd);
+  const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
   const telemetry = createTelemetry({ runsDir, logsDir });
-
-  if (resumeFrom && resumeFrom.totalCostUsd) {
-    cost.addRaw('_preabort', resumeFrom.totalCostUsd);
-  }
 
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
   let envelopePath = resumeFrom ? resumeFrom.envelopePath : null;
@@ -30,7 +26,7 @@ async function executeRun({
       const adapter = adapters[agentId];
 
       if (cost.overCap()) {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'cap_breach' });
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
         state = advance(state, 'cap');
         break;
@@ -45,18 +41,18 @@ async function executeRun({
       }
 
       if (result.status === 'ERROR') {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'adapter_error' });
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'adapter_error' });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId });
         state = advance(state, 'error');
         break;
       }
 
       if (result.status === 'NO-OP') {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'qa_no_op' });
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'qa_no_op' });
         state = advance(state, 'error');
         break;
       }
-      const agentCostUsd = cost.add(agentId, result.costEstimate);
+      const agentCostUsd = cost.record(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
           agentId,
@@ -72,14 +68,14 @@ async function executeRun({
       envelopePath = result.reportFilePath;
 
       if (cost.overCap()) {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'cap_breach' });
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
         state = advance(state, 'cap');
         break;
       }
 
       if (!envelopePath) {
-        writeSnapshot(runsDir, runId, { state, envelopePath: null, totalCostUsd: cost.report().total_usd, reason: 'invalid_handover' });
+        saveFailure(runsDir, runId, { state, envelopePath: null, costReport: cost.report(), reason: 'invalid_handover' });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'adapter returned OK but no reportFilePath' });
         state = advance(state, 'error');
         break;
@@ -88,7 +84,7 @@ async function executeRun({
       try {
         readAndValidateHandover(envelopePath);
       } catch (err) {
-        writeSnapshot(runsDir, runId, { state, envelopePath, totalCostUsd: cost.report().total_usd, reason: 'invalid_handover' });
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'invalid_handover' });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: err.message });
         state = advance(state, 'error');
         break;
@@ -108,8 +104,7 @@ async function executeRun({
 }
 
 async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs' }) {
-  const cp = readSnapshot(runsDir, runId);
-  if (!cp) throw new Error(`No snapshot found for run: ${runId}`);
+  const cp = loadSnapshot(runsDir, runId);
   return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp });
 }
 

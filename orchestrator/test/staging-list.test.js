@@ -1,7 +1,8 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { readDelta, writeCheckpoint, appendEntry } = require('../staging-list');
+const { readDelta, writeCheckpoint } = require('../qa-staging-cursor');
+const { appendEntry } = require('../artifact-log');
 
 function tmpVault() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'staging-test-'));

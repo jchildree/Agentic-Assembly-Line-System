@@ -2,7 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { runQAAI } = require('../qa-ai-loop');
-const { appendEntry } = require('../staging-list');
+const { appendEntry } = require('../artifact-log');
 
 function tmpVault() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'qa-loop-test-'));

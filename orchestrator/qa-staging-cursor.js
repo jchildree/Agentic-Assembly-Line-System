@@ -1,11 +1,10 @@
+'use strict';
+
 const fs = require('fs');
 const path = require('path');
+const { pendingReviewPath } = require('./artifact-log');
 
 const CHECKPOINT_PREFIX = '[CHECKPOINT]';
-
-function pendingReviewPath(vaultRoot, projectSlug) {
-  return path.join(vaultRoot, projectSlug, 'memory', 'qa', 'pending-review.md');
-}
 
 function readDelta(vaultRoot, projectSlug) {
   const listPath = pendingReviewPath(vaultRoot, projectSlug);
@@ -29,11 +28,4 @@ function writeCheckpoint(vaultRoot, projectSlug, runId) {
   fs.appendFileSync(listPath, marker, 'utf8');
 }
 
-function appendEntry(vaultRoot, projectSlug, entry) {
-  const listPath = pendingReviewPath(vaultRoot, projectSlug);
-  fs.mkdirSync(path.dirname(listPath), { recursive: true });
-  const line = `- ${new Date().toISOString()} | ${entry}\n`;
-  fs.appendFileSync(listPath, line, 'utf8');
-}
-
-module.exports = { readDelta, writeCheckpoint, appendEntry };
+module.exports = { readDelta, writeCheckpoint };

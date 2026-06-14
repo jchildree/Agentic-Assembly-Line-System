@@ -1,15 +1,17 @@
 const readline = require('readline');
 const fs = require('fs');
 const path = require('path');
-const { extractSignal } = require('./signal-extractor');
+const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
-const { appendEntry } = require('./staging-list');
+const { appendEntry } = require('./artifact-log');
+const { validateChatInterface } = require('../adapters/chat-interface');
 
 const COMPLETION_SIGNAL = detector(SIGNALS.INPUT_AI.HANDOVER);
 const COMPRESS_EVERY = 10;
 
 async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, priorHandover }) {
+  validateChatInterface(chat);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
@@ -49,7 +51,15 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       turnCount++;
     }
 
-    const signal = extractSignal(response, SIGNALS.INPUT_AI.HANDOVER);
+    let signal;
+    try {
+      signal = extractSignal(response, SIGNALS.INPUT_AI.HANDOVER);
+    } catch (err) {
+      if (err instanceof SignalParseError || err instanceof SignalNotFoundError) {
+        return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: null };
+      }
+      throw err;
+    }
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'input-ai', 'build-ai', runId);
     const webSources = dedupeWebSources(allSources);
 

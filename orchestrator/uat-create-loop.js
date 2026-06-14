@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
-const { appendEntry } = require('./staging-list');
+const { appendEntry } = require('./artifact-log');
 
 async function runUATCreate({ qaHandoverPath, projectSlug, vaultRoot, handoverProducer, sorter, runId }) {
   const envelope = handoverProducer.readAndValidateHandover(qaHandoverPath);

@@ -1,7 +1,7 @@
 const OpenAI = require('openai');
 const { SIGNALS } = require('../schemas/signals');
 const { runQAAI } = require('../orchestrator/qa-ai-loop');
-const { appendEntry } = require('../orchestrator/staging-list');
+const { appendEntry } = require('../orchestrator/artifact-log');
 const { createRetryChatInterface } = require('./chat-factory');
 const handoverProducer = require('../orchestrator/handover-producer');
 
