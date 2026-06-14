@@ -16,20 +16,31 @@ describe('telemetry handlers', () => {
     });
   });
 
+  afterEach(() => {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
   it('COST_REPORT writes cost-report.json', () => {
     telemetry.emit(EVENTS.COST_REPORT, 'run-1', { total_usd: 0.5 });
     const p = path.join(tmp, 'runs', 'run-1', 'cost-report.json');
     expect(JSON.parse(fs.readFileSync(p, 'utf8')).total_usd).toBe(0.5);
   });
 
-  it('AGENT_INVOCATION writes to agent-invocations.jsonl and credential-use.jsonl', () => {
+  it('AGENT_INVOCATION writes correct fields to agent-invocations.jsonl and credential-use.jsonl', () => {
     const payload = {
       agentId: 'input-ai', provider: 'gemini', tier: 'lite',
       tokens_in: 100, tokens_out: 50, cost_usd: 0.01
     };
     telemetry.emit(EVENTS.AGENT_INVOCATION, 'run-1', payload);
-    expect(fs.existsSync(path.join(tmp, 'runs', 'run-1', 'agent-invocations.jsonl'))).toBe(true);
-    expect(fs.existsSync(path.join(tmp, 'logs', 'credential-use.jsonl'))).toBe(true);
+    const invPath = path.join(tmp, 'runs', 'run-1', 'agent-invocations.jsonl');
+    const credPath = path.join(tmp, 'logs', 'credential-use.jsonl');
+    const entry = JSON.parse(fs.readFileSync(invPath, 'utf8').trim());
+    expect(entry.agent).toBe('input-ai');
+    expect(entry.provider).toBe('gemini');
+    expect(entry.tokens_in).toBe(100);
+    expect(entry.cost_usd).toBe(0.01);
+    expect(entry.status).toBe('ok');
+    expect(fs.existsSync(credPath)).toBe(true);
   });
 
   it('DAILY_ROLLUP accumulates cost across two calls', () => {
@@ -58,12 +69,16 @@ describe('telemetry handlers', () => {
     expect(fs.existsSync(p)).toBe(true);
   });
 
-  it('ACL_VIOLATION appends to acl-violations.log', () => {
+  it('ACL_VIOLATION appends structured entry to acl-violations.log', () => {
     telemetry.emit(EVENTS.ACL_VIOLATION, null, {
       agentId: 'build-ai', filePath: '/forbidden', reason: 'out of scope'
     });
     const p = path.join(tmp, 'logs', 'acl-violations.log');
-    expect(fs.readFileSync(p, 'utf8')).toContain('out of scope');
+    const line = fs.readFileSync(p, 'utf8').trim();
+    expect(line).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(line).toContain('agent=build-ai');
+    expect(line).toContain('path=/forbidden');
+    expect(line).toContain('reason="out of scope"');
   });
 
   it('unknown event throws', () => {

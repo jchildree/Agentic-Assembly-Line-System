@@ -16,20 +16,20 @@ const NOTIFICATION_EVENTS = new Set([
   EVENTS.COST_BREACH, EVENTS.ACL_HALT, EVENTS.ADAPTER_ERROR
 ]);
 
-function writeNotification(logsDir, event, runId, payload) {
+function writeNotification(logsDir, event, runId, payload, at) {
   fs.mkdirSync(logsDir, { recursive: true });
   fs.appendFileSync(
     path.join(logsDir, 'notifications.jsonl'),
-    JSON.stringify({ event, runId, payload, at: new Date().toISOString() }) + '\n'
+    JSON.stringify({ event, runId, payload, at }) + '\n'
   );
   process.stderr.write(`[AAL] ${event}: ${JSON.stringify({ runId, ...payload })}\n`);
 }
 
 const HANDLERS = {
-  [EVENTS.AGENT_INVOCATION](payload, { runsDir, logsDir }, runId) {
+  [EVENTS.AGENT_INVOCATION](payload, { runsDir, logsDir }, runId, at) {
     const { agentId, provider, tier, tokens_in, tokens_out, cost_usd, status = 'ok' } = payload;
     const entry = JSON.stringify({
-      ts: new Date().toISOString(), run_id: runId, agent: agentId,
+      ts: at, run_id: runId, agent: agentId,
       provider, tier, tokens_in, tokens_out, cost_usd, status
     });
     const dir = path.join(runsDir, runId);
@@ -39,49 +39,50 @@ const HANDLERS = {
     fs.appendFileSync(path.join(logsDir, 'credential-use.jsonl'), entry + '\n');
   },
 
-  [EVENTS.COST_REPORT](payload, { runsDir }, runId) {
+  [EVENTS.COST_REPORT](payload, { runsDir }, runId, at) {
     const dir = path.join(runsDir, runId);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'cost-report.json'), JSON.stringify(payload, null, 2));
   },
 
-  [EVENTS.DAILY_ROLLUP](payload, { runsDir }) {
+  [EVENTS.DAILY_ROLLUP](payload, { runsDir }, runId, at) {
     const p = path.join(runsDir, '_daily-cost.json');
     fs.mkdirSync(runsDir, { recursive: true });
     let data = {};
     if (fs.existsSync(p)) data = JSON.parse(fs.readFileSync(p, 'utf8'));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = at.slice(0, 10);
     data[today] = (data[today] || 0) + payload.costUsd;
     fs.writeFileSync(p, JSON.stringify(data, null, 2));
   },
 
-  [EVENTS.VAULT_WRITE](payload, { logsDir }) {
+  [EVENTS.VAULT_WRITE](payload, { logsDir }, runId, at) {
     fs.mkdirSync(logsDir, { recursive: true });
     fs.appendFileSync(
       path.join(logsDir, 'vault-writes.jsonl'),
-      JSON.stringify({ at: new Date().toISOString(), ...payload }) + '\n'
+      JSON.stringify({ at, ...payload }) + '\n'
     );
   },
 
-  [EVENTS.ACL_VIOLATION](payload, { logsDir }) {
+  [EVENTS.ACL_VIOLATION](payload, { logsDir }, runId, at) {
     fs.mkdirSync(logsDir, { recursive: true });
     const { agentId, filePath, reason } = payload;
     fs.appendFileSync(
       path.join(logsDir, 'acl-violations.log'),
-      `${new Date().toISOString()} agent=${agentId} path=${filePath} reason="${reason}"\n`
+      `${at} agent=${agentId} path=${filePath} reason="${reason}"\n`
     );
   }
 };
 
 function createTelemetry({ runsDir, logsDir }) {
   function emit(event, runId, payload = {}) {
+    const at = new Date().toISOString();
     if (NOTIFICATION_EVENTS.has(event)) {
-      writeNotification(logsDir, event, runId, payload);
+      writeNotification(logsDir, event, runId, payload, at);
       return;
     }
     const handler = HANDLERS[event];
     if (!handler) throw new Error(`Unknown telemetry event: ${event}`);
-    handler(payload, { runsDir, logsDir }, runId);
+    handler(payload, { runsDir, logsDir }, runId, at);
   }
   return { emit };
 }
