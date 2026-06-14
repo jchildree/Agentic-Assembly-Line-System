@@ -10,6 +10,6 @@ Single source of truth for phase status. All other documents defer to this on co
 | 04 | Build AI | COMPLETE | ADR-003, ADR-005, ADR-008 | Plan v1.1 |
 | 05 | QA AI | COMPLETE | ADR-002, ADR-003 | Plan v1.1 |
 | 06 | UAT Create | COMPLETE | ADR-006 | Plan v1.1 |
-| 07 | Integration and Ratification | UNBLOCKED | All above | Plan v1.1 |
+| 07 | Integration and Ratification | COMPLETE | All above | Plan v1.1 |
 
 Update this table first; prose updates follow. At most one phase may hold FOCUS (enforced by `.claude/skills/phase/check-focus-invariant.sh`).

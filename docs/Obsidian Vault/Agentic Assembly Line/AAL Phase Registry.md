@@ -5,7 +5,7 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 **Canonical file:** `/docs/phase-status/INDEX.md`
 **Impact matrix:** `/docs/phase-status/IMPACT-MATRIX.md`
 
-## Phase Table (as of 2026-06-04)
+## Phase Table (as of 2026-06-14)
 
 | Phase | Title | Status | Gating ADRs |
 |-------|-------|--------|-------------|
@@ -15,9 +15,9 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 | 04 | Build AI | COMPLETE | ADR-003, ADR-005, ADR-008 |
 | 05 | QA AI | COMPLETE | ADR-002, ADR-003 |
 | 06 | UAT Create | COMPLETE | ADR-006 |
-| 07 | Integration & Ratification | UNBLOCKED | All above |
+| 07 | Integration & Ratification | COMPLETE | All above |
 
-## Phase Status (2026-06-04, updated Phase 07 UNBLOCKED)
+## Phase Status (2026-06-14, updated Phase 07 COMPLETE)
 
 All 18 ADRs ACCEPTED; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
@@ -27,7 +27,7 @@ All 18 ADRs ACCEPTED; the proof-of-wire deadlock is resolved (ADR-004 Governance
 - Phase 04 -> COMPLETE: Build AI shipped; 112/112 tests pass; all P0 wire-proof criteria met (2026-06-02).
 - Phase 05 -> COMPLETE: QA AI shipped; 153/157 tests pass (4 skipped: wire-proof guards); live OpenAI wire-proof passed (2026-06-02): input_tokens=211, output_tokens=57, cost=$0.000002 USD, valid qa-questions signal returned.
 - Phase 06 -> COMPLETE: UAT Create shipped; 188 tests pass (5 wire-proof); all ADR-006 P0 wire-proof criteria met (2026-06-03): executeRun reached OWNER_UAT, UAT report written, PASS/FAIL routing verified.
-- Phase 07 -> UNBLOCKED: gate met (Phases 01-06 all COMPLETE, 2026-06-04). Engineering may begin. No FOCUS held.
+- Phase 07 -> COMPLETE: all P0 acceptance criteria met (2026-06-14). CI workflow enforces npm test and SDK pin check on every PR. makeRetryLogger JSONL write unit-tested. 7 bugs fixed (CRITICAL routing bug, stall timer, statusCode logging, retry exhaustion classification, js-yaml dep, vault-acl wiring, UNRECOGNIZED_SIGNAL telemetry). Dead code removed (credentials.js, sorter.js). 231 tests pass, 4 skipped (wire-proof guards).
 
 One-FOCUS invariant holds: no phase holds FOCUS.
 
