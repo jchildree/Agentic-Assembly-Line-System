@@ -8,6 +8,11 @@ contextBridge.exposeInMainWorld('aal', {
   onDone:    (cb) => ipcRenderer.on('run:done',   (_e, data) => cb(data)),
   off:       (channel) => ipcRenderer.removeAllListeners(channel),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
+  settings: {
+    getKey:   (name)        => ipcRenderer.invoke('settings:get-key', name),
+    setKey:   (name, value) => ipcRenderer.invoke('settings:set-key', name, value),
+    clearKey: (name)        => ipcRenderer.invoke('settings:clear-key', name)
+  },
   auth: {
     check: () => ipcRenderer.invoke('auth:check'),
     login: () => ipcRenderer.invoke('auth:login')

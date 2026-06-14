@@ -1,9 +1,26 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } = require('electron');
 const { spawn, execFileSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const DEV_URL = 'http://localhost:5173';
 const isDev = process.env.NODE_ENV === 'development';
+
+let keyCache = {};
+
+function keysPath() {
+  return path.join(app.getPath('userData'), 'api-keys.enc.json');
+}
+
+function loadKeyCache() {
+  if (!safeStorage.isEncryptionAvailable()) return;
+  let stored = {};
+  try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+  keyCache = {};
+  for (const [k, v] of Object.entries(stored)) {
+    try { keyCache[k] = safeStorage.decryptString(Buffer.from(v, 'base64')); } catch {}
+  }
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -32,6 +49,7 @@ function createWindow() {
 app.whenReady().then(() => {
   const win = createWindow();
   let runProcess = null;
+  loadKeyCache();
 
   ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions }) => {
     if (runProcess) return;
@@ -44,7 +62,7 @@ app.whenReady().then(() => {
 
     runProcess = spawn('node', [orchestratorPath, ...args], {
       cwd: path.join(__dirname, '..'),
-      env: { ...process.env }
+      env: { ...process.env, ...keyCache }
     });
 
     runProcess.stdout.on('data', (data) => {
@@ -101,6 +119,33 @@ app.whenReady().then(() => {
   ipcMain.handle('dialog:pick-folder', async () => {
     const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
     return result.canceled ? null : result.filePaths[0];
+  });
+
+  ipcMain.handle('settings:get-key', (_e, name) => {
+    return keyCache[name] ? '***' : null;
+  });
+
+  ipcMain.handle('settings:set-key', (_e, name, value) => {
+    try {
+      if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Encryption not available' };
+      let stored = {};
+      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+      stored[name] = safeStorage.encryptString(value).toString('base64');
+      fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
+      loadKeyCache();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('settings:clear-key', (_e, name) => {
+    let stored = {};
+    try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+    delete stored[name];
+    fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
+    loadKeyCache();
+    return { ok: true };
   });
 
   app.on('activate', () => {
