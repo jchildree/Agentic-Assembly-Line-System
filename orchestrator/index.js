@@ -45,7 +45,9 @@ async function executeRun({
       }
 
       if (adapterErr) {
-        const reason = adapterErr.code === 'STALL' ? 'stall' : 'auth_error';
+        const reason = adapterErr.code === 'STALL' ? 'stall'
+          : adapterErr.code === 'RETRY_EXHAUSTED' ? 'retry_exhausted'
+          : 'auth_error';
         saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason });
         notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message });
