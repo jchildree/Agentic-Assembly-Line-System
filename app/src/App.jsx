@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Onboarding from './Onboarding';
-import Settings from './Settings';
+import Settings, { loadAISettings } from './Settings';
 
 const STAGES = [
   { id: 'INPUT_RUNNING',  label: 'Input AI' },
@@ -84,12 +84,14 @@ export default function App() {
     setExitCode(null);
     setActiveStage('INPUT_RUNNING');
     setRunning(true);
+    const aiSettings = loadAISettings();
     window.aal.startRun({
       projectSlug: projectSlug.trim(),
       capUsd: parseFloat(capUsd) || 5,
       resumeId: resumeId.trim() || undefined,
       workDir: workDir.trim() || undefined,
-      autoAcceptPermissions: autoAccept
+      autoAcceptPermissions: autoAccept,
+      aiSettings
     });
   }
 

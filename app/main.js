@@ -51,7 +51,7 @@ app.whenReady().then(() => {
   let runProcess = null;
   loadKeyCache();
 
-  ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions }) => {
+  ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions, aiSettings }) => {
     if (runProcess) return;
 
     const orchestratorPath = path.join(__dirname, '..', 'orchestrator', 'index.js');
@@ -59,6 +59,27 @@ app.whenReady().then(() => {
     if (resumeId) args.push('--resume', resumeId);
     if (workDir) args.push('--work-dir', workDir);
     if (autoAcceptPermissions) args.push('--auto-accept-permissions');
+    if (aiSettings) {
+      const { inputAI, buildAI, qaAI } = aiSettings;
+      if (inputAI) {
+        args.push('--input-effort', inputAI.effort);
+        args.push('--input-cost-cap', String(inputAI.costCap));
+        args.push('--input-timeout', String(inputAI.timeoutSec));
+        args.push('--input-max-retries', String(inputAI.maxRetries));
+      }
+      if (buildAI) {
+        args.push('--build-effort', buildAI.effort);
+        args.push('--build-cost-cap', String(buildAI.costCap));
+        args.push('--build-timeout', String(buildAI.timeoutSec));
+        args.push('--build-max-retries', String(buildAI.maxRetries));
+      }
+      if (qaAI) {
+        args.push('--qa-effort', qaAI.effort);
+        args.push('--qa-cost-cap', String(qaAI.costCap));
+        args.push('--qa-timeout', String(qaAI.timeoutSec));
+        args.push('--qa-max-retries', String(qaAI.maxRetries));
+      }
+    }
 
     runProcess = spawn('node', [orchestratorPath, ...args], {
       cwd: path.join(__dirname, '..'),
