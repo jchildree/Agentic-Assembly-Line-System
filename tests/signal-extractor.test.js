@@ -12,6 +12,16 @@ describe('extractSignal -- happy path', () => {
     const text = '{"action":"other","x":9} {"action":"handover","x":1}';
     expect(extractSignal(text, 'handover')).toEqual({ action: 'handover', x: 1 });
   });
+
+  it('finds signal when stray close-brace precedes it', () => {
+    const text = '} {"action":"handover","x":1}';
+    expect(extractSignal(text, 'handover')).toEqual({ action: 'handover', x: 1 });
+  });
+
+  it('finds signal when JSON uses space after colon', () => {
+    const text = '{"action": "handover", "x": 2}';
+    expect(extractSignal(text, 'handover')).toEqual({ action: 'handover', x: 2 });
+  });
 });
 
 describe('extractSignal -- error cases', () => {
@@ -21,6 +31,7 @@ describe('extractSignal -- error cases', () => {
   });
 
   it('SignalNotFoundError carries the action name', () => {
+    expect.assertions(2);
     try {
       extractSignal('nothing', 'handover');
     } catch (e) {
@@ -36,6 +47,7 @@ describe('extractSignal -- error cases', () => {
   });
 
   it('SignalParseError carries the action name', () => {
+    expect.assertions(2);
     try {
       extractSignal('{"action":"handover" BAD}', 'handover');
     } catch (e) {

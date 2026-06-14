@@ -17,7 +17,6 @@ class SignalParseError extends Error {
 }
 
 function extractSignal(text, action) {
-  const marker = `"action":"${action}"`;
   let depth = 0;
   let start = -1;
 
@@ -26,16 +25,15 @@ function extractSignal(text, action) {
       if (depth === 0) start = i;
       depth++;
     } else if (text[i] === '}') {
+      if (depth === 0) continue;
       depth--;
       if (depth === 0 && start !== -1) {
         const candidate = text.slice(start, i + 1);
-        if (candidate.includes(marker)) {
-          try {
-            const parsed = JSON.parse(candidate);
-            if (parsed.action === action) return parsed;
-          } catch (err) {
-            throw new SignalParseError(action, err.message);
-          }
+        try {
+          const parsed = JSON.parse(candidate);
+          if (parsed.action === action) return parsed;
+        } catch (err) {
+          if (candidate.includes(action)) throw new SignalParseError(action, err.message);
         }
         start = -1;
       }

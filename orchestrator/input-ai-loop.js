@@ -1,7 +1,7 @@
 const readline = require('readline');
 const fs = require('fs');
 const path = require('path');
-const { extractSignal, SignalParseError } = require('./signal-extractor');
+const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { appendEntry } = require('./staging-list');
@@ -55,7 +55,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     try {
       signal = extractSignal(response, SIGNALS.INPUT_AI.HANDOVER);
     } catch (err) {
-      if (err instanceof SignalParseError) {
+      if (err instanceof SignalParseError || err instanceof SignalNotFoundError) {
         return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: null };
       }
       throw err;

@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { buildQAReport } = require('./qa-report');
-const { extractSignal, SignalParseError } = require('./signal-extractor');
+const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { readDelta, writeCheckpoint } = require('./staging-list');
 const { costUsd } = require('../config/pricing');
@@ -57,7 +57,7 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   try {
     signal = extractSignal(text, signalAction);
   } catch (err) {
-    if (err instanceof SignalParseError) {
+    if (err instanceof SignalParseError || err instanceof SignalNotFoundError) {
       return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: costEst };
     }
     throw err;

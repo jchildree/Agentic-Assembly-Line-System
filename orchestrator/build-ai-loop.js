@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { buildCompletionReport } = require('./build-report');
-const { extractSignal, SignalParseError } = require('./signal-extractor');
+const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
 const { SIGNALS, detector } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
@@ -63,7 +63,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
       try {
         signal = extractSignal(response, SIGNALS.BUILD_AI.BLOCK);
       } catch (err) {
-        if (err instanceof SignalParseError) {
+        if (err instanceof SignalParseError || err instanceof SignalNotFoundError) {
           return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: costEst };
         }
         throw err;
@@ -86,7 +86,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
     try {
       signal = extractSignal(response, SIGNALS.BUILD_AI.COMPLETE);
     } catch (err) {
-      if (err instanceof SignalParseError) {
+      if (err instanceof SignalParseError || err instanceof SignalNotFoundError) {
         return { reportFilePath: null, status: 'ERROR', envelopeStatus: null, costEstimate: costEst };
       }
       throw err;
