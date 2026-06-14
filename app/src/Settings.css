@@ -145,3 +145,82 @@
 .btn-accent-amber.btn-option-active  { border-color: #FFB300; color: #FFB300; }
 .btn-accent-red.btn-option-active    { border-color: #FF3E3E; color: #FF3E3E; }
 .btn-accent-blue.btn-option-active   { border-color: #1E9AFF; color: #1E9AFF; }
+
+.key-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.key-badge {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.key-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.key-input-row .field-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  outline: none;
+}
+
+.key-input-row .field-input:focus {
+  border-color: var(--cyan);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.btn-sm:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-save {
+  background: linear-gradient(135deg, #39B549, #1E9AFF);
+  color: #000;
+}
+
+.btn-clear {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.btn-clear:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.key-status {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  padding: 0 2px;
+}
+
+.key-status-ok   { color: var(--success); }
+.key-status-fail { color: var(--danger); }
