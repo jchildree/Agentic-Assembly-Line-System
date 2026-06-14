@@ -16,8 +16,9 @@ Canonical registry of all AAL phases. One-FOCUS invariant enforced by CI. Owner-
 | 05 | QA AI | COMPLETE | ADR-002, ADR-003 |
 | 06 | UAT Create | COMPLETE | ADR-006 |
 | 07 | Integration & Ratification | COMPLETE | All above |
+| 08 | Architecture Deepening | DORMANT | ADR-019 (proposed) |
 
-## Phase Status (2026-06-14, updated Phase 07 COMPLETE)
+## Phase Status (2026-06-14, updated Phase 08 DORMANT)
 
 All 18 ADRs ACCEPTED; the proof-of-wire deadlock is resolved (ADR-004 Governance ADR Ratification clause -- ADRs accept on decision, wire proof becomes a phase P0 item).
 
@@ -28,6 +29,7 @@ All 18 ADRs ACCEPTED; the proof-of-wire deadlock is resolved (ADR-004 Governance
 - Phase 05 -> COMPLETE: QA AI shipped; 153/157 tests pass (4 skipped: wire-proof guards); live OpenAI wire-proof passed (2026-06-02): input_tokens=211, output_tokens=57, cost=$0.000002 USD, valid qa-questions signal returned.
 - Phase 06 -> COMPLETE: UAT Create shipped; 188 tests pass (5 wire-proof); all ADR-006 P0 wire-proof criteria met (2026-06-03): executeRun reached OWNER_UAT, UAT report written, PASS/FAIL routing verified.
 - Phase 07 -> COMPLETE: all P0 acceptance criteria met (2026-06-14). CI workflow enforces npm test and SDK pin check on every PR. makeRetryLogger JSONL write unit-tested. 7 bugs fixed (CRITICAL routing bug, stall timer, statusCode logging, retry exhaustion classification, js-yaml dep, vault-acl wiring, UNRECOGNIZED_SIGNAL telemetry). Dead code removed (credentials.js, sorter.js). 231 tests pass, 4 skipped (wire-proof guards).
+- Phase 08 -> DORMANT: defined 2026-06-14. Gate: ADR-019 Module Interface Contracts and Error Hierarchy (PROPOSED). Engineering blocked until Owner ratifies ADR-019.
 
 One-FOCUS invariant holds: no phase holds FOCUS.
 
