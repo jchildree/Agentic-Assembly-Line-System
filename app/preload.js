@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('aal', {
   onOutput:  (cb) => ipcRenderer.on('run:output', (_e, data) => cb(data)),
   onDone:    (cb) => ipcRenderer.on('run:done',   (_e, data) => cb(data)),
   off:       (channel) => ipcRenderer.removeAllListeners(channel),
+  pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
   auth: {
     check: () => ipcRenderer.invoke('auth:check'),
     login: () => ipcRenderer.invoke('auth:login')
