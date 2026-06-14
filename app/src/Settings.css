@@ -224,3 +224,50 @@
 
 .key-status-ok   { color: var(--success); }
 .key-status-fail { color: var(--danger); }
+
+.ai-agent-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ai-agent-section:last-child {
+  border-bottom: none;
+}
+
+.ai-agent-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.ai-agent-name {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.ai-agent-provider {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.ai-model-display {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--cyan);
+  letter-spacing: 1px;
+}
+
+.field-input-sm {
+  width: 90px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
