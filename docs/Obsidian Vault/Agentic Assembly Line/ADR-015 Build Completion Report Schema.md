@@ -12,9 +12,7 @@
 
 ## Context
 
-The Build Completion Report is produced by Build AI's Handover Subagent and consumed by QA AI. REQ-002 describes its purpose and triggers its Report Event (ADR-011), but no ADR pins its schema. QA AI (Phase 05) must parse this report reliably across sessions. `orchestrator/build-report.js` implements a specific field structure in Phase 04 -- that structure becomes the schema contract once QA AI depends on it.
-
-**Phase 04 code gap:** `build-ai-loop.js` currently calls `buildCompletionReport()` directly in the main loop rather than delegating to a Handover Subagent. This is a known implementation shortcut; the Handover Subagent refactor is a Phase 04 P1 item before Phase 05 starts.
+The Build Completion Report is produced by Build AI and consumed by QA AI. REQ-002 describes its purpose and triggers its Report Event (ADR-011), but no ADR pins its schema. QA AI (Phase 05) must parse this report reliably across sessions. `orchestrator/build-report.js` is a formatting script called directly by `build-ai-loop.js`; its field structure is the schema contract.
 
 ---
 

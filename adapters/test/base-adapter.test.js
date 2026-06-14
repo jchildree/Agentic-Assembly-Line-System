@@ -32,3 +32,16 @@ test('never retries ERROR status', async () => {
   expect(result.status).toBe('ERROR');
   expect(fn).toHaveBeenCalledTimes(1);
 });
+
+test('calls onRetry callback with attempt and statusCode on each retry', async () => {
+  const onRetry = jest.fn();
+  let calls = 0;
+  const fn = async () => {
+    calls++;
+    if (calls < 3) return { status: 'RETRYABLE', statusCode: 429 };
+    return { status: 'OK' };
+  };
+  await runWithRetry(fn, { maxRetries: 5, baseBackoffMs: 0, onRetry });
+  expect(onRetry).toHaveBeenCalledTimes(2);
+  expect(onRetry).toHaveBeenCalledWith(expect.any(Number), 429);
+});

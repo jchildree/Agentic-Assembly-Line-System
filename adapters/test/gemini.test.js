@@ -64,3 +64,68 @@ test('runAgent uses GEMINI_MODEL env var when set', async () => {
   );
   delete process.env.GEMINI_MODEL;
 });
+
+describe('createGeminiChatInterface', () => {
+  const { createGeminiChatInterface } = require('../gemini');
+
+  function makeGeminiChat(responses) {
+    let call = 0;
+    return {
+      sendMessage: jest.fn(async () => {
+        const r = responses[call++];
+        if (r instanceof Error) throw r;
+        return { response: r };
+      })
+    };
+  }
+
+  function fakeResponse(text = 'ok') {
+    return {
+      text: () => text,
+      usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+      candidates: []
+    };
+  }
+
+  test('returns wrapped response on success', async () => {
+    const chat = makeGeminiChat([fakeResponse('hello')]);
+    const iface = createGeminiChatInterface(chat);
+    const result = await iface.sendMessage('ping');
+    expect(result.response.text()).toBe('hello');
+    expect(result.response.usageMetadata.promptTokenCount).toBe(10);
+  });
+
+  test('retries on 429 and succeeds on subsequent attempt', async () => {
+    const err = Object.assign(new Error('rate limited'), { status: 429 });
+    const chat = makeGeminiChat([err, err, fakeResponse('pong')]);
+    const iface = createGeminiChatInterface(chat, { logRetry: jest.fn(), retryOptions: { baseBackoffMs: 0 } });
+    const result = await iface.sendMessage('ping');
+    expect(result.response.text()).toBe('pong');
+    expect(chat.sendMessage).toHaveBeenCalledTimes(3);
+  });
+
+  test('calls logRetry on each retry with statusCode', async () => {
+    const logRetry = jest.fn();
+    const err = Object.assign(new Error('rate limited'), { status: 429 });
+    const chat = makeGeminiChat([err, fakeResponse('ok')]);
+    await createGeminiChatInterface(chat, { logRetry }).sendMessage('ping');
+    expect(logRetry).toHaveBeenCalledTimes(1);
+    expect(logRetry).toHaveBeenCalledWith(expect.any(Number), 429);
+  });
+
+  test('propagates 401 immediately without retrying', async () => {
+    const err = Object.assign(new Error('unauthorized'), { status: 401 });
+    const chat = makeGeminiChat([err]);
+    await expect(createGeminiChatInterface(chat).sendMessage('ping')).rejects.toThrow('unauthorized');
+    expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  test('throws exhausted error after max retries', async () => {
+    const err = Object.assign(new Error('rate limited'), { status: 429 });
+    const retryable = Array(10).fill(err);
+    const chat = makeGeminiChat(retryable);
+    await expect(
+      createGeminiChatInterface(chat, { retryOptions: { baseBackoffMs: 0 } }).sendMessage('ping')
+    ).rejects.toThrow('retries exhausted');
+  });
+});

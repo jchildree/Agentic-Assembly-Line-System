@@ -42,3 +42,27 @@ Pages created:
 - sources/req-004.md
 - sources/req-005.md
 - sources/context-md.md
+
+## [2026-06-01] ingest | ADR-014 through ADR-018 and REQ-012, REQ-013 -- approved from _suggestions
+
+Sources: PENDING_2026-06-01_adr-self-contained-deployment, adr-audit-log-schema, adr-build-completion-report-schema, adr-run-checkpoint-resume, adr-adapter-sdk-pinning, req-provider-failover, req-single-entry-point
+
+Vault docs created and ratified at time of suggestion:
+- ADR-014 Self-Contained Single-Process Deployment (ACCEPTED)
+- ADR-015 Build Completion Report Schema (ACCEPTED)
+- ADR-016 Run Snapshot and Resume Policy (ACCEPTED -- schema corrected 2026-06-13)
+- ADR-017 Audit Log Schema and Retention (ACCEPTED)
+- ADR-018 Adapter SDK Version Pinning Contract (ACCEPTED)
+- REQ-012 Self-Contained Distribution and Single Entry Point (ratified 2026-06-13)
+- REQ-013 Provider Failover and Stall Behavior (ratified 2026-06-13)
+
+PENDING files closed 2026-06-13.
+
+## [2026-06-13] ingest | Phase 06 module concepts -- direct add
+
+New wiki pages for modules introduced in Phase 06 architecture deepening:
+- concepts/chat-interface-contract.md
+- concepts/artifact-log.md
+- concepts/qa-staging-cursor.md
+- concepts/cost-gate.md
+- concepts/run-recovery.md

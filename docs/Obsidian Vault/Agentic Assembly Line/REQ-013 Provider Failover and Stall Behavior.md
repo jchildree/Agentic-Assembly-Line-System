@@ -1,6 +1,7 @@
 # REQ-013 Provider Failover and Stall Behavior
 
-**Status:** PROPOSED
+**Status:** ACCEPTED
+**Ratified:** 2026-06-13 (Owner sign-off -- Joseph Childree)
 **Date:** 2026-06-01
 **Phase Gate:** Phase 07 (Integration)
 **Source:** ADR-001 adapter backoff + ADR-001A risk: Gemini rate limits

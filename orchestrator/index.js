@@ -3,6 +3,7 @@ const { CostGate }     = require('./cost-gate');
 const { saveFailure, loadSnapshot } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
+const { notifyOwner } = require('./notify-owner');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -34,10 +35,22 @@ async function executeRun({
 
       process.env.AAL_AGENT_ID = agentId;
       let result;
+      let adapterErr = null;
       try {
-        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug });
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir });
+      } catch (err) {
+        adapterErr = err;
       } finally {
         delete process.env.AAL_AGENT_ID;
+      }
+
+      if (adapterErr) {
+        const reason = adapterErr.code === 'STALL' ? 'stall' : 'auth_error';
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason });
+        notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
+        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message });
+        state = advance(state, 'error');
+        break;
       }
 
       if (result.status === 'ERROR') {
