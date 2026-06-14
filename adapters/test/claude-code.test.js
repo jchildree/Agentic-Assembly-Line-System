@@ -1,10 +1,14 @@
-const mockExecFileSync = jest.fn().mockReturnValue(JSON.stringify({
+const MOCK_RESPONSE = JSON.stringify({
   result: 'mock response',
   session_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
   usage: { input_tokens: 10, output_tokens: 5 }
-}));
+});
 
-jest.mock('child_process', () => ({ execFileSync: mockExecFileSync }));
+jest.mock('child_process', () => ({
+  execFile: jest.fn((cmd, args, opts, callback) => {
+    callback(null, MOCK_RESPONSE, '');
+  })
+}));
 
 jest.mock('../../orchestrator/build-ai-loop', () => ({
   runBuildAI: jest.fn().mockResolvedValue({
@@ -17,6 +21,10 @@ jest.mock('../../orchestrator/build-ai-loop', () => ({
 
 const { runAgent } = require('../claude-code');
 const { runBuildAI } = require('../../orchestrator/build-ai-loop');
+
+function mockExecFile() {
+  return jest.requireMock('child_process').execFile;
+}
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -45,8 +53,8 @@ test('chat.sendMessage on first call uses --session-id and --system-prompt', asy
   await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
   const { chat } = runBuildAI.mock.calls[0][0];
   await chat.sendMessage('hello');
-  const firstCall = mockExecFileSync.mock.calls[0];
-  const args = firstCall[0] === 'claude' ? firstCall[1] : [];
+  const call = mockExecFile().mock.calls[0];
+  const args = call[0] === 'claude' ? call[1] : [];
   expect(args).toContain('--session-id');
   expect(args).toContain('--system-prompt');
   expect(args).toContain('--output-format');
@@ -56,9 +64,9 @@ test('chat.sendMessage on second call uses --resume', async () => {
   await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
   const { chat } = runBuildAI.mock.calls[0][0];
   await chat.sendMessage('first');
-  mockExecFileSync.mockClear();
+  mockExecFile().mockClear();
   await chat.sendMessage('second');
-  const args = mockExecFileSync.mock.calls[0][1];
+  const args = mockExecFile().mock.calls[0][1];
   expect(args).toContain('--resume');
   expect(args).not.toContain('--session-id');
 });

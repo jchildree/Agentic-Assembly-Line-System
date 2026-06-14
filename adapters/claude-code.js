@@ -1,5 +1,5 @@
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
 const { randomUUID } = require('crypto');
 const { SIGNALS } = require('../schemas/signals');
 const { runBuildAI } = require('../orchestrator/build-ai-loop');
@@ -28,15 +28,18 @@ const SYSTEM_PROMPT = [
 ].join('\n');
 
 const CLI_TIMEOUT_MS = 10 * 60 * 1000;
+const MAX_BUFFER = 50 * 1024 * 1024;
 
 function callCli(args) {
-  const output = execFileSync('claude', args, {
-    timeout: CLI_TIMEOUT_MS,
-    encoding: 'utf8',
-    stdio: ['pipe', 'pipe', 'pipe']
+  return new Promise((resolve, reject) => {
+    execFile('claude', args,
+      { timeout: CLI_TIMEOUT_MS, encoding: 'utf8', maxBuffer: MAX_BUFFER },
+      (err, stdout) => {
+        if (err) return reject(err);
+        resolve(JSON.parse(stdout));
+      }
+    );
   });
-  const json = JSON.parse(output);
-  return json;
 }
 
 function createChatInterface() {
@@ -44,10 +47,11 @@ function createChatInterface() {
 
   return {
     async sendMessage(content) {
+      console.log('[AAL] state: BUILD_RUNNING');
       let json;
       if (!sessionId) {
         const id = randomUUID();
-        json = callCli([
+        json = await callCli([
           '-p', content,
           '--system-prompt', SYSTEM_PROMPT,
           '--session-id', id,
@@ -55,7 +59,7 @@ function createChatInterface() {
         ]);
         sessionId = json.session_id || id;
       } else {
-        json = callCli([
+        json = await callCli([
           '-p', content,
           '--resume', sessionId,
           '--output-format', 'json'
@@ -76,9 +80,9 @@ function createChatInterface() {
       };
     },
 
-    compress(summaryText) {
+    async compress(summaryText) {
       const id = randomUUID();
-      const json = callCli([
+      const json = await callCli([
         '-p', 'Resuming from compressed context. Summary of work completed so far: ' + summaryText,
         '--system-prompt', SYSTEM_PROMPT,
         '--session-id', id,
