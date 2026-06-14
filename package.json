@@ -8,7 +8,9 @@
     "test:wire": "jest --testPathPattern=wire-proof",
     "check:pins": "node scripts/check-pins.js",
     "validate:handover": "jest --testPathPattern=handover-producer --no-coverage",
-    "validate:acl": "jest --testPathPattern=vault-acl --no-coverage"
+    "validate:acl": "jest --testPathPattern=vault-acl --no-coverage",
+    "app": "npm --prefix app start",
+    "app:dev": "npm --prefix app run dev"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.100.0",
