@@ -45,7 +45,9 @@ async function executeRun({
       }
 
       if (adapterErr) {
-        const reason = adapterErr.code === 'STALL' ? 'stall' : 'auth_error';
+        const reason = adapterErr.code === 'STALL' ? 'stall'
+          : adapterErr.code === 'RETRY_EXHAUSTED' ? 'retry_exhausted'
+          : 'auth_error';
         saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason });
         notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message });
@@ -65,6 +67,14 @@ async function executeRun({
         state = advance(state, 'error');
         break;
       }
+
+      if (result.status === 'UNRECOGNIZED_SIGNAL') {
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'unrecognized_signal' });
+        telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'unrecognized signal from ' + agentId });
+        state = advance(state, 'error');
+        break;
+      }
+
       const agentCostUsd = cost.record(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
@@ -103,7 +113,9 @@ async function executeRun({
         break;
       }
 
-      const event = (agentId === 'qa-ai' && result.envelopeStatus === 'RETURNED') ? 'returned' : 'ok';
+      const isReturned = result.envelopeStatus === 'RETURNED' &&
+        (agentId === 'qa-ai' || agentId === 'build-ai');
+      const event = isReturned ? 'returned' : 'ok';
       state = advance(state, event);
     } else {
       state = advance(state, 'next');

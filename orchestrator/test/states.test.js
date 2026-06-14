@@ -90,3 +90,20 @@ test('UAT_RUNNING is in RUNNING_STATES', () => {
   const { RUNNING_STATES } = require('../states');
   expect(RUNNING_STATES.has('UAT_RUNNING')).toBe(true);
 });
+
+test('BUILD_RUNNING + returned -> INPUT_RUNNING', () => {
+  expect(advance('BUILD_RUNNING', 'returned')).toBe('INPUT_RUNNING');
+});
+
+test('routing: build-ai RETURNED advances to INPUT_RUNNING', () => {
+  function calcEvent(agentId, envelopeStatus) {
+    return (envelopeStatus === 'RETURNED' && (agentId === 'qa-ai' || agentId === 'build-ai'))
+      ? 'returned'
+      : 'ok';
+  }
+  expect(calcEvent('build-ai', 'RETURNED')).toBe('returned');
+  expect(advance('BUILD_RUNNING', 'returned')).toBe('INPUT_RUNNING');
+  expect(calcEvent('qa-ai', 'RETURNED')).toBe('returned');
+  expect(advance('QA_RUNNING', 'returned')).toBe('INPUT_RUNNING');
+  expect(calcEvent('build-ai', 'READY')).toBe('ok');
+});

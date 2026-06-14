@@ -252,6 +252,37 @@ test('runInputAI writes READY when project.yaml absent (no ceiling)', async () =
   expect(envelope.status).toBe('READY');
 });
 
+test('runInputAI calls chat.compress() on compression turns', async () => {
+  const vaultRoot = require('os').tmpdir();
+  let compressCalled = false;
+  let turnCount = 0;
+
+  const HANDOVER_SIGNAL = '{"action":"handover","languages":["js"],"summary":"done"}';
+
+  const chat = {
+    sendMessage: jest.fn().mockImplementation(async () => {
+      turnCount++;
+      const text = turnCount >= 11 ? HANDOVER_SIGNAL : 'still going';
+      return { response: { text: () => text, usageMetadata: {}, candidates: [] } };
+    }),
+    compress: (summary) => { compressCalled = true; }
+  };
+
+  const producer = makeProducer(vaultRoot);
+
+  await runInputAI({
+    chat,
+    projectSlug: 'test',
+    vaultRoot,
+    handoverProducer: producer,
+    sorter: stubSorter,
+    runId: 'run-compress-01',
+    priorHandover: null
+  });
+
+  expect(compressCalled).toBe(true);
+});
+
 test('runInputAI writes READY when permitted_languages is empty (no ceiling)', async () => {
   const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-ceiling-test4-'));
   fs.mkdirSync(path.join(vaultRoot, 'proj'), { recursive: true });
@@ -272,4 +303,10 @@ test('runInputAI writes READY when permitted_languages is empty (no ceiling)', a
 
   const { envelope } = producer.writeHandover.mock.calls[0][0];
   expect(envelope.status).toBe('READY');
+});
+
+test('js-yaml is resolvable as a direct project dependency', () => {
+  expect(() => require('js-yaml')).not.toThrow();
+  const jsYaml = require('js-yaml');
+  expect(jsYaml.load('foo: bar')).toEqual({ foo: 'bar' });
 });

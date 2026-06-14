@@ -10,7 +10,7 @@ const { validateChatInterface } = require('../adapters/chat-interface');
 const COMPLETION_SIGNAL = detector(SIGNALS.INPUT_AI.HANDOVER);
 const COMPRESS_EVERY = 10;
 
-async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, priorHandover }) {
+async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, priorHandover }) {
   validateChatInterface(chat);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
@@ -38,7 +38,10 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sort
           'Summarize all requirements gathered so far in a structured format. This summary replaces raw history.'
         );
         accumulate(totalUsage, cu);
-        console.log(`[Context compressed at turn ${turnCount}]`);
+        if (typeof chat.compress === 'function') {
+          chat.compress(summary);
+          console.log('[Context compressed at turn ' + turnCount + ']');
+        }
       }
 
       const userInput = await ask('You: ');

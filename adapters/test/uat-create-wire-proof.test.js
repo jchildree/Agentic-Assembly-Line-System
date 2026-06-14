@@ -24,7 +24,6 @@ function resetReadlineMock(answers) {
 
 const { runUATCreate, runOwnerUAT } = require('../../orchestrator/uat-create-loop');
 const handoverProducer = require('../../orchestrator/handover-producer');
-const sorter = require('../../orchestrator/sorter');
 
 function tmpVault() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'uat-wp-'));
@@ -79,7 +78,7 @@ describe('UAT Create wire proof', () => {
   });
 
   test('runUATCreate writes UAT report to vault', async () => {
-    await runUATCreate({ qaHandoverPath, projectSlug: 'proj', vaultRoot, handoverProducer, sorter, runId });
+    await runUATCreate({ qaHandoverPath, projectSlug: 'proj', vaultRoot, handoverProducer, runId });
     const reportPath = path.join(vaultRoot, 'proj', 'docs', `uat-report-${runId}.md`);
     expect(fs.existsSync(reportPath)).toBe(true);
     const content = fs.readFileSync(reportPath, 'utf8');
@@ -90,7 +89,7 @@ describe('UAT Create wire proof', () => {
 
   test('runUATCreate returns OK with zero cost and valid handover envelope', async () => {
     writeSpy = jest.spyOn(handoverProducer, 'writeHandover');
-    const result = await runUATCreate({ qaHandoverPath, projectSlug: 'proj', vaultRoot, handoverProducer, sorter, runId });
+    const result = await runUATCreate({ qaHandoverPath, projectSlug: 'proj', vaultRoot, handoverProducer, runId });
     expect(result.status).toBe('OK');
     expect(result.costEstimate.tokens_in).toBe(0);
     expect(result.costEstimate.tokens_out).toBe(0);

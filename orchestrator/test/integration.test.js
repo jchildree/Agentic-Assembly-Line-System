@@ -111,6 +111,30 @@ test('uat-create adapter invoked once on happy path', async () => {
   expect(uatStub.callCount()).toBe(1);
 });
 
+// Bug #7: QA UNRECOGNIZED_SIGNAL must abort with reason='unrecognized_signal'
+test('QA UNRECOGNIZED_SIGNAL aborts with reason unrecognized_signal', async () => {
+  const qaAdapter = {
+    async runAgent() {
+      return {
+        status: 'UNRECOGNIZED_SIGNAL',
+        reportFilePath: null,
+        envelopeStatus: null,
+        costEstimate: null
+      };
+    }
+  };
+  const adapters = {
+    'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
+    'qa-ai':      qaAdapter,
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
+  };
+  const result = await executeRun({ runId: 'run-unrecog', capUsd: 100, adapters, runsDir, logsDir });
+  expect(result.state).toBe('ABORTED');
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-unrecog', 'snapshot.json'), 'utf8'));
+  expect(cp.reason).toBe('unrecognized_signal');
+});
+
 // QA RETURNED routes back to INPUT_RUNNING (state machine loop)
 test('QA RETURNED envelope causes run to continue from INPUT_RUNNING', async () => {
   const adapters = {

@@ -79,6 +79,11 @@ describe('createGeminiChatInterface', () => {
     };
   }
 
+  function makeModel(responses) {
+    const chat = makeGeminiChat(responses);
+    return { model: { startChat: () => chat }, chat };
+  }
+
   function fakeResponse(text = 'ok') {
     return {
       text: () => text,
@@ -88,8 +93,8 @@ describe('createGeminiChatInterface', () => {
   }
 
   test('returns wrapped response on success', async () => {
-    const chat = makeGeminiChat([fakeResponse('hello')]);
-    const iface = createGeminiChatInterface(chat);
+    const { model, chat } = makeModel([fakeResponse('hello')]);
+    const iface = createGeminiChatInterface(model);
     const result = await iface.sendMessage('ping');
     expect(result.response.text()).toBe('hello');
     expect(result.response.usageMetadata.promptTokenCount).toBe(10);
@@ -97,8 +102,8 @@ describe('createGeminiChatInterface', () => {
 
   test('retries on 429 and succeeds on subsequent attempt', async () => {
     const err = Object.assign(new Error('rate limited'), { status: 429 });
-    const chat = makeGeminiChat([err, err, fakeResponse('pong')]);
-    const iface = createGeminiChatInterface(chat, { logRetry: jest.fn(), retryOptions: { baseBackoffMs: 0 } });
+    const { model, chat } = makeModel([err, err, fakeResponse('pong')]);
+    const iface = createGeminiChatInterface(model, { logRetry: jest.fn(), retryOptions: { baseBackoffMs: 0 } });
     const result = await iface.sendMessage('ping');
     expect(result.response.text()).toBe('pong');
     expect(chat.sendMessage).toHaveBeenCalledTimes(3);
@@ -107,25 +112,75 @@ describe('createGeminiChatInterface', () => {
   test('calls logRetry on each retry with statusCode', async () => {
     const logRetry = jest.fn();
     const err = Object.assign(new Error('rate limited'), { status: 429 });
-    const chat = makeGeminiChat([err, fakeResponse('ok')]);
-    await createGeminiChatInterface(chat, { logRetry }).sendMessage('ping');
+    const { model } = makeModel([err, fakeResponse('ok')]);
+    await createGeminiChatInterface(model, { logRetry }).sendMessage('ping');
     expect(logRetry).toHaveBeenCalledTimes(1);
     expect(logRetry).toHaveBeenCalledWith(expect.any(Number), 429);
   });
 
   test('propagates 401 immediately without retrying', async () => {
     const err = Object.assign(new Error('unauthorized'), { status: 401 });
-    const chat = makeGeminiChat([err]);
-    await expect(createGeminiChatInterface(chat).sendMessage('ping')).rejects.toThrow('unauthorized');
+    const { model, chat } = makeModel([err]);
+    await expect(createGeminiChatInterface(model).sendMessage('ping')).rejects.toThrow('unauthorized');
     expect(chat.sendMessage).toHaveBeenCalledTimes(1);
   });
 
   test('throws exhausted error after max retries', async () => {
     const err = Object.assign(new Error('rate limited'), { status: 429 });
     const retryable = Array(10).fill(err);
-    const chat = makeGeminiChat(retryable);
+    const { model } = makeModel(retryable);
     await expect(
-      createGeminiChatInterface(chat, { retryOptions: { baseBackoffMs: 0 } }).sendMessage('ping')
+      createGeminiChatInterface(model, { retryOptions: { baseBackoffMs: 0 } }).sendMessage('ping')
     ).rejects.toThrow('retries exhausted');
+  });
+
+  test('createGeminiChatInterface throws STALL error when model hangs', async () => {
+    const hangingChat = {
+      sendMessage: () => new Promise(() => {})
+    };
+    const model = {
+      startChat: () => hangingChat
+    };
+
+    const chat = createGeminiChatInterface(model, {
+      retryOptions: { maxRetries: 0, budgetMs: 60_000 },
+      stallMs: 50
+    });
+
+    const err = await chat.sendMessage('hello').catch(e => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err.code).toBe('STALL');
+  }, 3000);
+
+  test('createGeminiChatInterface has a compress() method that restarts chat session', () => {
+    let chatCallCount = 0;
+    let lastStartChatOpts = null;
+    const model = {
+      startChat: (opts) => {
+        chatCallCount++;
+        lastStartChatOpts = opts;
+        return {
+          sendMessage: async () => ({
+            response: {
+              text: () => 'ok',
+              usageMetadata: {},
+              candidates: []
+            }
+          })
+        };
+      }
+    };
+
+    const chat = createGeminiChatInterface(model);
+    expect(typeof chat.compress).toBe('function');
+
+    chat.compress('Summary of conversation so far.');
+    expect(chatCallCount).toBe(2); // initial startChat + one restart
+    expect(lastStartChatOpts).toBeDefined();
+    expect(Array.isArray(lastStartChatOpts.history)).toBe(true);
+    expect(lastStartChatOpts.history.length).toBe(2);
+    expect(lastStartChatOpts.history[0].role).toBe('user');
+    expect(lastStartChatOpts.history[1].role).toBe('model');
+    expect(lastStartChatOpts.history[1].parts[0].text).toBe('Summary of conversation so far.');
   });
 });

@@ -39,7 +39,8 @@ function makeRetryLogger(logsDir, runId, agentId, provider, tier) {
       tokens_in: 0,
       tokens_out: 0,
       cost_usd: 0,
-      status: 'error'
+      status: 'error',
+      status_code: statusCode || null
     });
     try {
       fs.mkdirSync(logsDir, { recursive: true });

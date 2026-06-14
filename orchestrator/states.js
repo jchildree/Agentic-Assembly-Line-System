@@ -17,7 +17,7 @@ const TRANSITIONS = {
   INIT:           { start: 'INPUT_RUNNING' },
   INPUT_RUNNING:  { ok: 'INPUT_COMPLETE',  error: 'ABORTED',  cap: 'ABORTED' },
   INPUT_COMPLETE: { next: 'BUILD_RUNNING' },
-  BUILD_RUNNING:  { ok: 'BUILD_COMPLETE',  error: 'ABORTED',  cap: 'ABORTED' },
+  BUILD_RUNNING:  { ok: 'BUILD_COMPLETE', returned: 'INPUT_RUNNING', error: 'ABORTED', cap: 'ABORTED' },
   BUILD_COMPLETE: { next: 'QA_RUNNING' },
   QA_RUNNING:     { ok: 'QA_COMPLETE', returned: 'INPUT_RUNNING', error: 'ABORTED', cap: 'ABORTED' },
   QA_COMPLETE:    { next: 'UAT_RUNNING' },

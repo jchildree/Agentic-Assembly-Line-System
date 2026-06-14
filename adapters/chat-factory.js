@@ -47,7 +47,11 @@ function createRetryChatInterface(callFn, opts) {
           throw err;
         }
       }, { onRetry: logRetry, ...retryOptions });
-      if (result.status === 'ERROR') throw new Error(exhaustedMessage);
+      if (result.status === 'ERROR') {
+        const err = new Error(exhaustedMessage);
+        err.code = 'RETRY_EXHAUSTED';
+        throw err;
+      }
       history.push({ role: 'assistant', content: result.text });
       return { response: { text: () => result.text, usage: result.usage } };
     },

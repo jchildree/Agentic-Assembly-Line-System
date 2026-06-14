@@ -85,4 +85,27 @@ describe('telemetry handlers', () => {
     expect(() => telemetry.emit('GHOST_EVENT', 'run-1', {}))
       .toThrow('Unknown telemetry event: GHOST_EVENT');
   });
+
+  it('AGENT_INVOCATION appends - does not overwrite', () => {
+    telemetry.emit(EVENTS.AGENT_INVOCATION, 'run-001', {
+      agentId: 'input-ai', provider: 'gemini', tier: 'lite', tokens_in: 10, tokens_out: 5, cost_usd: 0.001, status: 'ok'
+    });
+    telemetry.emit(EVENTS.AGENT_INVOCATION, 'run-001', {
+      agentId: 'build-ai', provider: 'claude', tier: 'high', tokens_in: 20, tokens_out: 8, cost_usd: 0.002, status: 'ok'
+    });
+    const lines = fs.readFileSync(path.join(tmp, 'runs', 'run-001', 'agent-invocations.jsonl'), 'utf8')
+      .trim().split('\n');
+    expect(lines).toHaveLength(2);
+    expect(JSON.parse(lines[0]).agent).toBe('input-ai');
+    expect(JSON.parse(lines[1]).agent).toBe('build-ai');
+  });
+
+  it('multiple VAULT_WRITE calls append multiple lines', () => {
+    telemetry.emit(EVENTS.VAULT_WRITE, null, { agentId: 'input-ai', filePath: 'a.md', sha256: '111' });
+    telemetry.emit(EVENTS.VAULT_WRITE, null, { agentId: 'build-ai', filePath: 'b.md', sha256: '222' });
+    const lines = fs.readFileSync(path.join(tmp, 'logs', 'vault-writes.jsonl'), 'utf8')
+      .trim().split('\n').map(l => JSON.parse(l));
+    expect(lines).toHaveLength(2);
+    expect(lines[1].agentId).toBe('build-ai');
+  });
 });

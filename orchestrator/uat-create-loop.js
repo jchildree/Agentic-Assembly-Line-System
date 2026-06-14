@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const readline = require('readline');
 const { appendEntry } = require('./artifact-log');
 
-async function runUATCreate({ qaHandoverPath, projectSlug, vaultRoot, handoverProducer, sorter, runId }) {
+async function runUATCreate({ qaHandoverPath, projectSlug, vaultRoot, handoverProducer, runId }) {
   const envelope = handoverProducer.readAndValidateHandover(qaHandoverPath);
 
   if (envelope.to_agent !== 'uat-create') {
