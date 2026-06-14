@@ -29,6 +29,8 @@ export default function App() {
   const [userInput, setUserInput]         = useState('');
   const logRef    = useRef(null);
   const inputRef  = useRef(null);
+  const [theme, setTheme]   = useState(() => localStorage.getItem('aal.theme')   || 'dark');
+  const [accent, setAccent] = useState(() => localStorage.getItem('aal.accent')  || 'green');
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -66,6 +68,13 @@ export default function App() {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
   }, [logs]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-accent', accent);
+    localStorage.setItem('aal.theme', theme);
+    localStorage.setItem('aal.accent', accent);
+  }, [theme, accent]);
 
   function handleStart() {
     if (!projectSlug.trim()) return;
