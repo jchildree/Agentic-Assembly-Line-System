@@ -2,7 +2,6 @@
 
 const { runUATCreate } = require('../orchestrator/uat-create-loop');
 const handoverProducer = require('../orchestrator/handover-producer');
-const sorter = require('../orchestrator/sorter');
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault' }) {
   return runUATCreate({
@@ -10,7 +9,6 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     projectSlug,
     vaultRoot,
     handoverProducer,
-    sorter,
     runId
   });
 }

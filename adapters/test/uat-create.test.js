@@ -27,7 +27,6 @@ test('runAgent passes correct args to runUATCreate', async () => {
   expect(args.vaultRoot).toBe('/vault');
   expect(args.runId).toBe('r1');
   expect(args.handoverProducer).toBeDefined();
-  expect(args.sorter).toBeDefined();
 });
 
 test('runAgent propagates return value from runUATCreate', async () => {

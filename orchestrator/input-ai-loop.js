@@ -10,7 +10,7 @@ const { validateChatInterface } = require('../adapters/chat-interface');
 const COMPLETION_SIGNAL = detector(SIGNALS.INPUT_AI.HANDOVER);
 const COMPRESS_EVERY = 10;
 
-async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, sorter, runId, priorHandover }) {
+async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, priorHandover }) {
   validateChatInterface(chat);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));

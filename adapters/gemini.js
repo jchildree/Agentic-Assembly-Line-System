@@ -4,7 +4,6 @@ const { runWithRetry, makeRetryLogger, DEFAULT_MAX_RETRIES, DEFAULT_MAX_BACKOFF_
 const { STALL_TIMEOUT_MS } = require('./chat-factory');
 const { runInputAI } = require('../orchestrator/input-ai-loop');
 const handoverProducer = require('../orchestrator/handover-producer');
-const sorter = require('../orchestrator/sorter');
 
 const SYSTEM_PROMPT = [
   'You are Input AI for the Agentic Assembly Line (AAL).',
@@ -98,7 +97,6 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     projectSlug,
     vaultRoot,
     handoverProducer,
-    sorter,
     runId,
     priorHandover: handoverFilePath || null
   });

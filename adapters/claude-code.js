@@ -5,7 +5,6 @@ const { runBuildAI } = require('../orchestrator/build-ai-loop');
 const { createRetryChatInterface } = require('./chat-factory');
 const { makeRetryLogger } = require('./base-adapter');
 const handoverProducer = require('../orchestrator/handover-producer');
-const sorter = require('../orchestrator/sorter');
 
 const SYSTEM_PROMPT = [
   'You are Build AI for the Agentic Assembly Line (AAL).',
@@ -68,7 +67,6 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     projectSlug,
     vaultRoot,
     handoverProducer,
-    sorter,
     runId,
     inputHandoverPath: handoverFilePath || null
   });
