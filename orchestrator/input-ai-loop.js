@@ -2,12 +2,10 @@ const readline = require('readline');
 const fs = require('fs');
 const path = require('path');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
-const { SIGNALS, detector } = require('../schemas/signals');
+const { SIGNALS, hasSignal } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { appendEntry } = require('./artifact-log');
 const { validateChatInterface } = require('../adapters/chat-interface');
-
-const COMPLETION_SIGNAL = detector(SIGNALS.INPUT_AI.HANDOVER);
 const COMPRESS_EVERY = 10;
 
 async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, priorHandover }) {
@@ -29,7 +27,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     allSources.push(...sources);
     turnCount++;
 
-    while (!response.includes(COMPLETION_SIGNAL)) {
+    while (!hasSignal(response, SIGNALS.INPUT_AI.HANDOVER)) {
       console.log(`\nInput AI: ${response}\n`);
 
       if (turnCount > 0 && turnCount % COMPRESS_EVERY === 0) {

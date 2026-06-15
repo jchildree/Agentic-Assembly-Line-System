@@ -5,13 +5,11 @@ const readline = require('readline');
 const { checkWritePermitted, recordWrite, recordViolation } = require('../hooks/vault-acl');
 const { buildCompletionReport } = require('./build-report');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
-const { SIGNALS, detector } = require('../schemas/signals');
+const { SIGNALS, hasSignal } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
 const { appendEntry } = require('./artifact-log');
 
-const COMPLETION_SIGNAL = detector(SIGNALS.BUILD_AI.COMPLETE);
-const BLOCK_SIGNAL      = detector(SIGNALS.BUILD_AI.BLOCK);
 const COMPRESS_EVERY = 10;
 
 async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, inputHandoverPath }) {
@@ -36,7 +34,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     accumulate(totalUsage, usage);
     turnCount++;
 
-    while (!response.includes(COMPLETION_SIGNAL) && !response.includes(BLOCK_SIGNAL)) {
+    while (!hasSignal(response, SIGNALS.BUILD_AI.COMPLETE) && !hasSignal(response, SIGNALS.BUILD_AI.BLOCK)) {
       console.log(`\nBuild AI: ${response}\n`);
 
       if (turnCount > 0 && turnCount % COMPRESS_EVERY === 0) {
@@ -60,7 +58,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
 
     const costEst = { provider: 'claude', tier: 'high', ...totalUsage, raw: {} };
 
-    if (response.includes(BLOCK_SIGNAL)) {
+    if (hasSignal(response, SIGNALS.BUILD_AI.BLOCK)) {
       let signal;
       try {
         signal = extractSignal(response, SIGNALS.BUILD_AI.BLOCK);

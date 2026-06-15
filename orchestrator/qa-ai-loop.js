@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { buildQAReport } = require('./qa-report');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
-const { SIGNALS, detector } = require('../schemas/signals');
+const { SIGNALS, hasSignal } = require('../schemas/signals');
 const { readDelta, writeCheckpoint } = require('./qa-staging-cursor');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
@@ -44,11 +44,11 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   let signal;
   let signalAction;
 
-  if (text.includes(detector(SIGNALS.QA_AI.APPROVED))) {
+  if (hasSignal(text, SIGNALS.QA_AI.APPROVED)) {
     signalAction = SIGNALS.QA_AI.APPROVED;
-  } else if (text.includes(detector(SIGNALS.QA_AI.BLOCK))) {
+  } else if (hasSignal(text, SIGNALS.QA_AI.BLOCK)) {
     signalAction = SIGNALS.QA_AI.BLOCK;
-  } else if (text.includes(detector(SIGNALS.QA_AI.QUESTIONS))) {
+  } else if (hasSignal(text, SIGNALS.QA_AI.QUESTIONS)) {
     signalAction = SIGNALS.QA_AI.QUESTIONS;
   } else {
     return { reportFilePath: null, status: 'UNRECOGNIZED_SIGNAL', envelopeStatus: null, costEstimate: costEst };

@@ -19,4 +19,8 @@ function detector(action) {
   return `"action":"${action}"`;
 }
 
-module.exports = { SIGNALS, detector };
+function hasSignal(text, action) {
+  return new RegExp('"action"\\s*:\\s*"' + action + '"').test(text);
+}
+
+module.exports = { SIGNALS, detector, hasSignal };
