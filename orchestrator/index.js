@@ -26,6 +26,7 @@ async function executeRun({
     if (RUNNING_STATES.has(state)) {
       const agentId = ADAPTER_FOR_STATE[state];
       const adapter = adapters[agentId];
+      console.log('[AAL] STATE ' + state);
 
       if (cost.overCap()) {
         saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });

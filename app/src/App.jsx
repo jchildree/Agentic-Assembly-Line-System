@@ -55,11 +55,9 @@ export default function App() {
         setPausedRunId(pausedMatch[1]);
         return;
       }
-      for (const stage of STAGES) {
-        if (line.includes(stage.id)) {
-          setActiveStage(stage.id);
-          break;
-        }
+      const stateMatch = line.match(/\[AAL\] STATE (\w+)/);
+      if (stateMatch) {
+        setActiveStage(stateMatch[1]);
       }
     });
 
