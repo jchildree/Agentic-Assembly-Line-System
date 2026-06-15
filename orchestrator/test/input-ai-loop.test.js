@@ -313,3 +313,72 @@ test('js-yaml is resolvable as a direct project dependency', () => {
   const jsYaml = require('js-yaml');
   expect(jsYaml.load('foo: bar')).toEqual({ foo: 'bar' });
 });
+
+test('runInputAI seeds start message with README.md content when present in workDir', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-test-'));
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-work-'));
+  fs.writeFileSync(path.join(workDir, 'README.md'), '# My Project\nDoes cool things.', 'utf8');
+
+  const handoverSignal = '{"action":"handover","languages":[],"summary":"done"}';
+  const captured = [];
+  const chat = {
+    sendMessage: jest.fn().mockImplementation((msg) => {
+      captured.push(msg);
+      return Promise.resolve({
+        response: {
+          text: () => handoverSignal,
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+          candidates: [{ groundingMetadata: { groundingChunks: [] } }]
+        }
+      });
+    })
+  };
+
+  await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: makeProducer(vaultRoot),
+    runId: 'r-readme',
+    priorHandover: null,
+    workDir
+  });
+
+  expect(captured[0]).toContain('README.md');
+  expect(captured[0]).toContain('# My Project');
+  expect(captured[0]).toContain('Does cool things.');
+});
+
+test('runInputAI seeds start message with CLAUDE.md content when present in workDir', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-test-'));
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-work-'));
+  fs.writeFileSync(path.join(workDir, 'CLAUDE.md'), 'Build instructions here.', 'utf8');
+
+  const handoverSignal = '{"action":"handover","languages":[],"summary":"done"}';
+  const captured = [];
+  const chat = {
+    sendMessage: jest.fn().mockImplementation((msg) => {
+      captured.push(msg);
+      return Promise.resolve({
+        response: {
+          text: () => handoverSignal,
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+          candidates: [{ groundingMetadata: { groundingChunks: [] } }]
+        }
+      });
+    })
+  };
+
+  await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: makeProducer(vaultRoot),
+    runId: 'r-claude',
+    priorHandover: null,
+    workDir
+  });
+
+  expect(captured[0]).toContain('CLAUDE.md');
+  expect(captured[0]).toContain('Build instructions here.');
+});

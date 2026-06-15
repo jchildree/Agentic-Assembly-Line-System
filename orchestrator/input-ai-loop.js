@@ -22,10 +22,23 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     if (priorHandover && fs.existsSync(priorHandover)) {
       priorHandoverContent = fs.readFileSync(priorHandover, 'utf8');
     }
-    const workDirLine = workDir ? `\n\nProject files are located at: ${workDir}` : '';
+    const workDirLine = workDir ? '\n\nProject files are located at: ' + workDir : '';
+
+    let contextFiles = '';
+    if (workDir && !priorHandoverContent) {
+      const candidates = ['README.md', 'CLAUDE.md'];
+      for (const name of candidates) {
+        const p = path.join(workDir, name);
+        if (fs.existsSync(p)) {
+          const content = fs.readFileSync(p, 'utf8');
+          contextFiles += '\n\n--- ' + name + ' ---\n' + content;
+        }
+      }
+    }
+
     const startMessage = priorHandoverContent
-      ? `QA has returned this handover:\n\n${priorHandoverContent}${workDirLine}\nRead the QA questions or update requests and respond to them.`
-      : `Begin requirements gathering for project "${projectSlug}".${workDirLine} Introduce yourself and ask for the project overview.`;
+      ? 'QA has returned this handover:\n\n' + priorHandoverContent + workDirLine + '\nRead the QA questions or update requests and respond to them.'
+      : 'Begin requirements gathering for project "' + projectSlug + '".' + workDirLine + contextFiles + ' Introduce yourself and ask for the project overview.';
 
     let { text: response, usage, sources } = await sendAndExtract(chat, startMessage);
     accumulate(totalUsage, usage);
