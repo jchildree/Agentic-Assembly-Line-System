@@ -188,3 +188,106 @@ test('writes checkpoint after qa-approved action', async () => {
   const listPath = path.join(vaultRoot, 'proj', 'memory', 'qa', 'pending-review.md');
   expect(fs.readFileSync(listPath, 'utf8')).toContain('[CHECKPOINT]');
 });
+
+test('qa-fix writes files to workDir and second pass approves -> READY', async () => {
+  const vaultRoot = tmpVault();
+  const workDir = tmpVault();
+  appendEntry(vaultRoot, 'proj', 'some artifact');
+
+  const fixSignal = JSON.stringify({
+    action: 'qa-fix',
+    files: [{ path: 'tests/test_app.py', content: 'def test_hello():\n    assert True\n' }],
+    summary: 'Generated missing test.'
+  });
+  const approvedSignal = JSON.stringify({ action: 'qa-approved', findings: [], open_issues: [], summary: 'All good.' });
+
+  const chat = {
+    sendMessage: jest.fn()
+      .mockResolvedValueOnce({ response: { text: () => fixSignal, usage: { input_tokens: 10, output_tokens: 5 } } })
+      .mockResolvedValueOnce({ response: { text: () => approvedSignal, usage: { input_tokens: 15, output_tokens: 8 } } })
+  };
+
+  const result = await runQAAI({
+    chat,
+    projectSlug: 'proj', vaultRoot,
+    handoverProducer: makeProducer(),
+    runId: 'run-fix-01',
+    buildHandoverPath: null,
+    workDir
+  });
+
+  expect(result.status).toBe('OK');
+  expect(result.envelopeStatus).toBe('READY');
+  expect(chat.sendMessage).toHaveBeenCalledTimes(2);
+
+  const writtenFile = path.join(workDir, 'tests', 'test_app.py');
+  expect(fs.existsSync(writtenFile)).toBe(true);
+  expect(fs.readFileSync(writtenFile, 'utf8')).toContain('def test_hello');
+});
+
+test('qa-fix second pass still blocks -> RETURNED handover', async () => {
+  const vaultRoot = tmpVault();
+  const workDir = tmpVault();
+  appendEntry(vaultRoot, 'proj', 'some artifact');
+
+  const fixSignal = JSON.stringify({
+    action: 'qa-fix',
+    files: [{ path: 'tests/test_stub.py', content: '# stub\n' }],
+    summary: 'Generated stub.'
+  });
+  const blockSignal = JSON.stringify({
+    action: 'qa-block',
+    findings: [{ severity: 'error', description: 'Tests still incomplete' }],
+    blockers: ['stub tests do not cover main flow'],
+    summary: 'Still blocked.'
+  });
+
+  const chat = {
+    sendMessage: jest.fn()
+      .mockResolvedValueOnce({ response: { text: () => fixSignal, usage: { input_tokens: 10, output_tokens: 5 } } })
+      .mockResolvedValueOnce({ response: { text: () => blockSignal, usage: { input_tokens: 20, output_tokens: 10 } } })
+  };
+
+  const result = await runQAAI({
+    chat,
+    projectSlug: 'proj', vaultRoot,
+    handoverProducer: makeProducer(),
+    runId: 'run-fix-02',
+    buildHandoverPath: null,
+    workDir
+  });
+
+  expect(result.status).toBe('OK');
+  expect(result.envelopeStatus).toBe('RETURNED');
+  expect(chat.sendMessage).toHaveBeenCalledTimes(2);
+});
+
+test('qa-fix without workDir falls back to RETURNED', async () => {
+  const vaultRoot = tmpVault();
+  appendEntry(vaultRoot, 'proj', 'artifact');
+
+  const fixSignal = JSON.stringify({
+    action: 'qa-fix',
+    files: [{ path: 'tests/test_app.py', content: 'def test_x(): pass\n' }],
+    summary: 'Want to generate tests.'
+  });
+
+  const chat = {
+    sendMessage: jest.fn().mockResolvedValueOnce({
+      response: { text: () => fixSignal, usage: { input_tokens: 10, output_tokens: 5 } }
+    })
+  };
+
+  const result = await runQAAI({
+    chat,
+    projectSlug: 'proj', vaultRoot,
+    handoverProducer: makeProducer(),
+    runId: 'run-fix-03',
+    buildHandoverPath: null,
+    workDir: null
+  });
+
+  expect(result.status).toBe('OK');
+  expect(result.envelopeStatus).toBe('RETURNED');
+  expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+});
