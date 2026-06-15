@@ -4,6 +4,7 @@ const { saveFailure, saveCheckpoint, loadSnapshot } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
+const { cleanupVault } = require('./vault-cleanup');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -199,6 +200,7 @@ if (require.main === module) {
         envelopePath: result.envelopePath || null
       });
       if (ownerResult.event === 'pass') {
+        cleanupVault('vault', projectSlug);
         console.log('UAT PASSED. Run complete.');
         process.exit(0);
       } else {
