@@ -62,6 +62,12 @@ test('runAgent passes buildHandoverPath when handoverFilePath is set', async () 
   expect(args.buildHandoverPath).toBe('vault/proj/handover/prev.md');
 });
 
+test('runAgent passes workDir to runQAAI', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r-wd', agentId: 'qa-ai', workDir: '/some/work/dir' });
+  const args = runQAAI.mock.calls[0][0];
+  expect(args.workDir).toBe('/some/work/dir');
+});
+
 test('runAgent calls appendEntry when handoverFilePath is provided', async () => {
   await runAgent({ handoverFilePath: 'vault/proj/handover/build.md', runId: 'r3', agentId: 'qa-ai', projectSlug: 'proj', vaultRoot: 'vault' });
   expect(appendEntry).toHaveBeenCalledWith('vault', 'proj', expect.stringContaining('build.md'));

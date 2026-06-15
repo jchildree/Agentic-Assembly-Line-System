@@ -19,10 +19,17 @@ const SYSTEM_PROMPT = [
   `{"action":"${SIGNALS.QA_AI.APPROVED}","findings":[],"open_issues":[],"summary":""}`,
   `{"action":"${SIGNALS.QA_AI.BLOCK}","findings":[{"severity":"error","description":"..."}],"blockers":["..."],"summary":""}`,
   `{"action":"${SIGNALS.QA_AI.QUESTIONS}","questions":["..."],"summary":""}`,
+  `{"action":"${SIGNALS.QA_AI.FIX}","files":[{"path":"relative/path/test_foo.py","content":"...full file content..."}],"summary":""}`,
   '',
   'Use qa-approved only when all requirements are demonstrably met with no blocking issues.',
-  'Use qa-block when there are errors, missing requirements, or major quality issues.',
-  'Use qa-questions when you need clarification from Input AI before you can review.'
+  'Use qa-block when there are errors, missing requirements, or major quality issues that require Build AI to fix.',
+  'Use qa-questions when you need clarification from Input AI before you can review.',
+  'Use qa-fix ONLY when the sole blockers are missing files you can generate yourself:',
+  '  - Missing test files (unit tests, integration tests)',
+  '  - Missing documentation (README.md, how-to guides, setup instructions)',
+  '  - Provide complete file content -- not stubs or placeholders.',
+  '  - Paths are relative to the project work directory.',
+  '  - After qa-fix is processed, you will be asked to re-review. If issues remain, use qa-block.'
 ].join('\n');
 
 function createChatInterface(client, modelName, { logRetry = null } = {}) {
@@ -48,7 +55,7 @@ const OPENAI_EFFORT_MODELS = {
   Thinking: 'o3-mini',
 };
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, agentCfg = {} }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {} }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY env var required for QA AI adapter');
 
@@ -64,7 +71,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const client = new OpenAI({ apiKey });
   const chat = createChatInterface(client, modelName, { logRetry });
 
-  return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath });
+  return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath, workDir: workDir || null });
 }
 
 module.exports = { runAgent, createChatInterface };
