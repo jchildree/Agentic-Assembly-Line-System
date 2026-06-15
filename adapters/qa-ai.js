@@ -22,14 +22,15 @@ const SYSTEM_PROMPT = [
   `{"action":"${SIGNALS.QA_AI.FIX}","files":[{"path":"relative/path/test_foo.py","content":"...full file content..."}],"summary":""}`,
   '',
   'Use qa-approved only when all requirements are demonstrably met with no blocking issues.',
-  'Use qa-block when there are errors, missing requirements, or major quality issues that require Build AI to fix.',
+  'Use qa-block when there are errors or missing requirements that only Build AI can fix (logic bugs, wrong behavior, missing features).',
   'Use qa-questions when you need clarification from Input AI before you can review.',
-  'Use qa-fix ONLY when the sole blockers are missing files you can generate yourself:',
+  'Use qa-fix whenever ANY blockers are missing files you can generate yourself:',
   '  - Missing test files (unit tests, integration tests)',
   '  - Missing documentation (README.md, how-to guides, setup instructions)',
-  '  - Provide complete file content -- not stubs or placeholders.',
+  '  - Generate ALL missing files in one qa-fix signal -- not stubs or placeholders, full content.',
   '  - Paths are relative to the project work directory.',
-  '  - After qa-fix is processed, you will be asked to re-review. If issues remain, use qa-block.'
+  '  - You will be asked to re-review after files are written. Use qa-approved or qa-block then.',
+  '  - Do NOT use qa-block for missing tests or missing docs -- generate them instead.'
 ].join('\n');
 
 function createChatInterface(client, modelName, { logRetry = null } = {}) {
