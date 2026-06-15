@@ -8,7 +8,7 @@ const { appendEntry } = require('./artifact-log');
 const { validateChatInterface } = require('../adapters/chat-interface');
 const COMPRESS_EVERY = 10;
 
-async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, priorHandover }) {
+async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, priorHandover, workDir }) {
   validateChatInterface(chat);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
@@ -18,9 +18,14 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
   let allSources = [];
 
   try {
-    const startMessage = priorHandover
-      ? `QA has returned this handover file: ${priorHandover}\nRead the QA questions or update requests and respond to them.`
-      : `Begin requirements gathering for project "${projectSlug}". Introduce yourself and ask for the project overview.`;
+    let priorHandoverContent = '';
+    if (priorHandover && fs.existsSync(priorHandover)) {
+      priorHandoverContent = fs.readFileSync(priorHandover, 'utf8');
+    }
+    const workDirLine = workDir ? `\n\nProject files are located at: ${workDir}` : '';
+    const startMessage = priorHandoverContent
+      ? `QA has returned this handover:\n\n${priorHandoverContent}${workDirLine}\nRead the QA questions or update requests and respond to them.`
+      : `Begin requirements gathering for project "${projectSlug}".${workDirLine} Introduce yourself and ask for the project overview.`;
 
     let { text: response, usage, sources } = await sendAndExtract(chat, startMessage);
     accumulate(totalUsage, usage);

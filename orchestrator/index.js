@@ -1,6 +1,6 @@
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostGate }     = require('./cost-gate');
-const { saveFailure, loadSnapshot } = require('./run-recovery');
+const { saveFailure, saveCheckpoint, loadSnapshot } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
@@ -118,6 +118,12 @@ async function executeRun({
         (agentId === 'qa-ai' || agentId === 'build-ai');
       const event = isReturned ? 'returned' : 'ok';
       state = advance(state, event);
+
+      if (isReturned) {
+        saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: cost.report() });
+        notifyOwner(runsDir, runId, `[${agentId}] returned handover. Resume with: node orchestrator/index.js --resume ${runId}`);
+        break;
+      }
     } else {
       state = advance(state, 'next');
     }

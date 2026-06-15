@@ -14,6 +14,11 @@ const SYSTEM_PROMPT = [
   'You do NOT write code, design systems, or create technical implementations.',
   'You MAY search the web for subject-matter references (Tier 2+ sources only per ADR-007).',
   '',
+  'Build AI runs on the owner\'s local machine and can read local filesystem paths directly.',
+  'When the owner provides a local path (e.g. C:\\Users\\...\\project or /home/user/project),',
+  'record it as the project root in your handover summary. Do NOT ask for file contents --',
+  'Build AI will read the files itself.',
+  '',
   'When all requirements are gathered and validated, output this JSON signal on its own line:',
   '{"action":"handover","languages":["lang1","lang2"],"summary":"One paragraph summary."}',
   '',
@@ -82,7 +87,7 @@ const GEMINI_EFFORT_MODELS = {
   Thinking: 'gemini-2.5-flash',
 };
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, agentCfg = {} }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {} }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY env var required for Input AI adapter');
 
@@ -109,7 +114,8 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     vaultRoot,
     handoverProducer,
     runId,
-    priorHandover: handoverFilePath || null
+    priorHandover: handoverFilePath || null,
+    workDir: workDir || null
   });
 }
 

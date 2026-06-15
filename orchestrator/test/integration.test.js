@@ -135,17 +135,15 @@ test('QA UNRECOGNIZED_SIGNAL aborts with reason unrecognized_signal', async () =
   expect(cp.reason).toBe('unrecognized_signal');
 });
 
-// QA RETURNED routes back to INPUT_RUNNING (state machine loop)
-test('QA RETURNED envelope causes run to continue from INPUT_RUNNING', async () => {
+test('QA RETURNED envelope pauses run and saves checkpoint at INPUT_RUNNING', async () => {
   const adapters = {
     'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
     'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
     'qa-ai':      createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 }),
     'uat-create': createStub({ status: 'OK', costUsd: 0 })
   };
-  // QA always returns RETURNED -> INPUT_RUNNING -> loops; cap=10 lets QA run twice before BUILD hits the breach
   const result = await executeRun({ runId: 'run-qa-ret', capUsd: 10, adapters, runsDir, logsDir });
-  expect(result.state).toBe('ABORTED');
+  expect(result.state).toBe('INPUT_RUNNING');
   const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-qa-ret', 'snapshot.json'), 'utf8'));
-  expect(cp.reason).toBe('cap_breach');
+  expect(cp.reason).toBe('returned');
 });

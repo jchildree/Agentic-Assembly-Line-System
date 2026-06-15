@@ -151,6 +151,9 @@ test('runInputAI sends QA-returned context when priorHandover is set', async () 
   const chat = makeChat([signal]);
   const producer = makeProducer(vaultRoot);
 
+  const handoverPath = path.join(vaultRoot, 'prior-handover.md');
+  fs.writeFileSync(handoverPath, 'QA blocker: missing tests.', 'utf8');
+
   await runInputAI({
     chat,
     projectSlug: 'proj',
@@ -158,12 +161,12 @@ test('runInputAI sends QA-returned context when priorHandover is set', async () 
     handoverProducer: producer,
     sorter: stubSorter,
     runId: 'run-003',
-    priorHandover: 'vault/proj/handover/prev.md'
+    priorHandover: handoverPath
   });
 
   const firstCall = chat.sendMessage.mock.calls[0][0];
   expect(typeof firstCall).toBe('string');
-  expect(firstCall).toContain('vault/proj/handover/prev.md');
+  expect(firstCall).toContain('QA blocker: missing tests.');
 });
 
 test('runInputAI handles completion signal with braces in summary', async () => {
