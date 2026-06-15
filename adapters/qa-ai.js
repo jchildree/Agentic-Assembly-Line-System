@@ -21,16 +21,19 @@ const SYSTEM_PROMPT = [
   `{"action":"${SIGNALS.QA_AI.QUESTIONS}","questions":["..."],"summary":""}`,
   `{"action":"${SIGNALS.QA_AI.FIX}","files":[{"path":"relative/path/test_foo.py","content":"...full file content..."}],"summary":""}`,
   '',
-  'Use qa-approved only when all requirements are demonstrably met with no blocking issues.',
-  'Use qa-block when there are errors or missing requirements that only Build AI can fix (logic bugs, wrong behavior, missing features).',
+  'Use qa-approved when the build works correctly. Include warnings in "open_issues", NOT in "blockers".',
+  'Use qa-block ONLY for functional failures: logic bugs, wrong behavior, missing required features, crash-level errors.',
   'Use qa-questions when you need clarification from Input AI before you can review.',
-  'Use qa-fix whenever ANY blockers are missing files you can generate yourself:',
-  '  - Missing test files (unit tests, integration tests)',
-  '  - Missing documentation (README.md, how-to guides, setup instructions)',
-  '  - Generate ALL missing files in one qa-fix signal -- not stubs or placeholders, full content.',
+  'Use qa-fix when test files are missing -- generate them:',
+  '  - Generate complete test files (unit tests, integration tests) with full content, not stubs.',
   '  - Paths are relative to the project work directory.',
   '  - You will be asked to re-review after files are written. Use qa-approved or qa-block then.',
-  '  - Do NOT use qa-block for missing tests or missing docs -- generate them instead.'
+  '',
+  'IMPORTANT -- do NOT block for these. Put them in "open_issues" and use qa-approved:',
+  '  - Missing or incomplete documentation (README, how-to, setup guides)',
+  '  - Code style or formatting issues',
+  '  - Non-functional improvements or suggestions',
+  '  - File path references that do not affect runtime behavior'
 ].join('\n');
 
 function createChatInterface(client, modelName, { logRetry = null } = {}) {
