@@ -11,7 +11,8 @@ const SIGNALS = {
   QA_AI: {
     APPROVED:  'qa-approved',
     BLOCK:     'qa-block',
-    QUESTIONS: 'qa-questions'
+    QUESTIONS: 'qa-questions',
+    FIX:       'qa-fix'
   }
 };
 
