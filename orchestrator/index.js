@@ -192,6 +192,7 @@ if (require.main === module) {
     if (result.state === 'OWNER_UAT') {
       const { runOwnerUAT } = require('./uat-create-loop');
       const handoverProducer = require('./handover-producer');
+      process.env.AAL_AGENT_ID = 'uat-create';
       const ownerResult = await runOwnerUAT({
         runId,
         projectSlug,
