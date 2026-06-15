@@ -16,6 +16,13 @@ function stageIndex(id) {
   return STAGES.findIndex(s => s.id === id);
 }
 
+function buildHistory(prev, slug, dir) {
+  if (!slug) return prev;
+  const filtered = prev.filter(e => e.slug !== slug);
+  const entry = { slug, workDir: dir || '', lastRun: new Date().toISOString() };
+  return [entry, ...filtered].slice(0, 20);
+}
+
 export default function App() {
   const [authenticated, setAuthenticated] = useState(null);
   const [projectSlug, setProjectSlug] = useState('');
@@ -38,6 +45,10 @@ export default function App() {
   const [treeEntries, setTreeEntries]   = useState([]);
   const [treeReady, setTreeReady]       = useState(false);
   const [pausedRunId, setPausedRunId]   = useState(null);
+  const [projectHistory, setProjectHistory] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('aal.projectHistory') || '[]'); } catch { return []; }
+  });
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -63,6 +74,11 @@ export default function App() {
     window.aal.onDone(({ exitCode: code }) => {
       setRunning(false);
       setExitCode(code);
+      setProjectHistory(prev => {
+        const next = buildHistory(prev, projectSlug, workDir);
+        localStorage.setItem('aal.projectHistory', JSON.stringify(next));
+        return next;
+      });
       setPausedRunId(id => {
         if (!id && code === 0) setActiveStage('PHASE_COMPLETE');
         return id;
@@ -169,6 +185,13 @@ export default function App() {
     }
   }
 
+  function loadFromHistory(entry) {
+    if (running) return;
+    setProjectSlug(entry.slug);
+    setWorkDir(entry.workDir || '');
+    setResumeId('');
+  }
+
   function handleToggleAutoAccept(e) {
     const val = e.target.checked;
     setAutoAccept(val);
@@ -270,6 +293,36 @@ export default function App() {
               </div>
             );
           })}
+        </div>
+
+        <div className="history-section">
+          <button
+            className="history-toggle"
+            onClick={() => setShowHistory(h => !h)}
+          >
+            {showHistory ? 'v' : '>'} History
+          </button>
+          {showHistory && (
+            <div className="history-list">
+              {projectHistory.length === 0 && (
+                <div className="history-empty">No previous projects</div>
+              )}
+              {projectHistory.map(entry => (
+                <button
+                  key={entry.slug}
+                  className="history-entry"
+                  onClick={() => loadFromHistory(entry)}
+                  disabled={running}
+                  title={entry.workDir || ''}
+                >
+                  <span className="history-slug">{entry.slug}</span>
+                  <span className="history-date">
+                    {new Date(entry.lastRun).toLocaleDateString()}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {pausedRunId && !running && (

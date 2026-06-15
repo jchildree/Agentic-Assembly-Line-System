@@ -490,3 +490,82 @@ body {
 .filetree-close:hover {
   color: var(--text);
 }
+
+.history-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-toggle {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: left;
+  padding: 4px 0;
+  transition: color 0.15s;
+}
+
+.history-toggle:hover {
+  color: var(--text);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-empty {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 4px 0;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+.history-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 5px 8px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.history-entry:hover:not(:disabled) {
+  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.history-entry:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.history-slug {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 130px;
+}
+
+.history-date {
+  font-size: 9px;
+  color: var(--muted);
+  flex-shrink: 0;
+  margin-left: 4px;
+}
