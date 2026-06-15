@@ -250,6 +250,36 @@ body {
   color: var(--danger);
 }
 
+.resume-banner {
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.resume-banner-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-family: 'Orbitron', sans-serif;
+}
+
+.resume-banner-id {
+  font-size: 10px;
+  color: #888;
+  word-break: break-all;
+}
+
+.btn-resume {
+  background: var(--accent);
+  color: #000;
+  margin-top: 2px;
+}
+
 .log-container {
   flex: 1;
   display: flex;

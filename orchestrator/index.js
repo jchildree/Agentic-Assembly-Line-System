@@ -122,6 +122,7 @@ async function executeRun({
       if (isReturned) {
         saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: cost.report() });
         notifyOwner(runsDir, runId, `[${agentId}] returned handover. Resume with: node orchestrator/index.js --resume ${runId}`);
+        console.log(`[AAL] PAUSED ${runId}`);
         break;
       }
     } else {

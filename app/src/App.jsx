@@ -37,6 +37,7 @@ export default function App() {
   const [showTree, setShowTree]         = useState(false);
   const [treeEntries, setTreeEntries]   = useState([]);
   const [treeReady, setTreeReady]       = useState(false);
+  const [pausedRunId, setPausedRunId]   = useState(null);
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -49,6 +50,11 @@ export default function App() {
         setWaitingInput(true);
         setTimeout(() => inputRef.current?.focus(), 50);
       }
+      const pausedMatch = line.match(/\[AAL\] PAUSED (run-\d+)/);
+      if (pausedMatch) {
+        setPausedRunId(pausedMatch[1]);
+        return;
+      }
       for (const stage of STAGES) {
         if (line.includes(stage.id)) {
           setActiveStage(stage.id);
@@ -60,7 +66,10 @@ export default function App() {
     window.aal.onDone(({ exitCode: code }) => {
       setRunning(false);
       setExitCode(code);
-      if (code === 0) setActiveStage('PHASE_COMPLETE');
+      setPausedRunId(id => {
+        if (!id && code === 0) setActiveStage('PHASE_COMPLETE');
+        return id;
+      });
     });
 
     return () => {
@@ -112,8 +121,28 @@ export default function App() {
     localStorage.setItem('aal.accent', accent);
   }, [theme, accent]);
 
+  function handleResume() {
+    if (!pausedRunId) return;
+    setResumeId(pausedRunId);
+    setPausedRunId(null);
+    setLogs([]);
+    setExitCode(null);
+    setActiveStage('INPUT_RUNNING');
+    setRunning(true);
+    const aiSettings = loadAISettings();
+    window.aal.startRun({
+      projectSlug: projectSlug.trim(),
+      capUsd: parseFloat(capUsd) || 5,
+      resumeId: pausedRunId,
+      workDir: workDir.trim() || undefined,
+      autoAcceptPermissions: autoAccept,
+      aiSettings
+    });
+  }
+
   function handleStart() {
     if (!projectSlug.trim()) return;
+    setPausedRunId(null);
     setLogs([]);
     setExitCode(null);
     setActiveStage('INPUT_RUNNING');
@@ -246,7 +275,14 @@ export default function App() {
           })}
         </div>
 
-        {exitCode !== null && (
+        {pausedRunId && !running && (
+          <div className="resume-banner">
+            <div className="resume-banner-label">QA returned blockers</div>
+            <div className="resume-banner-id">{pausedRunId}</div>
+            <button className="btn btn-resume" onClick={handleResume}>Resume</button>
+          </div>
+        )}
+        {!pausedRunId && exitCode !== null && (
           <div className={`exit-badge${exitCode === 0 ? ' exit-ok' : ' exit-fail'}`}>
             {exitCode === 0 ? 'COMPLETE' : `ABORTED (exit ${exitCode})`}
           </div>
