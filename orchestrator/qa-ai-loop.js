@@ -47,18 +47,30 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
   }
 
   if (first.signalAction === SIGNALS.QA_AI.FIX) {
-    if (!workDir || !first.signal.files || first.signal.files.length === 0) {
+    const validFiles = first.signal.files &&
+      first.signal.files.length > 0 &&
+      first.signal.files.every(f => f.path && typeof f.content === 'string');
+
+    if (!workDir || !validFiles) {
       return writeReturnedHandover({
         handoverProducer, vaultRoot, projectSlug, runId, costEst: first.costEst,
-        blockers: ['qa-fix requested but no workDir or no files provided'],
+        blockers: ['qa-fix requested but no workDir or no valid files provided'],
         summary: first.signal.summary || ''
       });
     }
 
-    for (const file of first.signal.files) {
-      const dest = path.join(workDir, file.path);
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, file.content, 'utf8');
+    try {
+      for (const file of first.signal.files) {
+        const dest = path.join(workDir, file.path);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, file.content, 'utf8');
+      }
+    } catch (writeErr) {
+      return writeReturnedHandover({
+        handoverProducer, vaultRoot, projectSlug, runId, costEst: first.costEst,
+        blockers: ['qa-fix file write failed: ' + writeErr.message],
+        summary: first.signal.summary || ''
+      });
     }
 
     const fixedPaths = first.signal.files.map(f => f.path).join(', ');

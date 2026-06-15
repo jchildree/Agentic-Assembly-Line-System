@@ -291,3 +291,45 @@ test('qa-fix without workDir falls back to RETURNED', async () => {
   expect(result.envelopeStatus).toBe('RETURNED');
   expect(chat.sendMessage).toHaveBeenCalledTimes(1);
 });
+
+test('qa-fix falls back to RETURNED when file write throws', async () => {
+  const vaultRoot = tmpVault();
+  const workDir = tmpVault();
+  appendEntry(vaultRoot, 'proj', 'artifact');
+
+  const fixSignal = JSON.stringify({
+    action: 'qa-fix',
+    files: [{ path: 'tests/test_app.py', content: 'def test_x(): pass\n' }],
+    summary: 'Generating test.'
+  });
+
+  const chat = {
+    sendMessage: jest.fn().mockResolvedValueOnce({
+      response: { text: () => fixSignal, usage: { input_tokens: 10, output_tokens: 5 } }
+    })
+  };
+
+  const origWriteFileSync = fs.writeFileSync;
+  fs.writeFileSync = (p, ...rest) => {
+    if (p.includes('test_app.py')) throw new Error('ENOSPC: no space left on device');
+    return origWriteFileSync(p, ...rest);
+  };
+
+  let result;
+  try {
+    result = await runQAAI({
+      chat,
+      projectSlug: 'proj', vaultRoot,
+      handoverProducer: makeProducer(),
+      runId: 'run-fix-04',
+      buildHandoverPath: null,
+      workDir
+    });
+  } finally {
+    fs.writeFileSync = origWriteFileSync;
+  }
+
+  expect(result.status).toBe('OK');
+  expect(result.envelopeStatus).toBe('RETURNED');
+  expect(chat.sendMessage).toHaveBeenCalledTimes(1);
+});
