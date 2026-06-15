@@ -88,13 +88,14 @@ app.whenReady().then(() => {
       env: { ...process.env, ...keyCache }
     });
 
-    runProcess.stdout.on('data', (data) => {
-      win.webContents.send('run:output', { line: data.toString(), stream: 'stdout' });
-    });
+    const sendLines = (data, stream) => {
+      data.toString().split('\n').forEach(line => {
+        if (line) win.webContents.send('run:output', { line, stream });
+      });
+    };
 
-    runProcess.stderr.on('data', (data) => {
-      win.webContents.send('run:output', { line: data.toString(), stream: 'stderr' });
-    });
+    runProcess.stdout.on('data', (data) => sendLines(data, 'stdout'));
+    runProcess.stderr.on('data', (data) => sendLines(data, 'stderr'));
 
     runProcess.on('close', (code) => {
       win.webContents.send('run:done', { exitCode: code });

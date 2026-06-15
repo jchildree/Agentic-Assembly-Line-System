@@ -53,7 +53,6 @@ export default function App() {
       const pausedMatch = line.match(/\[AAL\] PAUSED (run-\d+)/);
       if (pausedMatch) {
         setPausedRunId(pausedMatch[1]);
-        return;
       }
       const stateMatch = line.match(/\[AAL\] STATE (\w+)/);
       if (stateMatch) {
