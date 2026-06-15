@@ -318,7 +318,7 @@ export default function App() {
           ))}
         </main>
 
-        {waitingInput && (
+        {running && (
           <div className="input-bar">
             <span className="input-prompt">You:</span>
             <input
@@ -327,8 +327,7 @@ export default function App() {
               value={userInput}
               onChange={e => setUserInput(e.target.value)}
               onKeyDown={handleSendInput}
-              placeholder="Type your message and press Enter"
-              autoFocus
+              placeholder="Type your message and press Enter..."
             />
           </div>
         )}
