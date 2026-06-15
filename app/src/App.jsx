@@ -28,7 +28,7 @@ export default function App() {
   const [projectSlug, setProjectSlug] = useState('');
   const [capUsd, setCapUsd]           = useState('5.00');
   const [resumeId, setResumeId]       = useState('');
-  const [workDir, setWorkDir]         = useState(() => localStorage.getItem('aal.workDir') || '');
+  const [workDir, setWorkDir]         = useState('');
   const [autoAccept, setAutoAccept]   = useState(() => localStorage.getItem('aal.autoAccept') !== 'false');
   const [running, setRunning]             = useState(false);
   const [logs, setLogs]                   = useState([]);
@@ -179,10 +179,7 @@ export default function App() {
 
   async function handleBrowse() {
     const folder = await window.aal.pickFolder();
-    if (folder) {
-      setWorkDir(folder);
-      localStorage.setItem('aal.workDir', folder);
-    }
+    if (folder) setWorkDir(folder);
   }
 
   function loadFromHistory(entry) {
@@ -255,7 +252,7 @@ export default function App() {
             <input
               className="field-input"
               value={workDir}
-              onChange={e => { setWorkDir(e.target.value); localStorage.setItem('aal.workDir', e.target.value); }}
+              onChange={e => setWorkDir(e.target.value)}
               placeholder="(repo root)"
               disabled={running}
             />
