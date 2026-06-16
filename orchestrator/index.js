@@ -178,7 +178,17 @@ async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, final
   return { passed: false, failHandoverPath: ownerResult.failHandoverPath };
 }
 
-module.exports = { executeRun, resumeRun, handleOwnerUAT };
+const REASONING_EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function parseReasoningEffort(value) {
+  if (value == null) return undefined;
+  if (!REASONING_EFFORT_LEVELS.includes(value)) {
+    throw new Error(`Invalid --build-reasoning-effort '${value}'. Must be one of: ${REASONING_EFFORT_LEVELS.join(', ')}`);
+  }
+  return value;
+}
+
+module.exports = { executeRun, resumeRun, handleOwnerUAT, parseReasoningEffort };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
