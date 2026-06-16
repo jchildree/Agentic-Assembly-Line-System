@@ -51,6 +51,13 @@
   --purple: #0060CC;
 }
 
+[data-accent="green"] {
+  --accent: #39B549;
+  --cyan:   #39B549;
+  --green:  #39B549;
+  --purple: #1F7A2E;
+}
+
 html, body, #root {
   height: 100%;
 }
