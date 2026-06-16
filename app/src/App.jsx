@@ -167,6 +167,11 @@ export default function App() {
     setLoadingDone(false);
     setRunning(true);
     if (workDir) setShowTree(true);
+    setProjectHistory(prev => {
+      const next = buildHistory(prev, projectSlug.trim(), workDir.trim());
+      localStorage.setItem('aal.projectHistory', JSON.stringify(next));
+      return next;
+    });
     const aiSettings = loadAISettings();
     window.aal.startRun({
       projectSlug: projectSlug.trim(),
