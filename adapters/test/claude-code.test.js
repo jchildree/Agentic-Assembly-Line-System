@@ -106,3 +106,32 @@ test('chat.sendMessage sets cwd to workDir in execFile options', async () => {
   const opts = call[2];
   expect(opts.cwd).toBe('myproject-test-dir');
 });
+
+test('chat.sendMessage appends --effort when agentCfg.reasoningEffort is set', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', agentCfg: { reasoningEffort: 'xhigh' } });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('hello');
+  const args = mockExecFile().mock.calls[0][1];
+  expect(args).toContain('--effort');
+  expect(args[args.indexOf('--effort') + 1]).toBe('xhigh');
+});
+
+test('chat.sendMessage omits --effort when agentCfg.reasoningEffort is not set', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('hello');
+  const args = mockExecFile().mock.calls[0][1];
+  expect(args).not.toContain('--effort');
+});
+
+test('chat.sendMessage on --resume call also includes --effort when set', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', agentCfg: { reasoningEffort: 'high' } });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  await chat.sendMessage('first');
+  mockExecFile().mockClear();
+  await chat.sendMessage('second');
+  const args = mockExecFile().mock.calls[0][1];
+  expect(args).toContain('--resume');
+  expect(args).toContain('--effort');
+  expect(args[args.indexOf('--effort') + 1]).toBe('high');
+});

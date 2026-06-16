@@ -37,15 +37,16 @@ const CLAUDE_EFFORT_MODELS = {
   Thinking: 'claude-opus-4-8',
 };
 
-function createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs }) {
+function createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs, reasoningEffort }) {
   let sessionId = null;
   const timeoutMs = cliTimeoutMs || DEFAULT_CLI_TIMEOUT_MS;
 
   function callCli(args) {
-    const baseArgs = modelName ? [...args, '--model', modelName] : args;
+    const withModel  = modelName ? [...args, '--model', modelName] : args;
+    const withEffort = reasoningEffort ? [...withModel, '--effort', reasoningEffort] : withModel;
     const allArgs = autoAcceptPermissions
-      ? [...baseArgs, '--dangerously-skip-permissions']
-      : baseArgs;
+      ? [...withEffort, '--dangerously-skip-permissions']
+      : withEffort;
     return new Promise((resolve, reject) => {
       execFile('claude', allArgs,
         { timeout: timeoutMs, encoding: 'utf8', maxBuffer: MAX_BUFFER, cwd: workDir || undefined },
@@ -114,7 +115,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const modelName = CLAUDE_EFFORT_MODELS[effort] || 'claude-sonnet-4-6';
   const cliTimeoutMs = agentCfg.timeoutSec ? agentCfg.timeoutSec * 1000 : undefined;
 
-  const chat = createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs });
+  const chat = createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs, reasoningEffort: agentCfg.reasoningEffort });
 
   return runBuildAI({
     chat,
