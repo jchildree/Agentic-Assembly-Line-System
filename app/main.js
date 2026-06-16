@@ -172,6 +172,15 @@ app.whenReady().then(() => {
     if (activeWatcher) { activeWatcher.close(); activeWatcher = null; }
   });
 
+  ipcMain.handle('ledger:read', () => {
+    const { readLedger } = require(path.join(__dirname, '..', 'orchestrator', 'ledger'));
+    try {
+      return readLedger(path.join(__dirname, '..', 'runs'));
+    } catch {
+      return [];
+    }
+  });
+
   ipcMain.handle('settings:get-key', (_e, name) => {
     return keyCache[name] ? '***' : null;
   });

@@ -1,0 +1,50 @@
+import { useState, useEffect } from 'react';
+import './CostDashboard.css';
+
+export default function CostDashboard({ visible }) {
+  const [entries, setEntries] = useState([]);
+
+  useEffect(() => {
+    if (!visible) return;
+    window.aal.ledger.read().then(setEntries);
+  }, [visible]);
+
+  if (!visible) return null;
+
+  const total = entries.reduce((sum, e) => sum + (e.totalUsd || 0), 0);
+  const lanesTotal = {};
+  for (const e of entries) {
+    for (const [agent, usd] of Object.entries(e.lanes || {})) {
+      lanesTotal[agent] = (lanesTotal[agent] || 0) + usd;
+    }
+  }
+
+  return (
+    <div className="cost-dashboard">
+      <div className="cost-dashboard-header">
+        <span className="cost-dashboard-title">Cost Dashboard</span>
+        <span className="cost-dashboard-total">${total.toFixed(2)} total</span>
+      </div>
+
+      <div className="cost-lanes">
+        {Object.entries(lanesTotal).map(([agent, usd]) => (
+          <div key={agent} className="cost-lane">
+            <span className="cost-lane-name">{agent}</span>
+            <span className="cost-lane-usd">${usd.toFixed(2)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="cost-history">
+        {entries.length === 0 && <p className="cost-empty">No runs recorded yet.</p>}
+        {entries.slice().reverse().map((e, i) => (
+          <div key={i} className={`cost-row cost-outcome-${e.outcome}`}>
+            <span className="cost-row-slug">{e.projectSlug}</span>
+            <span className="cost-row-outcome">{e.outcome}</span>
+            <span className="cost-row-usd">${(e.totalUsd || 0).toFixed(2)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

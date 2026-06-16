@@ -287,6 +287,36 @@ body {
   overflow: hidden;
 }
 
+.log-toolbar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.btn-panel-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.btn-panel-toggle:hover {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.btn-panel-toggle-active {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
 .log-panel {
   flex: 1;
   overflow-y: auto;

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import Onboarding from './Onboarding';
 import Settings, { loadAISettings } from './Settings';
 import FileTree from './FileTree';
+import CostDashboard from './CostDashboard';
 
 const STAGES = [
   { id: 'INPUT_RUNNING',  label: 'Input AI' },
@@ -45,6 +46,8 @@ export default function App() {
   const [treeEntries, setTreeEntries]   = useState([]);
   const [treeReady, setTreeReady]       = useState(false);
   const [pausedRunId, setPausedRunId]   = useState(null);
+  const [pauseReason, setPauseReason]   = useState('');
+  const [showCostDashboard, setShowCostDashboard] = useState(false);
   const [projectHistory, setProjectHistory] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aal.projectHistory') || '[]'); } catch { return []; }
   });
@@ -65,6 +68,9 @@ export default function App() {
       if (pausedMatch) {
         setPausedRunId(pausedMatch[1]);
       }
+      if (line.includes('Cost cap exceeded')) setPauseReason('Cost cap exceeded');
+      else if (line.includes('UAT FAILED')) setPauseReason('UAT failed');
+      else if (line.includes('returned handover')) setPauseReason('QA returned blockers');
       const stateMatch = line.match(/\[AAL\] STATE (\w+)/);
       if (stateMatch) {
         setActiveStage(stateMatch[1]);
@@ -138,6 +144,7 @@ export default function App() {
     if (!pausedRunId) return;
     setResumeId(pausedRunId);
     setPausedRunId(null);
+    setPauseReason('');
     setLogs([]);
     setExitCode(null);
     setActiveStage('INPUT_RUNNING');
@@ -156,6 +163,7 @@ export default function App() {
   function handleStart() {
     if (!projectSlug.trim()) return;
     setPausedRunId(null);
+    setPauseReason('');
     setLogs([]);
     setExitCode(null);
     setActiveStage('INPUT_RUNNING');
@@ -324,7 +332,7 @@ export default function App() {
 
         {pausedRunId && !running && (
           <div className="resume-banner">
-            <div className="resume-banner-label">QA returned blockers</div>
+            <div className="resume-banner-label">{pauseReason || 'Run paused'}</div>
             <div className="resume-banner-id">{pausedRunId}</div>
             <button className="btn btn-resume" onClick={handleResume}>Resume</button>
           </div>
@@ -348,22 +356,43 @@ export default function App() {
       </aside>
 
       <div className="log-container">
-        <main className="log-panel" ref={logRef}>
-          {logs.length === 0 && !running && (
-            <div className="log-empty">Enter a project slug and press Run.</div>
-          )}
-          {logs.map((entry, i) => (
-            <div
-              key={i}
-              className={`log-line${
-                entry.stream === 'stderr' ? ' log-err' :
-                entry.stream === 'user'   ? ' log-user' : ''
-              }`}
-            >
-              {entry.text}
-            </div>
-          ))}
-        </main>
+        <div className="log-toolbar">
+          <button
+            className={`btn-panel-toggle${!showCostDashboard ? ' btn-panel-toggle-active' : ''}`}
+            onClick={() => setShowCostDashboard(false)}
+            title="Show run log"
+          >
+            Log
+          </button>
+          <button
+            className={`btn-panel-toggle${showCostDashboard ? ' btn-panel-toggle-active' : ''}`}
+            onClick={() => setShowCostDashboard(v => !v)}
+            title="Toggle cost dashboard"
+          >
+            Costs
+          </button>
+        </div>
+
+        {showCostDashboard ? (
+          <CostDashboard visible={showCostDashboard} />
+        ) : (
+          <main className="log-panel" ref={logRef}>
+            {logs.length === 0 && !running && (
+              <div className="log-empty">Enter a project slug and press Run.</div>
+            )}
+            {logs.map((entry, i) => (
+              <div
+                key={i}
+                className={`log-line${
+                  entry.stream === 'stderr' ? ' log-err' :
+                  entry.stream === 'user'   ? ' log-user' : ''
+                }`}
+              >
+                {entry.text}
+              </div>
+            ))}
+          </main>
+        )}
 
         {running && (
           <div className="input-bar">

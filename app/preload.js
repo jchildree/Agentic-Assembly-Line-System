@@ -26,5 +26,8 @@ contextBridge.exposeInMainWorld('aal', {
   auth: {
     check: () => ipcRenderer.invoke('auth:check'),
     login: () => ipcRenderer.invoke('auth:login')
+  },
+  ledger: {
+    read: () => ipcRenderer.invoke('ledger:read')
   }
 });
