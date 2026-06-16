@@ -154,7 +154,31 @@ async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', 
   return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings });
 }
 
-module.exports = { executeRun, resumeRun };
+async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, finalReport }) {
+  const { runOwnerUAT } = require('./uat-create-loop');
+  const handoverProducer = require('./handover-producer');
+  process.env.AAL_AGENT_ID = 'uat-create';
+  const ownerResult = await runOwnerUAT({
+    runId,
+    projectSlug,
+    vaultRoot: 'vault',
+    handoverProducer,
+    envelopePath: envelopePath || null
+  });
+  delete process.env.AAL_AGENT_ID;
+
+  if (ownerResult.event === 'pass') {
+    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+    cleanupVault('vault', projectSlug);
+    return { passed: true };
+  }
+
+  appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+  console.log(`[AAL] PAUSED ${runId}`);
+  return { passed: false, failHandoverPath: ownerResult.failHandoverPath };
+}
+
+module.exports = { executeRun, resumeRun, handleOwnerUAT };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -203,26 +227,13 @@ if (require.main === module) {
   fn().then(async result => {
     const finalReport = result.costReport || { total_usd: 0, lanes: {} };
     if (result.state === 'OWNER_UAT') {
-      const { runOwnerUAT } = require('./uat-create-loop');
-      const handoverProducer = require('./handover-producer');
-      process.env.AAL_AGENT_ID = 'uat-create';
-      const ownerResult = await runOwnerUAT({
-        runId,
-        projectSlug,
-        vaultRoot: 'vault',
-        handoverProducer,
-        envelopePath: result.envelopePath || null
-      });
-      if (ownerResult.event === 'pass') {
-        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
-        cleanupVault('vault', projectSlug);
+      const uatResult = await handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath: result.envelopePath, finalReport });
+      if (uatResult.passed) {
         console.log('UAT PASSED. Run complete.');
         process.exit(0);
       } else {
-        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
-        console.log('UAT FAILED. Fail handover written: ' + ownerResult.failHandoverPath);
+        console.log('UAT FAILED. Fail handover written: ' + uatResult.failHandoverPath);
         console.log('Re-run the pipeline with: node orchestrator/index.js --resume ' + runId);
-        console.log(`[AAL] PAUSED ${runId}`);
         process.exit(1);
       }
     } else {
