@@ -107,3 +107,23 @@ test('routing: build-ai RETURNED advances to INPUT_RUNNING', () => {
   expect(advance('QA_RUNNING', 'returned')).toBe('INPUT_RUNNING');
   expect(calcEvent('build-ai', 'READY')).toBe('ok');
 });
+
+const { envelopeRequestsMedia } = require('../media-classify');
+
+describe('media request routing decision', () => {
+  test('media envelope at INPUT_COMPLETE routes to QA_RUNNING, not BUILD_RUNNING', () => {
+    const envelope = {
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Generate a new gif for onboarding' }]
+    };
+    const nextState = envelopeRequestsMedia(envelope) ? 'QA_RUNNING' : advance('INPUT_COMPLETE', 'next');
+    expect(nextState).toBe('QA_RUNNING');
+  });
+
+  test('non-media envelope at INPUT_COMPLETE still routes to BUILD_RUNNING via advance()', () => {
+    const envelope = {
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Fix the retry button bug' }]
+    };
+    const nextState = envelopeRequestsMedia(envelope) ? 'QA_RUNNING' : advance('INPUT_COMPLETE', 'next');
+    expect(nextState).toBe('BUILD_RUNNING');
+  });
+});

@@ -6,6 +6,7 @@ const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
 const { cleanupVault } = require('./vault-cleanup');
 const { appendLedgerEntry } = require('./ledger');
+const { envelopeRequestsMedia } = require('./media-classify');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -24,6 +25,7 @@ async function executeRun({
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
   let envelopePath = resumeFrom ? resumeFrom.envelopePath : null;
 
+  let envelope;
   while (!TERMINAL.has(state) && state !== STATES.OWNER_UAT) {
     if (RUNNING_STATES.has(state)) {
       const agentId = ADAPTER_FOR_STATE[state];
@@ -117,7 +119,7 @@ async function executeRun({
       }
 
       try {
-        readAndValidateHandover(envelopePath);
+        envelope = readAndValidateHandover(envelopePath);
       } catch (err) {
         saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'invalid_handover' });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: err.message });
@@ -139,7 +141,12 @@ async function executeRun({
         break;
       }
     } else {
-      state = advance(state, 'next');
+      if (state === STATES.INPUT_COMPLETE && envelopeRequestsMedia(envelope)) {
+        console.log('[AAL] STATE ' + state + ' -> media request detected, routing to qa-ai instead of build-ai');
+        state = STATES.QA_RUNNING;
+      } else {
+        state = advance(state, 'next');
+      }
     }
   }
 
