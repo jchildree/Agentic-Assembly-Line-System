@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { executeRun, resumeRun } = require('../index');
 const { createStub } = require('../../adapters/stub');
+const { readLedger } = require('../ledger');
 
 let tmpDir, runsDir, logsDir;
 
@@ -39,6 +40,15 @@ test('happy path: INIT -> OWNER_UAT, total cost 4', async () => {
   expect(result.total_usd).toBeCloseTo(4);
 });
 
+// Phase 09: OWNER_UAT exit is not a terminal ledger outcome by itself --
+// the CLI writes the 'complete' entry after UAT pass, so executeRun alone
+// reaching OWNER_UAT must not have written a ledger entry yet.
+test('reaching OWNER_UAT does not yet write a ledger entry', async () => {
+  await executeRun({ runId: 'run-001b', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  const entries = readLedger(runsDir);
+  expect(entries.find(e => e.runId === 'run-001b')).toBeUndefined();
+});
+
 // REQ-006: cost cap breach aborts and writes snapshot
 test('cost cap breach -> ABORTED + snapshot written', async () => {
   const result = await executeRun({ runId: 'run-002', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
@@ -46,6 +56,10 @@ test('cost cap breach -> ABORTED + snapshot written', async () => {
   const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-002', 'snapshot.json'), 'utf8'));
   expect(cp.reason).toBe('cap_breach');
   expect(cp.runId).toBe('run-002');
+  const entries = readLedger(runsDir);
+  const entry = entries.find(e => e.runId === 'run-002');
+  expect(entry).toBeDefined();
+  expect(entry.outcome).toBe('cap_breach');
 });
 
 // REQ-006: resume from snapshot continues from last state
@@ -146,4 +160,8 @@ test('QA RETURNED envelope pauses run and saves checkpoint at INPUT_RUNNING', as
   expect(result.state).toBe('INPUT_RUNNING');
   const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-qa-ret', 'snapshot.json'), 'utf8'));
   expect(cp.reason).toBe('returned');
+  const entries = readLedger(runsDir);
+  const entry = entries.find(e => e.runId === 'run-qa-ret');
+  expect(entry).toBeDefined();
+  expect(entry.outcome).toBe('returned');
 });

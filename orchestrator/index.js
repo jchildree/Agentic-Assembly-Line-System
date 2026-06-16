@@ -5,6 +5,7 @@ const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
 const { cleanupVault } = require('./vault-cleanup');
+const { appendLedgerEntry } = require('./ledger');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -30,8 +31,12 @@ async function executeRun({
       console.log('[AAL] STATE ' + state);
 
       if (cost.overCap()) {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });
+        const report = cost.report();
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+        notifyOwner(runsDir, runId, `Cost cap exceeded ($${report.total_usd.toFixed(2)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+        console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
       }
@@ -94,8 +99,12 @@ async function executeRun({
       envelopePath = result.reportFilePath;
 
       if (cost.overCap()) {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });
+        const report = cost.report();
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+        notifyOwner(runsDir, runId, `Cost cap exceeded ($${report.total_usd.toFixed(2)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+        console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
       }
@@ -122,7 +131,9 @@ async function executeRun({
       state = advance(state, event);
 
       if (isReturned) {
-        saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: cost.report() });
+        const report = cost.report();
+        saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: report });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'returned', totalUsd: report.total_usd, lanes: report.lanes });
         notifyOwner(runsDir, runId, `[${agentId}] returned handover. Resume with: node orchestrator/index.js --resume ${runId}`);
         console.log(`[AAL] PAUSED ${runId}`);
         break;
@@ -135,7 +146,7 @@ async function executeRun({
   const report = cost.report();
   telemetry.emit(EVENTS.COST_REPORT, runId, { ...report, runId, finalState: state });
   telemetry.emit(EVENTS.DAILY_ROLLUP, null, { costUsd: report.total_usd });
-  return { state, envelopePath, ...report };
+  return { state, envelopePath, costReport: report, ...report };
 }
 
 async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {} }) {
@@ -189,6 +200,7 @@ if (require.main === module) {
     : () => executeRun({ runId, capUsd, adapters, projectSlug, workDir, autoAcceptPermissions, agentSettings });
 
   fn().then(async result => {
+    const finalReport = result.costReport || { total_usd: 0, lanes: {} };
     if (result.state === 'OWNER_UAT') {
       const { runOwnerUAT } = require('./uat-create-loop');
       const handoverProducer = require('./handover-producer');
@@ -201,15 +213,21 @@ if (require.main === module) {
         envelopePath: result.envelopePath || null
       });
       if (ownerResult.event === 'pass') {
+        appendLedgerEntry('runs', { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
         cleanupVault('vault', projectSlug);
         console.log('UAT PASSED. Run complete.');
         process.exit(0);
       } else {
+        appendLedgerEntry('runs', { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
         console.log('UAT FAILED. Fail handover written: ' + ownerResult.failHandoverPath);
         console.log('Re-run the pipeline with: node orchestrator/index.js --resume ' + runId);
+        console.log(`[AAL] PAUSED ${runId}`);
         process.exit(1);
       }
     } else {
+      if (result.state === 'PHASE_COMPLETE') {
+        appendLedgerEntry('runs', { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+      }
       console.log(JSON.stringify(result, null, 2));
       process.exit(result.state === 'PHASE_COMPLETE' ? 0 : 1);
     }
