@@ -79,7 +79,11 @@ export default function App() {
         return next;
       });
       setPausedRunId(id => {
-        if (!id && code === 0) setActiveStage('PHASE_COMPLETE');
+        if (!id && code === 0) {
+          setActiveStage('PHASE_COMPLETE');
+        } else {
+          setLoadingDone(true);
+        }
         return id;
       });
     });
@@ -214,7 +218,7 @@ export default function App() {
 
   return (
     <div className="app">
-      {running && !loadingDone && (
+      {!loadingDone && (
         <LoadingScreen
           stageId={activeStage}
           brandName="OUROBORES"
