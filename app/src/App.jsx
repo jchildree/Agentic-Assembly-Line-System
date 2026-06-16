@@ -3,19 +3,9 @@ import Onboarding from './Onboarding';
 import Settings, { loadAISettings } from './Settings';
 import FileTree from './FileTree';
 import CostDashboard from './CostDashboard';
+import * as loadingProgress from './loadingProgress';
 
-const STAGES = [
-  { id: 'INPUT_RUNNING',  label: 'Input AI' },
-  { id: 'BUILD_RUNNING',  label: 'Build AI' },
-  { id: 'QA_RUNNING',     label: 'QA AI' },
-  { id: 'UAT_RUNNING',    label: 'UAT Create' },
-  { id: 'OWNER_UAT',      label: 'Owner UAT' },
-  { id: 'PHASE_COMPLETE', label: 'Complete' },
-];
-
-function stageIndex(id) {
-  return STAGES.findIndex(s => s.id === id);
-}
+const { STAGES, stageIndex } = loadingProgress;
 
 function buildHistory(prev, slug, dir) {
   if (!slug) return prev;
