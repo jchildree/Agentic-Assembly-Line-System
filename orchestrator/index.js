@@ -210,10 +210,11 @@ if (require.main === module) {
       maxRetries: parseInt(get('--input-max-retries') || '2',   10),
     },
     'build-ai': {
-      effort:     get('--build-effort')      || 'Normal',
-      costCap:    parseFloat(get('--build-cost-cap')  || '3.00'),
-      timeoutSec: parseInt(get('--build-timeout')     || '300', 10),
-      maxRetries: parseInt(get('--build-max-retries') || '3',   10),
+      effort:          get('--build-effort')      || 'Normal',
+      reasoningEffort: parseReasoningEffort(get('--build-reasoning-effort')),
+      costCap:         parseFloat(get('--build-cost-cap')  || '3.00'),
+      timeoutSec:      parseInt(get('--build-timeout')     || '300', 10),
+      maxRetries:      parseInt(get('--build-max-retries') || '3',   10),
     },
     'qa-ai': {
       effort:     get('--qa-effort')         || 'Normal',
