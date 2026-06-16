@@ -166,6 +166,7 @@ if (require.main === module) {
   const runId       = resumeId || `run-${Date.now()}`;
   const workDir             = get('--work-dir') || undefined;
   const autoAcceptPermissions = args.includes('--auto-accept-permissions');
+  const runsDir             = 'runs';
 
   const agentSettings = {
     'input-ai': {
@@ -213,12 +214,12 @@ if (require.main === module) {
         envelopePath: result.envelopePath || null
       });
       if (ownerResult.event === 'pass') {
-        appendLedgerEntry('runs', { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
         cleanupVault('vault', projectSlug);
         console.log('UAT PASSED. Run complete.');
         process.exit(0);
       } else {
-        appendLedgerEntry('runs', { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
         console.log('UAT FAILED. Fail handover written: ' + ownerResult.failHandoverPath);
         console.log('Re-run the pipeline with: node orchestrator/index.js --resume ' + runId);
         console.log(`[AAL] PAUSED ${runId}`);
@@ -226,7 +227,7 @@ if (require.main === module) {
       }
     } else {
       if (result.state === 'PHASE_COMPLETE') {
-        appendLedgerEntry('runs', { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
       }
       console.log(JSON.stringify(result, null, 2));
       process.exit(result.state === 'PHASE_COMPLETE' ? 0 : 1);
