@@ -74,7 +74,7 @@ export default function App() {
       setRunning(false);
       setExitCode(code);
       setProjectHistory(prev => {
-        const next = buildHistory(prev, projectSlug, workDir);
+        const next = buildHistory(prev, projectSlug.trim(), workDir.trim());
         localStorage.setItem('aal.projectHistory', JSON.stringify(next));
         return next;
       });
