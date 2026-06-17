@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import './Settings.css';
+import OrganicLoader from './OrganicLoader';
+import { LOADERS } from './loaderRegistry';
 
 export const EFFORT_LEVELS = ['Low', 'Normal', 'High', 'Thinking'];
 
@@ -55,7 +57,7 @@ export function saveAISettings(settings) {
   localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(settings));
 }
 
-export default function Settings({ onClose, theme, accent, onThemeChange, onAccentChange }) {
+export default function Settings({ onClose, theme, accent, onThemeChange, onAccentChange, loaderId, onLoaderChange }) {
   const [activeTab, setActiveTab] = useState('api-keys');
 
   return (
@@ -67,13 +69,16 @@ export default function Settings({ onClose, theme, accent, onThemeChange, onAcce
         </div>
 
         <div className="settings-tabs">
-          {['api-keys', 'ai', 'appearance'].map(tab => (
+          {['api-keys', 'ai', 'appearance', 'loaders'].map(tab => (
             <button
               key={tab}
               className={`settings-tab${activeTab === tab ? ' settings-tab-active' : ''}`}
               onClick={() => setActiveTab(tab)}
             >
-              {tab === 'api-keys' ? 'API Keys' : tab === 'ai' ? 'AI Settings' : 'Appearance'}
+              {tab === 'api-keys' ? 'API Keys'
+                : tab === 'ai' ? 'AI Settings'
+                : tab === 'appearance' ? 'Appearance'
+                : 'Loaders'}
             </button>
           ))}
         </div>
@@ -88,6 +93,9 @@ export default function Settings({ onClose, theme, accent, onThemeChange, onAcce
               onThemeChange={onThemeChange}
               onAccentChange={onAccentChange}
             />
+          )}
+          {activeTab === 'loaders' && (
+            <LoadersTab loaderId={loaderId} onLoaderChange={onLoaderChange} />
           )}
         </div>
       </div>
@@ -293,6 +301,28 @@ function AppearanceTab({ theme, accent, onThemeChange, onAccentChange }) {
             </button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function LoadersTab({ loaderId, onLoaderChange }) {
+  return (
+    <div className="tab-section">
+      <p className="loaders-hint">Pick the loading animation used across the app.</p>
+      <div className="loader-grid">
+        {LOADERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            className={`loader-tile${loaderId === id ? ' loader-tile-active' : ''}`}
+            onClick={() => onLoaderChange(id)}
+            title={label}
+          >
+            <OrganicLoader name={id} size={64} title={label} />
+            <span className="loader-tile-label">{label}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

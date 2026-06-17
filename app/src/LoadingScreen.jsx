@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getSpinDurationMs } from './loadingProgress';
+import OrganicLoader from './OrganicLoader';
 import './LoadingScreen.css';
 
 const RAMP_MS = 1800;
 const EXPAND_MS = 600;
 const REVEAL_MS = 2000;
 
-export default function LoadingScreen({ brandName, onComplete }) {
+export default function LoadingScreen({ brandName, onComplete, loaderId = 'l01' }) {
   const [percent, setPercent] = useState(0);
   const [phase, setPhase] = useState('spin');
 
@@ -36,12 +37,12 @@ export default function LoadingScreen({ brandName, onComplete }) {
 
   return (
     <div className={`loading-overlay phase-${phase}`}>
-      <img
-        src="ourobores-icon.png"
-        alt="Ourobores"
+      <div
         className="loading-logo"
         style={{ '--spin-duration': `${getSpinDurationMs(percent)}ms` }}
-      />
+      >
+        <OrganicLoader name={loaderId} size={120} title="Loading Ourobores" />
+      </div>
       <div className="loading-brand">{brandName}</div>
     </div>
   );

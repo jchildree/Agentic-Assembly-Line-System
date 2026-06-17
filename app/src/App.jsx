@@ -5,6 +5,8 @@ import FileTree from './FileTree';
 import CostDashboard from './CostDashboard';
 import LoadingScreen from './LoadingScreen';
 import { STAGES, stageIndex } from './loadingProgress';
+import OrganicLoader from './OrganicLoader';
+import { loadLoaderId, saveLoaderId } from './loaderStorage';
 
 function buildHistory(prev, slug, dir) {
   if (!slug) return prev;
@@ -42,6 +44,12 @@ export default function App() {
   });
   const [showHistory, setShowHistory] = useState(false);
   const [loadingDone, setLoadingDone] = useState(false);
+  const [loaderId, setLoaderId] = useState(() => loadLoaderId());
+
+  function handleLoaderChange(id) {
+    setLoaderId(id);
+    saveLoaderId(id);
+  }
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -220,6 +228,7 @@ export default function App() {
         <LoadingScreen
           brandName="OUROBORES"
           onComplete={() => setLoadingDone(true)}
+          loaderId={loaderId}
         />
       )}
       <aside className="sidebar">
@@ -296,7 +305,9 @@ export default function App() {
                 key={stage.id}
                 className={`stage${isActive ? ' stage-active' : ''}${isDone ? ' stage-done' : ''}`}
               >
-                <span className="stage-dot" />
+                {isActive && running
+                  ? <OrganicLoader name={loaderId} size={16} className="stage-loader" title={`${stage.label} running`} />
+                  : <span className="stage-dot" />}
                 {stage.label}
               </div>
             );
@@ -399,6 +410,10 @@ export default function App() {
 
         {running && (
           <div className="input-bar">
+            <span className="running-indicator">
+              <OrganicLoader name={loaderId} size={18} className="running-loader" title="Run in progress" />
+              <span className="running-label">Running</span>
+            </span>
             <span className="input-prompt">You:</span>
             <input
               ref={inputRef}
@@ -429,6 +444,8 @@ export default function App() {
           accent={accent}
           onThemeChange={t => setTheme(t)}
           onAccentChange={a => setAccent(a)}
+          loaderId={loaderId}
+          onLoaderChange={handleLoaderChange}
         />
       )}
     </div>

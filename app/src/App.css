@@ -606,3 +606,23 @@ body {
   flex-shrink: 0;
   margin-left: 4px;
 }
+
+.stage-loader {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  color: var(--accent, #39B549);
+}
+
+.running-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  color: var(--accent, #39B549);
+}
+.running-label {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--dim, #6f6f6a);
+}
