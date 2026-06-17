@@ -149,19 +149,41 @@ test('QA UNRECOGNIZED_SIGNAL aborts with reason unrecognized_signal', async () =
   expect(cp.reason).toBe('unrecognized_signal');
 });
 
-test('QA RETURNED envelope pauses run and saves checkpoint at INPUT_RUNNING', async () => {
+// Sequenced adapter: reuses the shared stub (one per envelopeStatus) without mutating it,
+// delegating per call so a RETURNED handover can be followed by a READY one.
+function makeSeq(seq, costUsd) {
+  let i = 0;
+  const ready = createStub({ status: 'OK', envelopeStatus: 'READY', costUsd });
+  const ret   = createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd });
+  return {
+    async runAgent(args) {
+      const which = seq[Math.min(i, seq.length - 1)];
+      i++;
+      return (which === 'RETURNED' ? ret : ready).runAgent(args);
+    },
+    callCount() { return i; }
+  };
+}
+
+test('QA RETURNED loops back to Input AI and the run continues without pausing', async () => {
+  const input = createStub({ status: 'OK', costUsd: 1 });
   const adapters = {
-    'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'input-ai':   input,
     'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
-    'qa-ai':      createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 }),
+    'qa-ai':      makeSeq(['RETURNED', 'READY'], 0.5),
     'uat-create': createStub({ status: 'OK', costUsd: 0 })
   };
-  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 10, adapters, runsDir, logsDir });
-  expect(result.state).toBe('INPUT_RUNNING');
-  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-qa-ret', 'snapshot.json'), 'utf8'));
-  expect(cp.reason).toBe('returned');
+  const logs = [];
+  const logSpy = jest.spyOn(console, 'log').mockImplementation((...a) => logs.push(a.join(' ')));
+  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 100, adapters, runsDir, logsDir });
+  logSpy.mockRestore();
+
+  expect(result.state).toBe('OWNER_UAT');
+  expect(input.callCount()).toBe(2);
+  expect(logs.some(l => l.includes('[AAL] PAUSED'))).toBe(false);
+  expect(logs.some(l => l.includes('[AAL] LOOPBACK'))).toBe(true);
+
   const entries = readLedger(runsDir);
-  const entry = entries.find(e => e.runId === 'run-qa-ret');
+  const entry = entries.find(e => e.runId === 'run-qa-ret' && e.outcome === 'returned');
   expect(entry).toBeDefined();
-  expect(entry.outcome).toBe('returned');
 });

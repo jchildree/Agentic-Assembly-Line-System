@@ -37,7 +37,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     }
 
     const startMessage = priorHandoverContent
-      ? 'QA has returned this handover:\n\n' + priorHandoverContent + workDirLine + '\nRead the QA questions or update requests and respond to them.'
+      ? buildReturnMessage(priorHandover, priorHandoverContent, handoverProducer) + workDirLine
       : 'Begin requirements gathering for project "' + projectSlug + '".' + workDirLine + contextFiles + ' Introduce yourself and ask for the project overview.';
 
     let { text: response, usage, sources } = await sendAndExtract(chat, startMessage);
@@ -111,6 +111,49 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
   } finally {
     rl.close();
   }
+}
+
+function formatList(items) {
+  if (!Array.isArray(items) || items.length === 0) return '';
+  return items
+    .map(i => (typeof i === 'string' ? i : (i && (i.text || i.description)) || JSON.stringify(i)))
+    .filter(Boolean)
+    .map(s => '- ' + s)
+    .join('\n');
+}
+
+function buildReturnMessage(priorHandover, rawContent, handoverProducer) {
+  let envelope = null;
+  try {
+    if (priorHandover && handoverProducer && typeof handoverProducer.readAndValidateHandover === 'function') {
+      envelope = handoverProducer.readAndValidateHandover(priorHandover);
+    }
+  } catch {
+    envelope = null;
+  }
+
+  const from = envelope && envelope.from_agent;
+  const details = envelope
+    ? [formatList(envelope.open_questions), formatList(envelope.blockers)].filter(Boolean).join('\n')
+    : '';
+  const full = [details, rawContent].filter(Boolean).join('\n\n');
+
+  if (from === 'build-ai') {
+    return 'Build AI returned these blocking questions/blockers and needs your answers before it can continue. '
+      + 'The full findings are included below -- do NOT ask the owner what they were, read them here:\n\n'
+      + full
+      + '\n\nSummarize the blockers for the owner, get their answers, then I will relay them back to Build AI.';
+  }
+  if (from === 'qa-ai') {
+    return 'QA AI reviewed the build and is returning its findings to you. '
+      + 'The full findings are included below -- do NOT ask the owner what they were, read them here:\n\n'
+      + full
+      + '\n\nSummarize the QA findings for the owner, get any answers needed to resolve them, then I will relay them onward.';
+  }
+  return 'A downstream agent returned this handover. The full details are below -- '
+    + 'do NOT ask the owner what they were, read them here:\n\n'
+    + rawContent
+    + '\n\nSummarize them for the owner and respond to the questions or update requests.';
 }
 
 async function sendAndExtract(chat, message) {

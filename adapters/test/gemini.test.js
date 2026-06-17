@@ -15,8 +15,15 @@ jest.mock('../../orchestrator/input-ai-loop', () => ({
   })
 }));
 
+jest.mock('../gemini-session', () => ({
+  loadHistory: jest.fn().mockReturnValue([]),
+  saveHistory: jest.fn(),
+  sessionPath: jest.fn()
+}));
+
 const { runAgent } = require('../gemini');
 const { runInputAI } = require('../../orchestrator/input-ai-loop');
+const geminiSession = require('../gemini-session');
 
 beforeEach(() => {
   process.env.GEMINI_API_KEY = 'test-key';
@@ -52,6 +59,23 @@ test('runAgent returns the result from runInputAI', async () => {
   const result = await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'input-ai' });
   expect(result.status).toBe('OK');
   expect(result.costEstimate.provider).toBe('gemini');
+});
+
+test('runAgent loads prior history and passes it through to the chat as initialHistory', async () => {
+  const prior = [{ role: 'user', parts: [{ text: 'earlier turn' }] }];
+  geminiSession.loadHistory.mockReturnValueOnce(prior);
+  await runAgent({ handoverFilePath: null, runId: 'r-hist', agentId: 'input-ai', runsDir: 'runs' });
+  expect(geminiSession.loadHistory).toHaveBeenCalledWith('runs', 'r-hist');
+  const args = runInputAI.mock.calls[0][0];
+  expect(args.chat.getHistory()).toEqual(prior);
+});
+
+test('runAgent saves the chat history after runInputAI resolves', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r-save', agentId: 'input-ai', runsDir: 'runs' });
+  expect(geminiSession.saveHistory).toHaveBeenCalledTimes(1);
+  const [dir, id] = geminiSession.saveHistory.mock.calls[0];
+  expect(dir).toBe('runs');
+  expect(id).toBe('r-save');
 });
 
 test('runAgent uses GEMINI_MODEL env var when set', async () => {
@@ -151,6 +175,38 @@ describe('createGeminiChatInterface', () => {
     expect(err).toBeInstanceOf(Error);
     expect(err.code).toBe('STALL');
   }, 3000);
+
+  test('getHistory() records user + model turns from sendMessage', async () => {
+    const { model } = makeModel([fakeResponse('answer one'), fakeResponse('answer two')]);
+    const iface = createGeminiChatInterface(model);
+    await iface.sendMessage('question one');
+    await iface.sendMessage('question two');
+    expect(iface.getHistory()).toEqual([
+      { role: 'user', parts: [{ text: 'question one' }] },
+      { role: 'model', parts: [{ text: 'answer one' }] },
+      { role: 'user', parts: [{ text: 'question two' }] },
+      { role: 'model', parts: [{ text: 'answer two' }] },
+    ]);
+  });
+
+  test('initialHistory seeds startChat and getHistory()', () => {
+    const seed = [{ role: 'user', parts: [{ text: 'remembered' }] }];
+    let startOpts = null;
+    const model = { startChat: (opts) => { startOpts = opts; return makeGeminiChat([]); } };
+    const iface = createGeminiChatInterface(model, { initialHistory: seed });
+    expect(startOpts.history).toEqual(seed);
+    expect(iface.getHistory()).toEqual(seed);
+  });
+
+  test('compress() resets getHistory() to the two-entry summary', async () => {
+    const { model } = makeModel([fakeResponse('a')]);
+    const iface = createGeminiChatInterface(model);
+    await iface.sendMessage('q');
+    iface.compress('Summary text.');
+    const hist = iface.getHistory();
+    expect(hist).toHaveLength(2);
+    expect(hist[1].parts[0].text).toBe('Summary text.');
+  });
 
   test('createGeminiChatInterface has a compress() method that restarts chat session', () => {
     let chatCallCount = 0;

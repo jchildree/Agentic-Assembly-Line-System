@@ -47,7 +47,7 @@ async function executeRun({
       let result;
       let adapterErr = null;
       try {
-        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir, workDir, autoAcceptPermissions, agentCfg: agentSettings[agentId] || {} });
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, runsDir, logsDir, workDir, autoAcceptPermissions, agentCfg: agentSettings[agentId] || {} });
       } catch (err) {
         adapterErr = err;
       } finally {
@@ -136,9 +136,7 @@ async function executeRun({
         const report = cost.report();
         saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: report });
         appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'returned', totalUsd: report.total_usd, lanes: report.lanes });
-        notifyOwner(runsDir, runId, `[${agentId}] returned handover. Resume with: node orchestrator/index.js --resume ${runId}`);
-        console.log(`[AAL] PAUSED ${runId}`);
-        break;
+        console.log(`[AAL] LOOPBACK ${runId}`);
       }
     } else {
       if (state === STATES.INPUT_COMPLETE && envelopeRequestsMedia(envelope)) {

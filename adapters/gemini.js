@@ -4,6 +4,7 @@ const { runWithRetry, makeRetryLogger, DEFAULT_MAX_RETRIES, DEFAULT_MAX_BACKOFF_
 const { STALL_TIMEOUT_MS } = require('./chat-factory');
 const { runInputAI } = require('../orchestrator/input-ai-loop');
 const handoverProducer = require('../orchestrator/handover-producer');
+const { loadHistory, saveHistory } = require('./gemini-session');
 
 const SYSTEM_PROMPT = [
   'You are Input AI for the Agentic Assembly Line (AAL).',
@@ -26,8 +27,9 @@ const SYSTEM_PROMPT = [
   'Replace "summary" with a brief summary of all requirements gathered.'
 ].join('\n');
 
-function createGeminiChatInterface(model, { logRetry = null, retryOptions = {}, stallMs = STALL_TIMEOUT_MS } = {}) {
-  let geminiChat = model.startChat({ history: [] });
+function createGeminiChatInterface(model, { logRetry = null, retryOptions = {}, stallMs = STALL_TIMEOUT_MS, initialHistory = [] } = {}) {
+  let history = Array.isArray(initialHistory) ? initialHistory.slice() : [];
+  let geminiChat = model.startChat({ history });
 
   return {
     async sendMessage(content) {
@@ -60,22 +62,28 @@ function createGeminiChatInterface(model, { logRetry = null, retryOptions = {}, 
       }
 
       const resp = result.response;
+      const modelText = resp.text();
+      history.push({ role: 'user', parts: [{ text: content }] });
+      history.push({ role: 'model', parts: [{ text: modelText }] });
       return {
         response: {
-          text: () => resp.text(),
+          text: () => modelText,
           usageMetadata: resp.usageMetadata || {},
           candidates: resp.candidates || []
         }
       };
     },
 
+    getHistory() {
+      return history.slice();
+    },
+
     compress(summaryText) {
-      geminiChat = model.startChat({
-        history: [
-          { role: 'user', parts: [{ text: 'Context summary of conversation so far:' }] },
-          { role: 'model', parts: [{ text: summaryText }] }
-        ]
-      });
+      history = [
+        { role: 'user', parts: [{ text: 'Context summary of conversation so far:' }] },
+        { role: 'model', parts: [{ text: summaryText }] }
+      ];
+      geminiChat = model.startChat({ history });
     }
   };
 }
@@ -87,7 +95,7 @@ const GEMINI_EFFORT_MODELS = {
   Thinking: 'gemini-2.5-flash',
 };
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {} }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, runsDir = 'runs' }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY env var required for Input AI adapter');
 
@@ -105,18 +113,25 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   }
   const model = genAI.getGenerativeModel(modelConfig);
 
-  const chatOpts = stallMs ? { logRetry, stallMs } : { logRetry };
+  const initialHistory = loadHistory(runsDir, runId);
+  const chatOpts = stallMs ? { logRetry, stallMs, initialHistory } : { logRetry, initialHistory };
   const chat = createGeminiChatInterface(model, chatOpts);
 
-  return runInputAI({
-    chat,
-    projectSlug,
-    vaultRoot,
-    handoverProducer,
-    runId,
-    priorHandover: handoverFilePath || null,
-    workDir: workDir || null
-  });
+  try {
+    return await runInputAI({
+      chat,
+      projectSlug,
+      vaultRoot,
+      handoverProducer,
+      runId,
+      priorHandover: handoverFilePath || null,
+      workDir: workDir || null
+    });
+  } finally {
+    if (typeof chat.getHistory === 'function') {
+      saveHistory(runsDir, runId, chat.getHistory());
+    }
+  }
 }
 
 module.exports = { runAgent, createGeminiChatInterface };
