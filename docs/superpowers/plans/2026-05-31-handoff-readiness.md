@@ -12,6 +12,14 @@
 
 **Status note:** Bundle B (requirement ratification) is COMPLETE as of 2026-05-31 -- all 14 ADRs + 11 REQs ACCEPTED. This plan covers Bundles E, A, C, D, F. Sequence: E (reconcile) and A (contracts) first; C and D next (D after C); F last.
 
+**Execution status (2026-06-16):** Testable subset DONE (Owner scope: "fixtures + CI only") -- commit `cd7c0f2`:
+- DONE: `schemas/fixtures/handover-valid.md`, `schemas/fixtures/handover-invalid.md`
+- DONE: `runs/_golden/hello-world/` Input->Build->QA envelope chain + `cost-report.json` (with `.gitignore` negation)
+- DONE: `schemas/test/handover.schema.test.js` (ajv; validates fixtures + every golden envelope)
+- DONE CI: `validate-vault-acl.yml`, `validate-phase-registry.yml`, `validate-adr-impact-matrix.yml`, `validate-adr-status-transitions.yml` (`validate-handover.yml` pre-existed)
+
+REMAINING (prose docs, deferred by Owner -- not yet executed): `HANDOFF.md`, `SETUP.md`, `docs/test-strategy.md`, `docs/contracts/adapter-interface.md`, and the Bundle E doc-reconcile tasks.
+
 ---
 
 ## File Structure
