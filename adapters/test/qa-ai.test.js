@@ -128,3 +128,37 @@ test('createChatInterface throws on 401 without retry', async () => {
   await expect(chat.sendMessage('test')).rejects.toThrow('unauthorized');
   expect(mockCreate).toHaveBeenCalledTimes(1);
 });
+
+const pathForMedia = require('path');
+
+test('runAgent routes image product_type to the media path', async () => {
+  jest.resetModules();
+  process.env.OPENAI_API_KEY = 'test-key';
+
+  const runQAMedia = jest.fn().mockResolvedValue({ status: 'OK', envelopeStatus: 'READY', reportFilePath: 'x', costEstimate: {} });
+  const runQAAI = jest.fn().mockResolvedValue({ status: 'OK', envelopeStatus: 'READY', reportFilePath: 'x', costEstimate: {} });
+
+  jest.doMock('../../orchestrator/qa-media-loop', () => ({ runQAMedia }));
+  jest.doMock('../../orchestrator/qa-ai-loop', () => ({ runQAAI }));
+  jest.doMock('../../orchestrator/handover-producer', () => ({
+    readAndValidateHandover: () => ({
+      product_type: 'image',
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'A red banner.' }]
+    }),
+    buildOutPath: jest.fn(), buildEnvelope: jest.fn(), writeHandover: jest.fn(), pinSourceFiles: jest.fn()
+  }));
+  jest.doMock('openai', () => function OpenAI() { return { images: { generate: jest.fn() }, chat: { completions: { create: jest.fn() } } }; });
+
+  const { runAgent } = require('../qa-ai');
+  await runAgent({ handoverFilePath: pathForMedia.join('vault', 'proj', 'handover', 'in.md'), runId: 'r1', projectSlug: 'proj', vaultRoot: 'vault', workDir: 'work' });
+
+  expect(runQAMedia).toHaveBeenCalledTimes(1);
+  expect(runQAAI).not.toHaveBeenCalled();
+  const callArgs = runQAMedia.mock.calls[0][0];
+  expect(callArgs.productType).toBe('image');
+
+  jest.dontMock('../../orchestrator/qa-media-loop');
+  jest.dontMock('../../orchestrator/qa-ai-loop');
+  jest.dontMock('../../orchestrator/handover-producer');
+  jest.dontMock('openai');
+});

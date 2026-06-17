@@ -6,6 +6,9 @@ const { appendEntry } = require('../orchestrator/artifact-log');
 const { createRetryChatInterface } = require('./chat-factory');
 const { makeRetryLogger } = require('./base-adapter');
 const handoverProducer = require('../orchestrator/handover-producer');
+const { runQAMedia } = require('../orchestrator/qa-media-loop');
+const { generateImages } = require('./openai-image');
+const { readAndValidateHandover } = require('../orchestrator/handover-producer');
 
 const SYSTEM_PROMPT = [
   'You are QA AI for the Agentic Assembly Line (AAL). You are an independent skeptical reviewer.',
@@ -39,6 +42,15 @@ const SYSTEM_PROMPT = [
   '  - File path references that do not affect runtime behavior'
 ].join('\n');
 
+const MEDIA_SYSTEM_PROMPT = [
+  'You are QA AI for the Agentic Assembly Line (AAL), operating in MEDIA GENERATION mode.',
+  'The product is a visual asset (image or gif). There is no code to review.',
+  'Your job is to turn the request into ONE concrete, self-contained image generation prompt and emit it.',
+  'Do NOT refuse, do NOT ask for code, do NOT produce a code-review verdict.',
+  'Reply with exactly one JSON signal on its own line, for example:',
+  '{"action":"qa-image","prompt":"a minimalist red banner with white sans-serif text reading SALE","size":"1024x1024","n":1}'
+].join('\n');
+
 function createChatInterface(client, modelName, { logRetry = null } = {}) {
   return createRetryChatInterface(
     (messages) => client.chat.completions.create({ model: modelName, messages }),
@@ -50,6 +62,22 @@ function createChatInterface(client, modelName, { logRetry = null } = {}) {
       },
       exhaustedMessage: 'QA AI: OpenAI API retries exhausted',
       systemMessage: { role: 'system', content: SYSTEM_PROMPT },
+      logRetry
+    }
+  );
+}
+
+function createMediaChatInterface(client, modelName, { logRetry = null } = {}) {
+  return createRetryChatInterface(
+    (messages) => client.chat.completions.create({ model: modelName, messages }),
+    {
+      extractText: (response) => response.choices[0].message.content || '',
+      extractUsage: (response) => {
+        const raw = response.usage || {};
+        return { input_tokens: raw.prompt_tokens || 0, output_tokens: raw.completion_tokens || 0 };
+      },
+      exhaustedMessage: 'QA AI: OpenAI API retries exhausted',
+      systemMessage: { role: 'system', content: MEDIA_SYSTEM_PROMPT },
       logRetry
     }
   );
@@ -73,12 +101,38 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     appendEntry(vaultRoot, projectSlug, `build-handover: ${handoverFilePath}`);
   }
 
+  let productType = null;
+  let acceptanceCriteria = [];
+  let requestSummary = '';
+  if (handoverFilePath) {
+    try {
+      const envelope = readAndValidateHandover(handoverFilePath);
+      productType = envelope.product_type || null;
+      acceptanceCriteria = envelope.acceptance_criteria || [];
+    } catch (_) {
+      // Unreadable handover: fall through to the code-review path, which logs its own failure.
+    }
+  }
+
   const effort = agentCfg.effort || 'Normal';
   const modelName = process.env.OPENAI_MODEL || OPENAI_EFFORT_MODELS[effort] || 'gpt-4o-mini';
   const client = new OpenAI({ apiKey });
-  const chat = createChatInterface(client, modelName, { logRetry });
 
+  const MEDIA_TYPES = new Set(['image', 'gif']);
+  if (MEDIA_TYPES.has(productType)) {
+    const chat = createMediaChatInterface(client, modelName, { logRetry });
+    const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1';
+    return runQAMedia({
+      chat,
+      generateImages: (opts) => generateImages({ client, ...opts }),
+      projectSlug, vaultRoot, handoverProducer, runId,
+      productType, acceptanceCriteria, requestSummary,
+      workDir: workDir || null, imageModel
+    });
+  }
+
+  const chat = createChatInterface(client, modelName, { logRetry });
   return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath, workDir: workDir || null });
 }
 
-module.exports = { runAgent, createChatInterface };
+module.exports = { runAgent, createChatInterface, createMediaChatInterface };
