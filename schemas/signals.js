@@ -12,7 +12,8 @@ const SIGNALS = {
     APPROVED:  'qa-approved',
     BLOCK:     'qa-block',
     QUESTIONS: 'qa-questions',
-    FIX:       'qa-fix'
+    FIX:       'qa-fix',
+    IMAGE:     'qa-image'
   }
 };
 
