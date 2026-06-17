@@ -12,6 +12,7 @@ export default function CostDashboard({ visible }) {
   if (!visible) return null;
 
   const total = entries.reduce((sum, e) => sum + (e.totalUsd || 0), 0);
+  const cacheSavings = entries.reduce((sum, e) => sum + (e.cacheSavingsUsd || 0), 0);
   const lanesTotal = {};
   for (const e of entries) {
     for (const [agent, usd] of Object.entries(e.lanes || {})) {
@@ -23,6 +24,7 @@ export default function CostDashboard({ visible }) {
     <div className="cost-dashboard">
       <div className="cost-dashboard-header">
         <span className="cost-dashboard-title">Cost Dashboard</span>
+        <span className="cost-dashboard-cache-savings">${cacheSavings.toFixed(2)} saved by caching</span>
         <span className="cost-dashboard-total">${total.toFixed(2)} total</span>
       </div>
 

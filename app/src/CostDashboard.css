@@ -28,6 +28,12 @@
   color: var(--text);
 }
 
+.cost-dashboard-cache-savings {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--success);
+}
+
 .cost-lanes {
   display: flex;
   gap: 10px;
