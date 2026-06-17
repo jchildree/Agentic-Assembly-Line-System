@@ -95,3 +95,11 @@ test('report cacheSavingsUsd is 0 when no cache reads occurred', () => {
   t.add('build-ai', { provider: 'claude', tokens_in: 1000, tokens_out: 500 });
   expect(t.report().cacheSavingsUsd).toBe(0);
 });
+
+test('add bills image_usd surcharge for an image lane', () => {
+  const { CostTracker } = require('../cost-tracker');
+  const t = new CostTracker(Infinity);
+  const usd = t.add('qa-ai', { provider: 'openai', tokens_in: 0, tokens_out: 0, image_usd: 0.12 });
+  expect(usd).toBeCloseTo(0.12, 5);
+  expect(t.report().total_usd).toBeCloseTo(0.12, 5);
+});

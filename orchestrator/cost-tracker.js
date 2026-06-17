@@ -9,8 +9,8 @@ class CostTracker {
   }
 
   add(agentId, estimate) {
-    const { provider, tokens_in = 0, tokens_out = 0, tokens_cache_write = 0, tokens_cache_read = 0 } = estimate || {};
-    const usd = (provider && (tokens_in || tokens_out || tokens_cache_write || tokens_cache_read))
+    const { provider, tokens_in = 0, tokens_out = 0, tokens_cache_write = 0, tokens_cache_read = 0, image_usd = 0 } = estimate || {};
+    const usd = (provider && (tokens_in || tokens_out || tokens_cache_write || tokens_cache_read || image_usd))
       ? costUsd(provider, estimate)
       : 0;
     this._total += usd;
