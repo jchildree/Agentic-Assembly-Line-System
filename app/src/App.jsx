@@ -41,7 +41,7 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem('aal.projectHistory') || '[]'); } catch { return []; }
   });
   const [showHistory, setShowHistory] = useState(false);
-  const [loadingDone, setLoadingDone] = useState(true);
+  const [loadingDone, setLoadingDone] = useState(false);
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
@@ -78,8 +78,6 @@ export default function App() {
       setPausedRunId(id => {
         if (!id && code === 0) {
           setActiveStage('PHASE_COMPLETE');
-        } else {
-          setLoadingDone(true);
         }
         return id;
       });
@@ -161,7 +159,6 @@ export default function App() {
     setLogs([]);
     setExitCode(null);
     setActiveStage('INPUT_RUNNING');
-    setLoadingDone(false);
     setRunning(true);
     if (workDir) setShowTree(true);
     setProjectHistory(prev => {
@@ -183,7 +180,6 @@ export default function App() {
   function handleStop() {
     window.aal.stopRun();
     setRunning(false);
-    setLoadingDone(true);
   }
 
   async function handleBrowse() {
@@ -222,7 +218,6 @@ export default function App() {
     <div className="app">
       {!loadingDone && (
         <LoadingScreen
-          stageId={activeStage}
           brandName="OUROBORES"
           onComplete={() => setLoadingDone(true)}
         />

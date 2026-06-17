@@ -1,13 +1,27 @@
 import { useEffect, useState } from 'react';
-import { getLoadingPercent, getSpinDurationMs } from './loadingProgress';
+import { getSpinDurationMs } from './loadingProgress';
 import './LoadingScreen.css';
 
+const RAMP_MS = 1800;
 const EXPAND_MS = 600;
 const REVEAL_MS = 2000;
 
-export default function LoadingScreen({ stageId, brandName, onComplete }) {
+export default function LoadingScreen({ brandName, onComplete }) {
+  const [percent, setPercent] = useState(0);
   const [phase, setPhase] = useState('spin');
-  const percent = getLoadingPercent(stageId);
+
+  useEffect(() => {
+    let raf;
+    let start;
+    const tick = (now) => {
+      if (start === undefined) start = now;
+      const next = Math.min(100, Math.round(((now - start) / RAMP_MS) * 100));
+      setPercent(next);
+      if (next < 100) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   useEffect(() => {
     if (percent < 100) return;
