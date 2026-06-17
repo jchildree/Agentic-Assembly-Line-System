@@ -80,6 +80,29 @@ test('chat.sendMessage returns text and token counts', async () => {
   expect(result.response.usage.output_tokens).toBe(5);
 });
 
+test('chat.sendMessage surfaces cache_creation_input_tokens and cache_read_input_tokens', async () => {
+  mockExecFile().mockImplementationOnce((cmd, args, opts, callback) => {
+    callback(null, JSON.stringify({
+      result: 'mock response',
+      session_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      usage: { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 200, cache_read_input_tokens: 1800 }
+    }), '');
+  });
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  const result = await chat.sendMessage('hello');
+  expect(result.response.usage.cache_creation_input_tokens).toBe(200);
+  expect(result.response.usage.cache_read_input_tokens).toBe(1800);
+});
+
+test('chat.sendMessage defaults cache fields to 0 when CLI omits them', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  const result = await chat.sendMessage('hello');
+  expect(result.response.usage.cache_creation_input_tokens).toBe(0);
+  expect(result.response.usage.cache_read_input_tokens).toBe(0);
+});
+
 test('chat.sendMessage includes --dangerously-skip-permissions when autoAcceptPermissions is true', async () => {
   await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', autoAcceptPermissions: true });
   const { chat } = runBuildAI.mock.calls[0][0];
