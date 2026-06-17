@@ -29,6 +29,22 @@ describe('run-recovery', () => {
       .toThrow('No snapshot found for run: ghost-run');
   });
 
+  it('loadSnapshot reports already-completed when a cost-report with finalState exists', () => {
+    const dir = path.join(runsDir, 'run-done');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'cost-report.json'), JSON.stringify({ finalState: 'OWNER_UAT' }));
+    expect(() => loadSnapshot(runsDir, 'run-done'))
+      .toThrow('Run run-done already completed (finalState: OWNER_UAT). Nothing to resume.');
+  });
+
+  it('loadSnapshot falls back to the generic message when cost-report lacks finalState', () => {
+    const dir = path.join(runsDir, 'run-partial');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'cost-report.json'), JSON.stringify({ total_usd: 0 }));
+    expect(() => loadSnapshot(runsDir, 'run-partial'))
+      .toThrow('No snapshot found for run: run-partial');
+  });
+
   it('saveFailure writes zero cost when costReport is null', () => {
     saveFailure(runsDir, 'run-2', {
       state: 'INPUT_RUNNING',
