@@ -1,19 +1,28 @@
-const { costUsd } = require('../config/pricing');
+const { costUsd, pricingFor } = require('../config/pricing');
 
 class CostTracker {
   constructor(capUsd) {
     this._cap = (capUsd != null) ? capUsd : Infinity;
     this._total = 0;
     this._lanes = {};
+    this._cacheSavingsUsd = 0;
   }
 
   add(agentId, estimate) {
-    const { provider, tokens_in = 0, tokens_out = 0 } = estimate || {};
-    const usd = (provider && (tokens_in || tokens_out))
-      ? costUsd(provider, { tokens_in, tokens_out })
+    const { provider, tokens_in = 0, tokens_out = 0, tokens_cache_write = 0, tokens_cache_read = 0 } = estimate || {};
+    const usd = (provider && (tokens_in || tokens_out || tokens_cache_write || tokens_cache_read))
+      ? costUsd(provider, estimate)
       : 0;
     this._total += usd;
     this._lanes[agentId] = (this._lanes[agentId] || 0) + usd;
+
+    if (provider && tokens_cache_read) {
+      const { perMIn, cacheReadMultiplier = 1 } = pricingFor(provider);
+      const fullPriceUsd = (tokens_cache_read / 1_000_000) * perMIn;
+      const actualUsd = fullPriceUsd * cacheReadMultiplier;
+      this._cacheSavingsUsd += (fullPriceUsd - actualUsd);
+    }
+
     return usd;
   }
 
@@ -26,7 +35,7 @@ class CostTracker {
   overCap() { return this._total >= this._cap; }
 
   report() {
-    return { total_usd: this._total, cap_usd: this._cap, lanes: { ...this._lanes } };
+    return { total_usd: this._total, cap_usd: this._cap, lanes: { ...this._lanes }, cacheSavingsUsd: this._cacheSavingsUsd };
   }
 }
 

@@ -63,3 +63,35 @@ test('addRaw with undefined treats as 0', () => {
   t.addRaw('input-ai', undefined);
   expect(t.report().total_usd).toBe(0);
 });
+
+test('add bills cache write/read tokens through to costUsd', () => {
+  const t = new CostTracker(100);
+  const usd = t.add('build-ai', {
+    provider: 'claude', tokens_in: 0, tokens_out: 0,
+    tokens_cache_write: 1_000_000, tokens_cache_read: 1_000_000
+  });
+  expect(usd).toBeCloseTo(0.003 * 1.25 + 0.003 * 0.1);
+});
+
+test('report exposes cacheSavingsUsd: full input price minus discounted read price', () => {
+  const t = new CostTracker(100);
+  t.add('build-ai', { provider: 'claude', tokens_in: 0, tokens_out: 0, tokens_cache_write: 0, tokens_cache_read: 1_000_000 });
+  const fullPriceUsd = 0.003;
+  const actualUsd = 0.003 * 0.1;
+  expect(t.report().cacheSavingsUsd).toBeCloseTo(fullPriceUsd - actualUsd);
+});
+
+test('report cacheSavingsUsd accumulates across multiple add calls', () => {
+  const t = new CostTracker(100);
+  t.add('build-ai', { provider: 'claude', tokens_in: 0, tokens_out: 0, tokens_cache_read: 500_000 });
+  t.add('build-ai', { provider: 'claude', tokens_in: 0, tokens_out: 0, tokens_cache_read: 500_000 });
+  const fullPriceUsd = 0.003;
+  const actualUsd = 0.003 * 0.1;
+  expect(t.report().cacheSavingsUsd).toBeCloseTo(fullPriceUsd - actualUsd);
+});
+
+test('report cacheSavingsUsd is 0 when no cache reads occurred', () => {
+  const t = new CostTracker(100);
+  t.add('build-ai', { provider: 'claude', tokens_in: 1000, tokens_out: 500 });
+  expect(t.report().cacheSavingsUsd).toBe(0);
+});
