@@ -2,7 +2,9 @@
   "name": "aal-orchestrator",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "jest",
     "test:wire": "jest --testPathPattern=wire-proof",
@@ -23,6 +25,12 @@
     "openai": "4.77.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-modules-commonjs": "^7.29.7",
     "jest": "^29.7.0"
+  },
+  "jest": {
+    "transform": {
+      "app[/\\\\]src[/\\\\].+\\.(js|jsx)$": "babel-jest"
+    }
   }
 }

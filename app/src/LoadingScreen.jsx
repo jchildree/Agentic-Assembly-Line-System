@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
-// Namespace import required: loadingProgress.js is CommonJS; Rollup (vite build) can't statically resolve named imports from it.
-import * as loadingProgress from './loadingProgress';
+import { getLoadingPercent, getSpinDurationMs } from './loadingProgress';
 import './LoadingScreen.css';
-
-const { getLoadingPercent, getSpinDurationMs } = loadingProgress;
 
 const EXPAND_MS = 600;
 const REVEAL_MS = 2000;

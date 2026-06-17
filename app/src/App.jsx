@@ -4,10 +4,7 @@ import Settings, { loadAISettings } from './Settings';
 import FileTree from './FileTree';
 import CostDashboard from './CostDashboard';
 import LoadingScreen from './LoadingScreen';
-// Namespace import required: loadingProgress.js is CommonJS; Rollup (vite build) can't statically resolve named imports from it.
-import * as loadingProgress from './loadingProgress';
-
-const { STAGES, stageIndex } = loadingProgress;
+import { STAGES, stageIndex } from './loadingProgress';
 
 function buildHistory(prev, slug, dir) {
   if (!slug) return prev;
