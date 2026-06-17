@@ -18,7 +18,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
   let turnCount = 0;
-  let totalUsage = { tokens_in: 0, tokens_out: 0 };
+  let totalUsage = { tokens_in: 0, tokens_out: 0, tokens_cache_write: 0, tokens_cache_read: 0 };
 
   let handoverContent = '';
   if (inputHandoverPath && fs.existsSync(inputHandoverPath)) {
@@ -152,15 +152,19 @@ async function sendAndExtractBuild(chat, message) {
   return {
     text,
     usage: {
-      tokens_in:  usage.input_tokens  || 0,
-      tokens_out: usage.output_tokens || 0
+      tokens_in:          usage.input_tokens                || 0,
+      tokens_out:         usage.output_tokens               || 0,
+      tokens_cache_write: usage.cache_creation_input_tokens || 0,
+      tokens_cache_read:  usage.cache_read_input_tokens     || 0
     }
   };
 }
 
 function accumulate(total, delta) {
-  total.tokens_in  += delta.tokens_in  || 0;
-  total.tokens_out += delta.tokens_out || 0;
+  total.tokens_in          += delta.tokens_in          || 0;
+  total.tokens_out         += delta.tokens_out         || 0;
+  total.tokens_cache_write += delta.tokens_cache_write || 0;
+  total.tokens_cache_read  += delta.tokens_cache_read  || 0;
 }
 
 module.exports = { runBuildAI, sendAndExtractBuild };
