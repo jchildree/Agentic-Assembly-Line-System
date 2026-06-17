@@ -34,6 +34,17 @@ test('readLedger returns empty array when ledger file does not exist', () => {
   expect(readLedger(runsDir)).toEqual([]);
 });
 
+test('appendLedgerEntry round-trips an optional cacheSavingsUsd field', () => {
+  const runsDir = tmpRunsDir();
+  appendLedgerEntry(runsDir, {
+    runId: 'run-1', projectSlug: 'proj', outcome: 'complete',
+    totalUsd: 1.23, lanes: { 'build-ai': 1.23 }, cacheSavingsUsd: 0.45
+  });
+
+  const entries = readLedger(runsDir);
+  expect(entries[0].cacheSavingsUsd).toBeCloseTo(0.45);
+});
+
 test('readLedger skips malformed lines without throwing', () => {
   const runsDir = tmpRunsDir();
   fs.mkdirSync(runsDir, { recursive: true });

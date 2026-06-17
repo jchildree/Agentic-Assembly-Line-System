@@ -35,7 +35,7 @@ async function executeRun({
       if (cost.overCap()) {
         const report = cost.report();
         saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
-        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
         notifyOwner(runsDir, runId, `Cost cap exceeded ($${report.total_usd.toFixed(2)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
         console.log(`[AAL] PAUSED ${runId}`);
@@ -103,7 +103,7 @@ async function executeRun({
       if (cost.overCap()) {
         const report = cost.report();
         saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
-        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
         notifyOwner(runsDir, runId, `Cost cap exceeded ($${report.total_usd.toFixed(2)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
         console.log(`[AAL] PAUSED ${runId}`);
@@ -135,7 +135,7 @@ async function executeRun({
       if (isReturned) {
         const report = cost.report();
         saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: report });
-        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'returned', totalUsd: report.total_usd, lanes: report.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'returned', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         console.log(`[AAL] LOOPBACK ${runId}`);
       }
     } else {
@@ -173,12 +173,12 @@ async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, final
   delete process.env.AAL_AGENT_ID;
 
   if (ownerResult.event === 'pass') {
-    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
     cleanupVault('vault', projectSlug);
     return { passed: true };
   }
 
-  appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+  appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
   console.log(`[AAL] PAUSED ${runId}`);
   return { passed: false, failHandoverPath: ownerResult.failHandoverPath };
 }
@@ -241,7 +241,7 @@ if (require.main === module) {
     : () => executeRun({ runId, capUsd, adapters, projectSlug, workDir, autoAcceptPermissions, agentSettings });
 
   fn().then(async result => {
-    const finalReport = result.costReport || { total_usd: 0, lanes: {} };
+    const finalReport = result.costReport || { total_usd: 0, lanes: {}, cacheSavingsUsd: 0 };
     if (result.state === 'OWNER_UAT') {
       const uatResult = await handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath: result.envelopePath, finalReport });
       if (uatResult.passed) {
@@ -254,7 +254,7 @@ if (require.main === module) {
       }
     } else {
       if (result.state === 'PHASE_COMPLETE') {
-        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
       }
       console.log(JSON.stringify(result, null, 2));
       process.exit(result.state === 'PHASE_COMPLETE' ? 0 : 1);
