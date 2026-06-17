@@ -10,4 +10,22 @@ function envelopeRequestsMedia(envelope) {
   return envelope.acceptance_criteria.some(ac => isMediaGenerationRequest(ac.description));
 }
 
-module.exports = { isMediaGenerationRequest, envelopeRequestsMedia };
+const QA_PRODUCT_TYPES = new Set(['image', 'gif']);
+
+function productTypeRoutesToQa(productType) {
+  return QA_PRODUCT_TYPES.has(productType);
+}
+
+function envelopeRoutesToQa(envelope) {
+  if (envelope && typeof envelope.product_type === 'string') {
+    return productTypeRoutesToQa(envelope.product_type);
+  }
+  return envelopeRequestsMedia(envelope);
+}
+
+module.exports = {
+  isMediaGenerationRequest,
+  envelopeRequestsMedia,
+  productTypeRoutesToQa,
+  envelopeRoutesToQa,
+};

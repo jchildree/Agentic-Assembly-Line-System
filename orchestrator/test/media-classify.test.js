@@ -46,3 +46,46 @@ describe('isMediaGenerationRequest', () => {
     expect(envelopeRequestsMedia(envelope)).toBe(false);
   });
 });
+
+describe('productTypeRoutesToQa', () => {
+  const { productTypeRoutesToQa } = require('../media-classify');
+
+  test('image and gif route to qa-ai', () => {
+    expect(productTypeRoutesToQa('image')).toBe(true);
+    expect(productTypeRoutesToQa('gif')).toBe(true);
+  });
+
+  test('software, research_paper, architecture do not route to qa-ai', () => {
+    expect(productTypeRoutesToQa('software')).toBe(false);
+    expect(productTypeRoutesToQa('research_paper')).toBe(false);
+    expect(productTypeRoutesToQa('architecture')).toBe(false);
+  });
+
+  test('unknown or missing type does not route to qa-ai', () => {
+    expect(productTypeRoutesToQa('nope')).toBe(false);
+    expect(productTypeRoutesToQa(undefined)).toBe(false);
+  });
+});
+
+describe('envelopeRoutesToQa', () => {
+  const { envelopeRoutesToQa } = require('../media-classify');
+
+  test('product_type drives the decision when present', () => {
+    expect(envelopeRoutesToQa({ product_type: 'image' })).toBe(true);
+    expect(envelopeRoutesToQa({ product_type: 'research_paper' })).toBe(false);
+  });
+
+  test('product_type overrides acceptance_criteria keywords', () => {
+    const envelope = {
+      product_type: 'research_paper',
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Add an image of the cover.' }]
+    };
+    expect(envelopeRoutesToQa(envelope)).toBe(false);
+  });
+
+  test('falls back to keyword classifier when product_type absent', () => {
+    expect(envelopeRoutesToQa({
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Ship a gif.' }]
+    })).toBe(true);
+  });
+});

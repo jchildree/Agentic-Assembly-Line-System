@@ -6,7 +6,7 @@ const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
 const { cleanupVault } = require('./vault-cleanup');
 const { appendLedgerEntry } = require('./ledger');
-const { envelopeRequestsMedia } = require('./media-classify');
+const { envelopeRoutesToQa } = require('./media-classify');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -139,8 +139,8 @@ async function executeRun({
         console.log(`[AAL] LOOPBACK ${runId}`);
       }
     } else {
-      if (state === STATES.INPUT_COMPLETE && envelopeRequestsMedia(envelope)) {
-        console.log('[AAL] STATE ' + state + ' -> media request detected, routing to qa-ai instead of build-ai');
+      if (state === STATES.INPUT_COMPLETE && envelopeRoutesToQa(envelope)) {
+        console.log('[AAL] STATE ' + state + ' -> visual media product, routing to qa-ai instead of build-ai');
         state = STATES.QA_RUNNING;
       } else {
         state = advance(state, 'next');

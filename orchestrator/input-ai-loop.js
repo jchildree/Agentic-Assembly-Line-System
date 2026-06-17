@@ -82,14 +82,16 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     const outPath = handoverProducer.buildOutPath(vaultRoot, projectSlug, 'input-ai', 'build-ai', runId);
     const webSources = dedupeWebSources(allSources);
 
+    const productType = signal.product_type || 'software';
     const declaredLanguages = signal.languages || [];
     const permitted = loadPermittedLanguages(vaultRoot, projectSlug);
-    const outOfScope = checkCeiling(declaredLanguages, permitted);
+    const outOfScope = productType === 'software' ? checkCeiling(declaredLanguages, permitted) : null;
     const isBlocked = outOfScope && outOfScope.length > 0;
 
     const envelope = handoverProducer.buildEnvelope({
       runId, phaseId: '03', fromAgent: 'input-ai', toAgent: 'build-ai',
       status: isBlocked ? 'BLOCKED' : 'READY',
+      productType,
       languages: declaredLanguages,
       acceptanceCriteria: [{ id: 'AC-03-01', description: 'All requirements gathered and validated by Input AI.' }],
       blockers: isBlocked ? outOfScope.map(l => `Language out of scope: ${l} (not in permitted_languages)`) : [],

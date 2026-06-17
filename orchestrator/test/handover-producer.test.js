@@ -1,7 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover } = require('../handover-producer');
+const { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, buildEnvelope } = require('../handover-producer');
 
 function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'hp-test-'));
@@ -37,6 +37,35 @@ function validEnvelope(overrides = {}) {
     ...overrides
   };
 }
+
+describe('product_type on the envelope', () => {
+  test('schema accepts each valid product_type', () => {
+    for (const pt of ['software', 'image', 'gif', 'architecture', 'research_paper']) {
+      expect(() => validateEnvelope(validEnvelope({ product_type: pt }))).not.toThrow();
+    }
+  });
+
+  test('schema rejects an unknown product_type', () => {
+    expect(() => validateEnvelope(validEnvelope({ product_type: 'spreadsheet' }))).toThrow();
+  });
+
+  test('buildEnvelope sets product_type when provided', () => {
+    const env = buildEnvelope({
+      runId: 'run-001', phaseId: '03', fromAgent: 'input-ai', toAgent: 'build-ai',
+      productType: 'research_paper'
+    });
+    expect(env.product_type).toBe('research_paper');
+    expect(() => validateEnvelope(env)).not.toThrow();
+  });
+
+  test('buildEnvelope omits product_type when not provided (back-compat)', () => {
+    const env = buildEnvelope({
+      runId: 'run-001', phaseId: '03', fromAgent: 'input-ai', toAgent: 'build-ai'
+    });
+    expect('product_type' in env).toBe(false);
+    expect(() => validateEnvelope(env)).not.toThrow();
+  });
+});
 
 test('sha256File returns 64-char hex string', () => {
   const dir = tmpDir();

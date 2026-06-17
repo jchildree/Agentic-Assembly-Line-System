@@ -80,6 +80,7 @@ const PROVIDERS = {
 function buildEnvelope({
   runId, phaseId, fromAgent, toAgent,
   status = 'READY',
+  productType,
   languages = [],
   sourceFiles = [],
   acceptanceCriteria,
@@ -111,6 +112,7 @@ function buildEnvelope({
     producer_run_log: `runs/${runId}/${fromAgent}.log`,
     producer_cost_estimate_usd: costEstimateUsd
   };
+  if (productType) envelope.product_type = productType;
   if (webSources && webSources.length > 0) envelope.web_sources = webSources;
   return envelope;
 }
