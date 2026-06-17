@@ -38,8 +38,8 @@ function makeProducer() {
       acceptance_criteria: opts.acceptanceCriteria || [], blockers: opts.blockers || [],
       product_type: opts.productType, producer_cost_estimate_usd: opts.costEstimateUsd || 0
     })),
-    pinSourceFiles: jest.fn().mockImplementation((files) =>
-      files.map(f => ({ path: f, sha256: 'deadbeef' }))
+    pinSourceFiles: jest.fn().mockImplementation((relativePaths) =>
+      relativePaths.map(p => ({ path: p, sha256: 'deadbeef' }))
     )
   };
 }

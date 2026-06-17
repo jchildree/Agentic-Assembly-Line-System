@@ -91,7 +91,7 @@ async function runQAMedia({
   fs.mkdirSync(mediaDir, { recursive: true });
   const relPaths = [];
   gen.images.forEach((img, i) => {
-    const fileName = `qa-${runId}-${i + 1}.${img.ext}`;
+    const fileName = `qa-${runId}-${i + 1}.${img.ext || 'png'}`;
     fs.writeFileSync(path.join(mediaDir, fileName), img.buffer);
     relPaths.push(path.join('media', fileName));
   });
@@ -99,9 +99,7 @@ async function runQAMedia({
   const imageUsd = gen.costUsd || 0;
   const costEstimate = { provider: 'openai', tier: 'image', ...totalUsage, image_usd: imageUsd, raw: {} };
 
-  const sourceFiles = handoverProducer.pinSourceFiles(
-    relPaths.map(rel => path.join(workDir, rel))
-  ).map((pinned, i) => ({ path: relPaths[i], sha256: pinned.sha256 }));
+  const sourceFiles = handoverProducer.pinSourceFiles(relPaths, workDir);
 
   const reportDir = path.join(vaultRoot, projectSlug, 'docs');
   fs.mkdirSync(reportDir, { recursive: true });
