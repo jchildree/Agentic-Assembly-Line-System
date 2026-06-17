@@ -1,8 +1,8 @@
 const { esc } = require('./html-utils');
 
 function buildQAReport({ runId, projectSlug, verdict, findings, openIssues, buildReportRef }) {
-  const verdictLabel = { approved: 'APPROVED', blocked: 'BLOCKED', questions: 'QUESTIONS FOR INPUT AI' };
-  const verdictClass = { approved: 'approved', blocked: 'blocked', questions: 'questions' };
+  const verdictLabel = { approved: 'APPROVED', blocked: 'BLOCKED', questions: 'QUESTIONS FOR INPUT AI', media: 'MEDIA GENERATED' };
+  const verdictClass = { approved: 'approved', blocked: 'blocked', questions: 'questions', media: 'approved' };
 
   const findingRows = (findings || []).map(f =>
     `<tr><td>${esc(f.severity || 'info')}</td><td>${esc(f.description)}</td></tr>`
