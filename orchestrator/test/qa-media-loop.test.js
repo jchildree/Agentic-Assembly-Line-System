@@ -117,3 +117,19 @@ test('falls back to RETURNED when image generation throws', async () => {
   const { envelope } = args.handoverProducer.writeHandover.mock.calls[0][0];
   expect(envelope.blockers.join(' ')).toContain('content policy violation');
 });
+
+test('source_files paths use forward slashes regardless of platform', async () => {
+  const args = baseArgs();
+  await runQAMedia(args);
+  const pinned = args.handoverProducer.pinSourceFiles.mock.calls[0][0];
+  expect(pinned[0]).toBe('media/qa-run-img-01-1.png');
+  expect(pinned[0]).not.toContain('\\');
+});
+
+test('gif product records the still-frame limitation as an open issue', async () => {
+  const args = baseArgs({ productType: 'gif' });
+  const result = await runQAMedia(args);
+  expect(result.envelopeStatus).toBe('READY');
+  const reportPath = path.join(args.vaultRoot, 'proj', 'docs', 'qa-report-run-img-01.html');
+  expect(fs.readFileSync(reportPath, 'utf8')).toContain('single still frame');
+});

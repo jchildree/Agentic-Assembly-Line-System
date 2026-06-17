@@ -93,7 +93,7 @@ async function runQAMedia({
   gen.images.forEach((img, i) => {
     const fileName = `qa-${runId}-${i + 1}.${img.ext || 'png'}`;
     fs.writeFileSync(path.join(mediaDir, fileName), img.buffer);
-    relPaths.push(path.join('media', fileName));
+    relPaths.push(path.join('media', fileName).replace(/\\/g, '/'));
   });
 
   const imageUsd = gen.costUsd || 0;
