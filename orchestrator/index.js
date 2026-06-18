@@ -1,12 +1,13 @@
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostGate }     = require('./cost-gate');
-const { saveFailure, saveCheckpoint, loadSnapshot } = require('./run-recovery');
+const { saveFailure, saveCheckpoint, loadSnapshot, markFinalState } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
 const { cleanupVault } = require('./vault-cleanup');
 const { appendLedgerEntry } = require('./ledger');
 const { envelopeRoutesToQa } = require('./media-classify');
+const { evaluateCapBoundary } = require('./cap-guard');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -41,6 +42,31 @@ async function executeRun({
         console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
+      }
+
+      // Predictive cap pause (Phase 10 Task 5, ADR-022): if a per-phase cost
+      // estimate is configured and spending it would push the run past the cap,
+      // pause at this boundary BEFORE the phase runs -- so the overspend never
+      // happens. Reuses the existing snapshot/resume path (advance 'cap'). Only
+      // active when an estimate is configured, so runs without per-phase caps
+      // keep their prior behavior.
+      const phaseEstimateUsd = Number(agentSettings[agentId] && agentSettings[agentId].costCap);
+      if (Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0) {
+        const decision = evaluateCapBoundary({
+          capUsd,
+          spentSoFarUsd: cost.report().total_usd,
+          nextPhaseEstimateUsd: phaseEstimateUsd
+        });
+        if (!decision.proceed) {
+          const report = cost.report();
+          saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_would_exceed' });
+          appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_would_exceed', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+          telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+          notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${decision.projectedUsd} > cap $${decision.capUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+          console.log(`[AAL] PAUSED ${runId}`);
+          state = advance(state, 'cap');
+          break;
+        }
       }
 
       process.env.AAL_AGENT_ID = agentId;
@@ -173,11 +199,20 @@ async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, final
   delete process.env.AAL_AGENT_ID;
 
   if (ownerResult.event === 'pass') {
+    markFinalState(runsDir, runId, STATES.PHASE_COMPLETE);
     appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
     cleanupVault('vault', projectSlug);
     return { passed: true };
   }
 
+  // OWNER_UAT --fail--> INPUT_RUNNING: persist a resumable snapshot so the
+  // failed run can re-enter the pipeline with the UAT fail handover as input.
+  saveFailure(runsDir, runId, {
+    state: advance(STATES.OWNER_UAT, 'fail'),
+    envelopePath: ownerResult.failHandoverPath || null,
+    costReport: finalReport,
+    reason: 'uat_fail'
+  });
   appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
   console.log(`[AAL] PAUSED ${runId}`);
   return { passed: false, failHandoverPath: ownerResult.failHandoverPath };

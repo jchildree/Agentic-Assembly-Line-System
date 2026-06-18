@@ -62,6 +62,50 @@ test('cost cap breach -> ABORTED + snapshot written', async () => {
   expect(entry.outcome).toBe('cap_breach');
 });
 
+// Phase 10 Task 5: predictive cap pause -- pause BEFORE a phase whose estimate
+// would breach the cap, so its cost is never spent (contrast with the reactive
+// cap_breach which only halts AFTER the overspend).
+test('predictive cap pause: stops before build, does not spend it', async () => {
+  // cap 2.50; input spends 1; build per-phase estimate (costCap) 3 -> 1 + 3 > 2.5
+  const agentSettings = { 'build-ai': { costCap: 3 } };
+  const result = await executeRun({
+    runId: 'run-pred', capUsd: 2.5, adapters: okAdapters(), runsDir, logsDir, agentSettings
+  });
+  expect(result.state).toBe('ABORTED');
+  // build never ran -- only input's cost (1) recorded, not 1 + 2 = 3
+  expect(result.total_usd).toBeCloseTo(1);
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-pred', 'snapshot.json'), 'utf8'));
+  expect(cp.reason).toBe('cap_would_exceed');
+  expect(cp.state).toBe('BUILD_RUNNING');
+  const entry = readLedger(runsDir).find(e => e.runId === 'run-pred');
+  expect(entry.outcome).toBe('cap_would_exceed');
+});
+
+// Predictive pause stays OFF when no per-phase estimate is configured (backward
+// compatible: existing runs that do not set agentSettings are unaffected).
+test('no predictive pause without a configured per-phase estimate', async () => {
+  const result = await executeRun({
+    runId: 'run-nopred', capUsd: 100, adapters: okAdapters(), runsDir, logsDir
+  });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(result.total_usd).toBeCloseTo(4);
+});
+
+// Per-phase estimates configured but comfortably under the cap -> run still
+// completes (the predictive check must not pause a run it can afford).
+test('configured per-phase estimates under cap do not pause the run', async () => {
+  const agentSettings = {
+    'input-ai': { costCap: 1 },
+    'build-ai': { costCap: 3 },
+    'qa-ai':    { costCap: 1 }
+  };
+  const result = await executeRun({
+    runId: 'run-underclap', capUsd: 100, adapters: okAdapters(), runsDir, logsDir, agentSettings
+  });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(result.total_usd).toBeCloseTo(4);
+});
+
 // REQ-006: resume from snapshot continues from last state
 test('resume from ABORTED snapshot with raised cap reaches OWNER_UAT', async () => {
   await executeRun({ runId: 'run-003', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
