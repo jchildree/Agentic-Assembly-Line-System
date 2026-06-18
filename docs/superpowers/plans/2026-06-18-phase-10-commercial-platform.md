@@ -1,0 +1,223 @@
+# Phase 10 -- Commercial Platform (Subscription + Metered Reseller) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** DORMANT (gated on ADR-021, ADR-022, ADR-023 reaching ACCEPTED). Do not start engineering until all three are ratified.
+
+**Goal:** Let strangers sign up, pay, and run the Agentic Assembly Line without ever holding a provider key. One interface takes the money; the backend meters real token spend per user, drains a prepaid wallet, and enforces cost caps so no user (or bug, or attacker) can bill the operator's real Claude/Google/OpenAI accounts beyond a hard ceiling.
+
+---
+
+## Corrected Premise (read first)
+
+The original idea -- "each user gets their own API key generated for Claude, Google and OpenAI, and every $100 splits 15/35/50 to each AI" -- is not buildable as literally stated, and the design below replaces it:
+
+- **No per-user provider keys.** Anthropic, Google, and OpenAI do not expose an API to mint an end-user-scoped paid key on signup. The operator holds ONE org account per provider. Users receive a token to the operator's gateway, never a real provider key.
+- **The 15/35/50 split is not a payout.** Providers are paid per token consumed, not a fixed percentage. The split is an internal cost-budget envelope used for forecasting and invoice reconciliation, not a money transfer to each AI.
+- **Real model:** a metered reseller. Stripe collects user money -> operator -> a self-hosted LiteLLM gateway meters each user's token spend against a prepaid wallet -> the operator pays provider invoices from pooled revenue. Margin = what the user pays minus actual metered token cost.
+
+---
+
+## Locked Decisions (from design grill, 2026-06-18)
+
+| # | Decision | Choice |
+|---|----------|--------|
+| Q1 | Billing model | Hybrid: flat tiered subscription + prepaid metered wallet + on-demand top-up |
+| Q2 | Wallet split semantics | Single balance + per-provider cost attribution (NOT siloed sub-wallets). 15/35/50 = expected-mix forecast, gate on total balance only |
+| Q3 | Gateway | Self-hosted LiteLLM, custom wallet/Stripe/auth wrap |
+| Q4 | Product unit | Sell AAL runs (not raw token access). Run = Input -> Build -> QA -> UAT |
+| Q5 | "Runs remaining" | Dynamic estimate = floor(balance / avg_run_cost), avg_run_cost self-corrects from the user's completed-run history; reload recomputes upward |
+| Q6 | Cap overflow | Checkpoint + resume; pause at phase boundary (reuse `run-recovery.js` + handover producer) |
+| Q7 | Flat sub buys | Tiered limits/features (concurrency, retention, seats, SLA) + small included run quota; sub NEVER gates AI spend |
+| Q8 | Isolation | Row-level + namespace on shared infra; structural `tenant_id` filter; new ADR (021) |
+| Q9 | Surface | Web app for billing/onboarding; Electron desktop as authenticated pro client of the same backend |
+| Q10 | Auth | OAuth social (Google primary) + email magic-link fallback (web); browser-redirect OAuth + refresh token in OS keychain (desktop); short-lived JWT carries `tenant_id` + sub-tier claims |
+| Q11 | Provider key custody | GCP Secret Manager holds real keys; per-tenant LiteLLM virtual keys; gateway hard budget = wallet balance + tight buffer, re-synced on top-up; desktop holds JWT only |
+| Q12 | Desktop UX | Claude-Code-style interactive agent experience, but model endpoint = operator gateway (OpenAI-compatible), authed by JWT -- never direct-to-provider, never a local key |
+| Q13 | Stripe | Three flows: Subscriptions (recurring), PaymentIntent off saved method (top-up), manual-capture auth-hold PaymentIntent (pay-per-run-at-cap). Wallet credited ONLY by verified webhook |
+| Q14 | Abuse/trial | Prepaid-first; small trial credit gated behind Google-verified signup + Stripe card validation; min top-up; Stripe Radar; three independent spend ceilings |
+
+---
+
+## Economic Invariants (the business must hold these)
+
+Two COGS buckets, two revenue levers; never cross-subsidize:
+
+```
+VARIABLE cost = AI tokens (per run)         -> paid by WALLET markup  -> margin per run
+FIXED   cost  = servers, LiteLLM host, DB,  -> paid by FLAT SUB       -> margin per user
+                storage, bandwidth, Stripe fees
+```
+
+- **Sub price floor:** `sub_price >= (monthly_infra_total / active_users) / target_margin`. Below the floor, every new user loses money -> growth = bleeding. This is the number that makes servers scale WITH user growth.
+- **Included-quota guard:** `sub_price - (included_runs x max_run_cost_cap x token_cost) - infra_per_user > 0` must hold even if every included run hits max cap.
+- **Three independent spend ceilings** (a cost bomb must defeat all three):
+  1. Per-run cost cap (user-entered).
+  2. Per-tenant daily spend ceiling (operator-set).
+  3. Per-virtual-key gateway budget (LiteLLM, = balance + tight buffer).
+- **Wallet is credited ONLY on a signature-verified Stripe webhook**, never on a client "payment succeeded." Idempotency keys + a unique ledger constraint prevent double-credit on webhook retries.
+- **Prepaid-first** = money converts to tokens only after it clears -> structurally low chargeback exposure, full usage evidence per dispute.
+
+---
+
+## Architecture Overview
+
+```
+            +-------------------+        +-------------------+
+  Web app   |  Auth (OAuth +    |        |  Stripe           |
+ (billing)  |  magic-link)      |        |  Subscriptions /  |
+            |  issues JWT       |        |  PaymentIntent /  |
+            |  {tenant_id,tier} |        |  auth-hold        |
+            +---------+---------+        +---------+---------+
+                      |  JWT                       |  webhooks (source of truth)
+                      v                            v
+            +-------------------------------------------------+
+            |  Backend (tenant layer + wallet + run orch)     |
+            |  - structural WHERE tenant_id = ? (row-level)   |
+            |  - wallet ledger (credit/debit, attribution)    |
+            |  - run lifecycle, cap check at phase boundary   |
+            |  - reuses run-recovery.js + handover-producer   |
+            +-----------------+-------------------------------+
+                              | per-tenant virtual key
+                              v
+            +-------------------------------------------------+
+            |  LiteLLM gateway (self-hosted)                  |
+            |  - per-key budget + RPM/TPM caps                |
+            |  - swaps virtual key -> REAL key server-side    |
+            |  - spend logs feed the ledger                   |
+            +-----------------+-------------------------------+
+                              | real keys read at runtime
+                              v
+            +-------------------+   GCP Secret Manager (real Claude/Google/OpenAI keys)
+            |  Claude / Google  |   - only gateway process reads, via workload identity
+            |  / OpenAI         |   - never in .env, DB, client, or logs
+            +-------------------+
+
+  Desktop (Electron): Claude-Code-style UX, endpoint = gateway URL, JWT in OS keychain.
+                      Holds NO virtual key, NO real key. All provider calls server-side.
+```
+
+---
+
+## Wallet Ledger Shape
+
+One append-only ledger, every row tenant-scoped:
+
+```
+tenant_id | ts | kind        | provider | model | tokens_in | tokens_out |
+          |    | (debit/     |          |       |           |            |
+          |    |  credit)    |          |       |           |            |
+provider_cost_usd | marked_up_price_usd | wallet_balance_after | run_id | stripe_ref | idem_key
+```
+
+- `provider_cost_usd` = what the provider charges the operator (from `config/pricing.js`).
+- `marked_up_price_usd` = what drains the wallet (cost x margin multiplier).
+- Sum by provider -> reconcile against provider invoices (this is where 15/35/50 is validated, fleet-wide).
+- Sum by user -> burn rate + `avg_run_cost` for the dynamic runs-remaining estimate.
+- `credit` rows carry `stripe_ref` + `idem_key`; unique constraint on `idem_key` blocks double-credit.
+
+This extends Phase 09 (Cost Ledger), it does not replace it.
+
+---
+
+## Web Surface Layout (approved)
+
+```
++---------------------------------------------------+
+| AAL          Wallet: $42.18  ~9 runs   [Top up]  |  always-visible balance + dynamic runs
++----------+----------------------------------------+
+| New Run  |  RUN: "build me X"      cap $[ 5.00 ]  |  cost cap entry per run
+| History  |  [============>------] QA phase 3/4    |  live phase progress (Input/Build/QA/UAT)
+| Wallet   |  spend so far: $3.10  est left: $1.90  |  live cap burn-down
+| Account  |  artifacts: handover.md, build.zip      |
+| Billing  |  [Resume] (shown when paused at cap)    |  resume after cap-hit pause
++----------+----------------------------------------+
+```
+
+Sidebar: New Run / History / Wallet / Account / Billing. Top bar: live balance + dynamic runs-remaining + Top up. Run view: cap entry, live 4-phase bar, burn-down, artifacts, Resume on cap-pause.
+
+---
+
+## Gating ADRs (write + ratify BEFORE engineering)
+
+- **ADR-021 -- Tenant Isolation Model.** Row-level + namespace on shared infra. Mandatory `tenant_id` on every wallet/ledger/run/artifact row and every vault path (`vault/<tenant_id>/...`, filesystem-safe slug, no spaces). Enforced at a single data-access layer that injects `WHERE tenant_id = ?` so no query can omit it. Builds on ADR-002 (Vault ACL). Gate-blocker: cross-tenant read is the #1 SaaS breach.
+- **ADR-022 -- Metered Reseller Billing & Wallet Architecture.** Hybrid sub + prepaid wallet + top-up + pay-per-run-at-cap. Single-balance + per-provider attribution. Three Stripe flows. Webhook-as-source-of-truth + idempotency. Economic invariants above.
+- **ADR-023 -- Provider Key Custody & Gateway Indirection.** GCP Secret Manager for real keys; per-tenant LiteLLM virtual keys; two independent spend ceilings at gateway + wallet; key rotation without client impact; log scrubbing of Authorization headers/key values.
+
+Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row is updated alongside ratification.
+
+---
+
+## Implementation Tasks (high level -- expand per task when UNBLOCKED)
+
+> Detailed TDD steps to be written per task once ADR-021/022/023 are ACCEPTED. Ordering reflects dependency.
+
+## Task 1: Tenant data-access layer (ADR-021)
+- [ ] Repository/data layer that injects `tenant_id` from the verified JWT on every read/write; no call site can pass an unscoped query.
+- [ ] Migrate existing run/artifact/ledger access behind it; vault paths namespaced by tenant slug.
+- [ ] Test: a query missing tenant scope fails closed (returns nothing / throws), and tenant A cannot read tenant B fixtures.
+
+## Task 2: LiteLLM gateway + GCP Secret Manager (ADR-023)
+- [ ] Self-host LiteLLM; load real provider keys from GCP Secret Manager via workload identity (never `.env`/DB/logs).
+- [ ] Per-tenant virtual key minting; map JWT -> virtual key server-side.
+- [ ] Per-key budget + RPM/TPM caps; log scrubbing for auth headers + key values.
+- [ ] Test: virtual key never returns the real key; spend past key budget is refused at the gateway.
+
+## Task 3: Wallet + ledger (ADR-022)
+- [ ] Append-only tenant-scoped ledger (shape above); extends Phase 09 cost ledger.
+- [ ] Debit on metered spend (cost x margin); per-provider attribution recorded.
+- [ ] `avg_run_cost` + dynamic runs-remaining computation; fleet-default seed for new users.
+- [ ] Test: balance gates on total only; runs-remaining recomputes after each completed run and on credit.
+
+## Task 4: Stripe integration (ADR-022)
+- [ ] Subscriptions (tier + included quota); webhook flips tier on paid/past_due/canceled.
+- [ ] Top-up PaymentIntent off saved method; auto-refill at low balance.
+- [ ] Manual-capture auth-hold for pay-per-run-at-cap (authorize cap, capture real cost, release rest).
+- [ ] Wallet credited ONLY on signature-verified webhook; idempotency key + unique ledger constraint.
+- [ ] Test: a spoofed client "success" credits nothing; a replayed webhook credits once.
+
+## Task 5: Run lifecycle with cost cap (Q4, Q6)
+- [ ] Per-run cost cap entry; pre-phase estimate; pause at phase boundary when `spend_so_far + next_phase_estimate > cap`.
+- [ ] Persist pause state via `run-recovery.js` + handover producer; Resume on top-up.
+- [ ] Per-tenant daily spend ceiling as third backstop.
+- [ ] Test: a run that would exceed cap pauses at the boundary with a clean checkpoint and resumes from the same phase.
+
+## Task 6: Auth (Q8/Q10)
+- [ ] OAuth social (Google) + email magic-link (web); browser-redirect OAuth + refresh token in OS keychain (desktop).
+- [ ] Short-lived JWT carrying `tenant_id` + sub-tier; backend validates signature, extracts tenant (feeds Task 1).
+- [ ] Test: desktop holds only JWT; expired/forged tenant claim is rejected.
+
+## Task 7: Web surface (Q9 layout)
+- [ ] Signup -> Stripe checkout -> dashboard; always-visible balance + dynamic runs + Top up.
+- [ ] New Run (cap entry), History, Wallet, Account, Billing; live 4-phase bar + burn-down + Resume.
+
+## Task 8: Desktop client (Q9/Q12)
+- [ ] Electron Claude-Code-style agent UX pointed at gateway URL (OpenAI-compatible), authed by JWT.
+- [ ] No provider key, no virtual key on the machine; all provider calls server-side.
+
+## Task 9: Abuse + trial controls (Q11/Q14)
+- [ ] Trial credit gated behind Google-verified signup + Stripe card validation (auth, no charge).
+- [ ] Minimum top-up; Stripe Radar; per-tenant daily ceiling; session/device limits per tier.
+- [ ] Test: Sybil signup cannot farm trial credit without per-account verification cost exceeding the credit.
+
+---
+
+## Success Criteria (Phase 10 FOCUS -> COMPLETE)
+
+| Criterion | Description | Pass / Open |
+|-----------|-------------|-------------|
+| C10-01 | No real provider key reachable from any client; gateway-only custody | open |
+| C10-02 | Cross-tenant read impossible (structural filter; fails closed) | open |
+| C10-03 | Wallet credited only via verified Stripe webhook; no double-credit on replay | open |
+| C10-04 | Run pauses at phase boundary on cap-hit and resumes after top-up | open |
+| C10-05 | Three spend ceilings independently enforced (run cap, daily, gateway key) | open |
+| C10-06 | Sub price >= computed infra floor; included quota guard holds at worst case | open |
+| C10-07 | Per-provider attribution reconciles against provider invoices | open |
+| C10-08 | Desktop delivers Claude-Code UX with JWT-only auth, no local key | open |
+
+## Open Items / Numbers To Set Before Launch
+- Concrete sub tiers + price (apply the infra-floor formula to real infra cost).
+- Margin multiplier per provider.
+- Included run quota count + max run cost cap.
+- Minimum top-up amount; trial credit amount.
+- Per-tenant daily spend ceiling.

@@ -13,5 +13,6 @@ Single source of truth for phase status. All other documents defer to this on co
 | 07 | Integration and Ratification | COMPLETE | All above | Plan v1.1 |
 | 08 | Architecture Deepening | COMPLETE | ADR-019, ADR-020 | Plan 2026-06-13 |
 | 09 | Cost Ledger and Dashboard | COMPLETE | -- (builds on ADR-003, no new gate) | Plan 2026-06-15 |
+| 10 | Commercial Platform (Subscription + Metered Reseller) | FOCUS | ADR-021, ADR-022, ADR-023 (all ACCEPTED) | Plan 2026-06-18 |
 
 Update this table first; prose updates follow. At most one phase may hold FOCUS (enforced by `.claude/skills/phase/check-focus-invariant.sh`).

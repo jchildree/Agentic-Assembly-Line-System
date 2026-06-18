@@ -26,10 +26,13 @@ All Architectural Decision Records for the Agentic Assembly Line project.
 - [[ADR-016 Run Snapshot and Resume Policy]] -- run snapshot schema, resume via --resume flag, non-resumable conditions (ACCEPTED 2026-06-01)
 - [[ADR-017 Audit Log Schema and Retention]] -- credential-use.jsonl schema, agent read prohibition, 90-day retention (ACCEPTED 2026-06-01)
 - [[ADR-018 Adapter SDK Version Pinning Contract]] -- exact version pins, three-gate upgrade process (ACCEPTED 2026-06-01)
+- [[ADR-021 Tenant Isolation Model]] -- row-level + namespace isolation, structural tenant_id filter, fails closed (ACCEPTED 2026-06-18)
+- [[ADR-022 Metered Reseller Billing and Wallet Architecture]] -- hybrid sub + prepaid wallet + 3 Stripe flows, webhook-sourced credit, sell runs not tokens (ACCEPTED 2026-06-18)
+- [[ADR-023 Provider Key Custody and Gateway Indirection]] -- GCP Secret Manager, per-tenant LiteLLM virtual keys, 3 spend ceilings, JWT-only desktop (ACCEPTED 2026-06-18)
 
 ## Active ADRs (PROPOSED)
 
-None -- all ADRs ratified as of 2026-06-01. New proposals are added here before Owner ratification.
+None -- all ADRs ratified as of 2026-06-18. New proposals are added here before Owner ratification.
 
 ## Draft ADRs (not yet ratified)
 
