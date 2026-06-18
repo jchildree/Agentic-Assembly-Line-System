@@ -187,10 +187,11 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - [x] Test (pure layer): exceed-cap -> pause verdict; within/at-cap -> proceed; estimate from history vs fleet seed. End-to-end run pause/resume test belongs to the integration step.
 
 ## Task 6: Auth (Q8/Q10)
-- [ ] OAuth social (Google) + email magic-link (web); browser-redirect OAuth + refresh token in OS keychain (desktop).
-- [ ] Short-lived JWT carrying `tenant_id` + sub-tier; backend validates signature, extracts tenant (feeds Task 1).
-- [ ] Test: desktop holds only JWT; expired/forged tenant claim is rejected.
-- [ ] (Carried from Task 1) Migrate `hooks/vault-acl.js` to tenant-namespaced paths using `tenant-scope.scopedPath`: tenant becomes the outer path segment ahead of the project slug, resolved from the verified JWT `tenant_id`. Update the existing ACL tests for the new segment layout in the same pass. This is the deferred half of Task 1.
+- [x] Token-authentication seam: `orchestrator/auth.js` (`createTokenAuthenticator(verifyFn)` -> `authenticate(token)` -> `{tenantContext, tier, claims}`). Injected verify fn (no crypto, no JWT dep here); fail-closed -- verify failure propagates, missing/forged tenant_id rejected via `createTenantContext`. 13 tests, reviewed. Commit 82e4af3.
+- [ ] OAuth social (Google) + email magic-link (web); browser-redirect OAuth + refresh token in OS keychain (desktop). EXTERNAL integration (providers + HTTP server + desktop keychain) -- out of in-repo TDD scope; wires the real verify fn (jsonwebtoken/jose) into the seam at app composition.
+- [ ] Make `executeRun` tenant-aware: thread the `tenantContext` from `authenticate` into the run loop. This is the convergence unlock for the two deferred wirings below.
+- [ ] (Carried from Task 5) Wire `daily-ceiling` (spentToday + evaluateDailyCeiling) into the run loop using the threaded tenant context.
+- [ ] (Carried from Task 1) Migrate `hooks/vault-acl.js` to tenant-namespaced paths via `tenant-scope.scopedPath`: tenant becomes the outer path segment ahead of the project slug, from the verified `tenant_id`. Update existing ACL tests for the new segment layout in the same pass.
 
 ## Task 7: Web surface (Q9 layout)
 - [ ] Signup -> Stripe checkout -> dashboard; always-visible balance + dynamic runs + Top up.
