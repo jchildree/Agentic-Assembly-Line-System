@@ -165,10 +165,11 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - [ ] Test: virtual key never returns the real key; spend past key budget is refused at the gateway.
 
 ## Task 3: Wallet + ledger (ADR-022)
-- [ ] Append-only tenant-scoped ledger (shape above); extends Phase 09 cost ledger.
-- [ ] Debit on metered spend (cost x margin); per-provider attribution recorded.
-- [ ] `avg_run_cost` + dynamic runs-remaining computation; fleet-default seed for new users.
-- [ ] Test: balance gates on total only; runs-remaining recomputes after each completed run and on credit.
+- [x] Append-only tenant-scoped ledger (unified credit/debit rows): provided by `orchestrator/tenant-ledger.js` (Task 1); extends Phase 09 cost ledger.
+- [x] Debit on metered spend (cost x margin) + idempotent credit + derived balance: `orchestrator/wallet.js` (`creditWallet`, `debitWallet`, `balanceOf`, `hasSufficientBalance`). 11 tests. Commit 9172551.
+- [x] `avg_run_cost` (mean of per-run debit sums, fleet-default seed) + dynamic `runsRemaining`: `orchestrator/runs-estimator.js`. 10 tests. Commit a8cc12b.
+- [x] Tests: balance gates on total only (`hasSufficientBalance`); runs-remaining recomputes from ledger history + on credit (derived, not stored). Cross-tenant isolation covered.
+- Note: per-provider attribution is recorded on each debit row (`provider` field); fleet-wide reconciliation reporting (sum by provider vs invoices) is a downstream dashboard concern, not part of this task.
 
 ## Task 4: Stripe integration (ADR-022)
 - [ ] Subscriptions (tier + included quota); webhook flips tier on paid/past_due/canceled.
