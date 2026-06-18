@@ -8,7 +8,7 @@
 const path = require('path');
 
 const ledger = require('./ledger');
-const { TenantScopeError } = require('./tenant-scope');
+const { createTenantContext, TenantScopeError } = require('./tenant-scope');
 
 // Fail closed: only accept a value shaped like a createTenantContext() result.
 // A raw tenant-id string is rejected on purpose -- callers must resolve a
@@ -22,7 +22,12 @@ function requireTenantContext(tenantContext) {
   ) {
     throw new TenantScopeError('tenant context is required (fail closed)');
   }
-  return tenantContext.tenantId;
+  // Re-validate the slug via the single source of truth (ADR-021). A hand-built
+  // context that bypassed createTenantContext could carry an unsafe slug (e.g.
+  // a traversal token like '../evil'); createTenantContext throws
+  // TenantScopeError on any non-filesystem-safe slug, closing that hole.
+  const validated = createTenantContext(tenantContext.tenantId);
+  return validated.tenantId;
 }
 
 function scopedRunsDir(baseRunsDir, tenantId) {

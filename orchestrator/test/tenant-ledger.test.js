@@ -99,4 +99,11 @@ describe('tenant-ledger', () => {
     expect(() => readTenantLedger(baseRunsDir, undefined)).toThrow(TenantScopeError);
     expect(() => readTenantLedger(baseRunsDir, {})).toThrow(TenantScopeError);
   });
+
+  test('fail closed: hand-built context with a traversal token throws TenantScopeError', () => {
+    expect(() => appendTenantLedgerEntry(baseRunsDir, { tenantId: '../evil' }, { a: 1 }))
+      .toThrow(TenantScopeError);
+    expect(() => readTenantLedger(baseRunsDir, { tenantId: '../evil' }))
+      .toThrow(TenantScopeError);
+  });
 });
