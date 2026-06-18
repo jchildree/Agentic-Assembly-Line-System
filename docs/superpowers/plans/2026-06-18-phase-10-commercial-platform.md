@@ -183,7 +183,7 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - [x] Pure cap-decision logic: `orchestrator/cap-guard.js` (`phaseCostEstimate` history/seed estimate; `evaluateCapBoundary` -> proceed/pause verdict with projected/remaining/shortfall, equal-at-cap proceeds, float-safe). 16 tests. Commit f85d05d (+ zero-seed boundary test).
 - [x] Wire `evaluateCapBoundary` into the live run loop (`orchestrator/index.js`): a predictive pre-phase check using `agentSettings[agentId].costCap` as the per-phase estimate; on a pause verdict it stops at the boundary BEFORE the phase spends, with a new `cap_would_exceed` outcome. Additive + backward-compatible (off when no per-phase estimate configured). Integration-reviewed; full suite green.
 - [x] Persist pause state + resume on top-up: reuses the existing snapshot/`saveFailure`/`resumeRun` path (no allowlist on reason), so `cap_would_exceed` resumes identically to `cap_breach` -- pauses at the RUNNING state, resume re-runs that phase.
-- [ ] Per-tenant daily spend ceiling as third backstop (depends on wallet daily aggregation; still pending).
+- [x] Per-tenant daily spend ceiling (third backstop): `orchestrator/daily-ceiling.js` (`spentToday` UTC-day debit sum from the tenant ledger + `evaluateDailyCeiling` pure decision; deterministic injected `nowIso`). 11 tests, reviewed. Commit 685295a. Run-loop wiring deferred to the tenant-aware integration (Task 6), since `executeRun` is not tenant-scoped until auth lands.
 - [x] Test (pure layer): exceed-cap -> pause verdict; within/at-cap -> proceed; estimate from history vs fleet seed. End-to-end run pause/resume test belongs to the integration step.
 
 ## Task 6: Auth (Q8/Q10)
