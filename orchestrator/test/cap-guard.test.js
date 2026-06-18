@@ -28,6 +28,11 @@ describe('phaseCostEstimate', () => {
     expect(phaseCostEstimate([NaN, 'x', -1, Infinity], 7)).toBe(7.0);
   });
 
+  test('allows a fleet default of exactly 0 (no history, zero seed -> 0)', () => {
+    expect(phaseCostEstimate([], 0)).toBe(0);
+    expect(phaseCostEstimate([NaN, 'x'], 0)).toBe(0);
+  });
+
   test('throws on a negative fleetDefaultUsd', () => {
     expect(() => phaseCostEstimate([], -1)).toThrow();
   });

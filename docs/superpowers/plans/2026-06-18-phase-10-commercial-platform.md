@@ -180,10 +180,11 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - Deferred to app composition (out of unit scope): wiring the REAL `stripe` SDK instance + HTTP endpoint that calls `verifyWebhook` then `handleStripeEvent`; auto-refill trigger (a balance-threshold policy on top of `createTopUp`).
 
 ## Task 5: Run lifecycle with cost cap (Q4, Q6)
-- [ ] Per-run cost cap entry; pre-phase estimate; pause at phase boundary when `spend_so_far + next_phase_estimate > cap`.
-- [ ] Persist pause state via `run-recovery.js` + handover producer; Resume on top-up.
-- [ ] Per-tenant daily spend ceiling as third backstop.
-- [ ] Test: a run that would exceed cap pauses at the boundary with a clean checkpoint and resumes from the same phase.
+- [x] Pure cap-decision logic: `orchestrator/cap-guard.js` (`phaseCostEstimate` history/seed estimate; `evaluateCapBoundary` -> proceed/pause verdict with projected/remaining/shortfall, equal-at-cap proceeds, float-safe). 16 tests. Commit f85d05d (+ zero-seed boundary test).
+- [~] Wire `evaluateCapBoundary` into the live run loop (`orchestrator/index.js`): evaluate BEFORE each phase using `phaseCostEstimate`; on a pause verdict, stop at the boundary. DEFERRED to an integration step (touches the existing run loop + its suite; same risk profile as the vault-acl cutover).
+- [~] Persist pause state via `run-recovery.js` + handover producer; Resume on top-up. Integration step (pairs with the run-loop wiring above).
+- [ ] Per-tenant daily spend ceiling as third backstop (depends on wallet daily aggregation; schedule with the integration step).
+- [x] Test (pure layer): exceed-cap -> pause verdict; within/at-cap -> proceed; estimate from history vs fleet seed. End-to-end run pause/resume test belongs to the integration step.
 
 ## Task 6: Auth (Q8/Q10)
 - [ ] OAuth social (Google) + email magic-link (web); browser-redirect OAuth + refresh token in OS keychain (desktop).
