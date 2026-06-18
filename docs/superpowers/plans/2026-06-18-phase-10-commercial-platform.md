@@ -153,9 +153,10 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 > Detailed TDD steps to be written per task once ADR-021/022/023 are ACCEPTED. Ordering reflects dependency.
 
 ## Task 1: Tenant data-access layer (ADR-021)
-- [ ] Repository/data layer that injects `tenant_id` from the verified JWT on every read/write; no call site can pass an unscoped query.
-- [ ] Migrate existing run/artifact/ledger access behind it; vault paths namespaced by tenant slug.
-- [ ] Test: a query missing tenant scope fails closed (returns nothing / throws), and tenant A cannot read tenant B fixtures.
+- [x] Fail-closed tenant context primitive: `orchestrator/tenant-scope.js` (`createTenantContext`, `scopedPath`, `TenantScopeError`). 11/11 tests. Commit 64833ea.
+- [x] Tenant-scoped ledger wrapper: `orchestrator/tenant-ledger.js` (namespaced runs dir + `tenant_id` stamping + defense-in-depth read filter; slug re-validated via single source of truth). 8/8 tests. Commits 4af880f, 46d4823.
+- [~] Migrate existing run/artifact/ledger access + vault-path namespacing into `hooks/vault-acl.js`: DEFERRED to Task 6 (auth). Rationale: the tenant source is the verified JWT `tenant_id` claim, which does not exist until the auth layer lands; wiring vault-acl now would require a throwaway stub and would churn ~150 existing ACL tests prematurely. Bundle the vault-acl outer-segment migration with Task 6 so it cuts over against the real tenant source in one pass.
+- [x] Test: missing/invalid tenant fails closed (throws), and tenant A cannot read tenant B rows (cross-tenant isolation) -- covered for the ledger layer.
 
 ## Task 2: LiteLLM gateway + GCP Secret Manager (ADR-023)
 - [ ] Self-host LiteLLM; load real provider keys from GCP Secret Manager via workload identity (never `.env`/DB/logs).
@@ -186,6 +187,7 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - [ ] OAuth social (Google) + email magic-link (web); browser-redirect OAuth + refresh token in OS keychain (desktop).
 - [ ] Short-lived JWT carrying `tenant_id` + sub-tier; backend validates signature, extracts tenant (feeds Task 1).
 - [ ] Test: desktop holds only JWT; expired/forged tenant claim is rejected.
+- [ ] (Carried from Task 1) Migrate `hooks/vault-acl.js` to tenant-namespaced paths using `tenant-scope.scopedPath`: tenant becomes the outer path segment ahead of the project slug, resolved from the verified JWT `tenant_id`. Update the existing ACL tests for the new segment layout in the same pass. This is the deferred half of Task 1.
 
 ## Task 7: Web surface (Q9 layout)
 - [ ] Signup -> Stripe checkout -> dashboard; always-visible balance + dynamic runs + Top up.
