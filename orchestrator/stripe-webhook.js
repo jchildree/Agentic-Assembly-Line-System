@@ -37,6 +37,9 @@ function handleStripeEvent(event, deps = {}) {
       );
     }
 
+    // Stripe guarantees one of amount_received / amount on a succeeded intent.
+    // If both were somehow absent, amountUsd is NaN and creditWallet rejects it
+    // (fail closed) -- a malformed event never produces a silent bad credit.
     const cents = pi.amount_received != null ? pi.amount_received : pi.amount;
     const amountUsd = cents / 100;
 

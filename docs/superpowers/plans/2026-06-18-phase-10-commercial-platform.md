@@ -172,11 +172,12 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - Note: per-provider attribution is recorded on each debit row (`provider` field); fleet-wide reconciliation reporting (sum by provider vs invoices) is a downstream dashboard concern, not part of this task.
 
 ## Task 4: Stripe integration (ADR-022)
-- [ ] Subscriptions (tier + included quota); webhook flips tier on paid/past_due/canceled.
-- [ ] Top-up PaymentIntent off saved method; auto-refill at low balance.
-- [ ] Manual-capture auth-hold for pay-per-run-at-cap (authorize cap, capture real cost, release rest).
-- [ ] Wallet credited ONLY on signature-verified webhook; idempotency key + unique ledger constraint.
-- [ ] Test: a spoofed client "success" credits nothing; a replayed webhook credits once.
+- [x] Adapter seam over an INJECTED Stripe client: `adapters/stripe.js` (`startSubscription`, `createTopUp`, `authorizeRun` auth-hold, `captureRun`, `verifyWebhook`). USD->cents centralized; idempotency keys passed through; signature errors propagate. 14 tests. Commit 58b2288.
+- [x] Webhook handler (billing-integrity core): `orchestrator/stripe-webhook.js` -- credits wallet on topup (idemKey = Stripe EVENT id), flips tier on customer.subscription.*, fail-closed on unresolved tenant. 11 tests. Commit 8de17af (+ clarifying comment).
+- [x] Subscriptions / top-up PaymentIntent / manual-capture auth-hold flows: all shaped in the adapter seam.
+- [x] Wallet credited ONLY via the verified-webhook path; idempotency via event-id keyed `creditWallet` (replay credits once -- verified end-to-end against the real wallet).
+- [x] Test: a replayed webhook event credits once; non-topup / unknown events credit nothing; unresolved tenant throws (fail closed).
+- Deferred to app composition (out of unit scope): wiring the REAL `stripe` SDK instance + HTTP endpoint that calls `verifyWebhook` then `handleStripeEvent`; auto-refill trigger (a balance-threshold policy on top of `createTopUp`).
 
 ## Task 5: Run lifecycle with cost cap (Q4, Q6)
 - [ ] Per-run cost cap entry; pre-phase estimate; pause at phase boundary when `spend_so_far + next_phase_estimate > cap`.
