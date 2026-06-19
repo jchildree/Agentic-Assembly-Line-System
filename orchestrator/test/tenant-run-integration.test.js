@@ -5,6 +5,7 @@ const { executeRun } = require('../index');
 const { createStub } = require('../../adapters/stub');
 const { createTenantContext } = require('../tenant-scope');
 const { creditWallet, balanceOf } = require('../wallet');
+const { loadSnapshot } = require('../run-recovery');
 
 let tmpDir, runsDir, logsDir;
 beforeEach(() => {
@@ -57,4 +58,36 @@ test('B: no tenantContext means no debit (legacy run, wallet untouched)', async 
   creditWallet(runsDir, tenantContext, { amountUsd: 10, idemKey: 'seed-b2' });
   await executeRun({ runId: 'run-b02', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
   expect(balanceOf(runsDir, tenantContext)).toBeCloseTo(10);
+});
+
+test('C: a phase whose estimate would breach the daily ceiling pauses before spending', async () => {
+  const tenantContext = createTenantContext('tenant-c');
+  creditWallet(runsDir, tenantContext, { amountUsd: 100, idemKey: 'seed-c' });
+
+  const result = await executeRun({
+    runId: 'run-c01', capUsd: 100, adapters: okAdapters(), runsDir, logsDir,
+    tenantContext,
+    walletConfig: { marginMultiplier: 1, dailyCeilingUsd: 0.5 },
+    agentSettings: { 'input-ai': { costCap: 1 } }, // estimate 1 > ceiling 0.5
+    now: () => '2026-06-18T10:00:00Z'
+  });
+
+  // Paused before the first phase: nothing spent, run aborted at the boundary.
+  expect(result.state).toBe('ABORTED');
+  expect(result.total_usd).toBeCloseTo(0);
+  const snap = loadSnapshot(runsDir, 'run-c01');
+  expect(snap.reason).toBe('daily_ceiling_exceeded');
+});
+
+test('C: within the daily ceiling, the run proceeds normally', async () => {
+  const tenantContext = createTenantContext('tenant-c2');
+  creditWallet(runsDir, tenantContext, { amountUsd: 100, idemKey: 'seed-c2' });
+  const result = await executeRun({
+    runId: 'run-c02', capUsd: 100, adapters: okAdapters(), runsDir, logsDir,
+    tenantContext,
+    walletConfig: { marginMultiplier: 1, dailyCeilingUsd: 100 },
+    agentSettings: { 'input-ai': { costCap: 1 } },
+    now: () => '2026-06-18T10:00:00Z'
+  });
+  expect(result.state).toBe('OWNER_UAT');
 });

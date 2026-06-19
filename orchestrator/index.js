@@ -9,6 +9,7 @@ const { appendLedgerEntry } = require('./ledger');
 const { envelopeRoutesToQa } = require('./media-classify');
 const { evaluateCapBoundary } = require('./cap-guard');
 const { debitWallet } = require('./wallet');
+const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -65,6 +66,34 @@ async function executeRun({
           appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_would_exceed', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
           telemetry.emit(EVENTS.COST_BREACH, runId, { state });
           notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${decision.projectedUsd} > cap $${decision.capUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+          console.log(`[AAL] PAUSED ${runId}`);
+          state = advance(state, 'cap');
+          break;
+        }
+      }
+
+      // Phase 10 Task 6 (c): per-tenant DAILY spend ceiling -- the third
+      // independent backstop (ADR-022). Like the predictive cap, this arms only
+      // when a per-phase estimate exists; it sums today's tenant debits and
+      // pauses at this boundary BEFORE the phase spends if the projection
+      // breaches the ceiling. Reuses the cap pause/resume path.
+      if (
+        tenantContext &&
+        walletConfig &&
+        Number.isFinite(walletConfig.dailyCeilingUsd) && walletConfig.dailyCeilingUsd > 0 &&
+        Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0
+      ) {
+        const daily = evaluateDailyCeiling({
+          dailyCeilingUsd: walletConfig.dailyCeilingUsd,
+          spentTodayUsd: spentToday(runsDir, tenantContext, now()),
+          prospectiveUsd: phaseEstimateUsd
+        });
+        if (!daily.proceed) {
+          const report = cost.report();
+          saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'daily_ceiling_exceeded' });
+          appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'daily_ceiling_exceeded', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+          telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+          notifyOwner(runsDir, runId, `Daily spend ceiling would be exceeded before ${agentId} (projected $${daily.projectedUsd} > ceiling $${daily.ceilingUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
           console.log(`[AAL] PAUSED ${runId}`);
           state = advance(state, 'cap');
           break;
