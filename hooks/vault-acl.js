@@ -7,7 +7,7 @@ const ACL_FILE      = path.join(VAULT_ROOT, '.vault-acl.json');
 const VIOLATION_LOG = './logs/acl-violations.log';
 const WRITE_LOG     = './logs/vault-writes.jsonl';
 
-function checkWritePermitted(agentId, relativePath) {
+function checkWritePermitted(agentId, relativePath, tenantContext = null) {
   relativePath = relativePath.replace(/\\/g, '/');
   let acl;
   try {
@@ -20,9 +20,36 @@ function checkWritePermitted(agentId, relativePath) {
   if (!agentRules) {
     return { allowed: false, reason: 'Unknown agent id: ' + agentId };
   }
-  const slug = relativePath.split('/')[0];
+
+  // Phase 10 Task 6 (d): tenant-scoped layout. The path must be
+  // <tenant_id>/<project-slug>/... . Validate the tenant prefix structurally
+  // via scopedPath (ADR-021) and match ACL patterns against the tenant-relative
+  // remainder, so .vault-acl.json keeps its {project-slug} format. Absent a
+  // tenantContext, fall through to the legacy single-segment behavior.
+  let pathForMatch = relativePath;
+  let slug;
+  if (tenantContext) {
+    const segments = relativePath.split('/');
+    const tenantRelative = segments.slice(1).join('/');
+    // scopedPath rebuilds <tenant_id>/<rest>; if it does not equal the supplied
+    // path, the outer segment is not this tenant -> cross-tenant write blocked.
+    let expected;
+    try {
+      expected = tenantContext.scopedPath(tenantRelative);
+    } catch (err) {
+      return { allowed: false, reason: 'invalid tenant-scoped path: ' + err.message };
+    }
+    if (expected !== relativePath) {
+      return { allowed: false, reason: 'cross-tenant write blocked for tenant \'' + tenantContext.tenantId + '\': ' + relativePath };
+    }
+    pathForMatch = tenantRelative;
+    slug = tenantRelative.split('/')[0];
+  } else {
+    slug = relativePath.split('/')[0];
+  }
+
   const normalizedPatterns = (agentRules.write || []).map(p => p.replace('{project-slug}', slug));
-  const matchedPattern = normalizedPatterns.find(pattern => minimatch(relativePath, pattern));
+  const matchedPattern = normalizedPatterns.find(pattern => minimatch(pathForMatch, pattern));
   if (matchedPattern) {
     return { allowed: true, matchedPattern };
   }

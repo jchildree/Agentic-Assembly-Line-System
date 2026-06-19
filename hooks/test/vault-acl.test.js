@@ -49,3 +49,38 @@ test('checkWritePermitted returns allowed=false for agent with no matching patte
   const result = checkWritePermitted('input-ai', 'proj/docs/report.html');
   expect(result.allowed).toBe(false);
 });
+
+describe('tenant-scoped layout', () => {
+  const { createTenantContext } = require('../../orchestrator/tenant-scope');
+
+  function writeAcl() {
+    fs.writeFileSync(path.join(tmpVault, '.vault-acl.json'), JSON.stringify({
+      agents: { 'input-ai': { write: ['{project-slug}/handover/**'] } }
+    }));
+  }
+
+  test('allows a write under the caller tenant prefix matching the pattern', () => {
+    writeAcl();
+    const { checkWritePermitted } = require('../../hooks/vault-acl');
+    const ctx = createTenantContext('tenant-a');
+    const result = checkWritePermitted('input-ai', 'tenant-a/proj/handover/file.md', ctx);
+    expect(result.allowed).toBe(true);
+  });
+
+  test('blocks a write whose outer segment is a different tenant', () => {
+    writeAcl();
+    const { checkWritePermitted } = require('../../hooks/vault-acl');
+    const ctx = createTenantContext('tenant-a');
+    const result = checkWritePermitted('input-ai', 'tenant-b/proj/handover/file.md', ctx);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toMatch(/tenant/i);
+  });
+
+  test('blocks a tenant-prefixed path that does not match the agent pattern', () => {
+    writeAcl();
+    const { checkWritePermitted } = require('../../hooks/vault-acl');
+    const ctx = createTenantContext('tenant-a');
+    const result = checkWritePermitted('input-ai', 'tenant-a/proj/docs/report.html', ctx);
+    expect(result.allowed).toBe(false);
+  });
+});
