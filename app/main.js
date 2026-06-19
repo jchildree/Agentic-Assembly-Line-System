@@ -6,6 +6,7 @@ const chokidar = require('chokidar');
 
 const DEV_URL = 'http://localhost:5173';
 const isDev = process.env.NODE_ENV === 'development';
+const MIN_SPLASH_MS = 1000;
 
 let keyCache = {};
 
@@ -31,10 +32,12 @@ function createSplash() {
     resizable: false,
     movable: false,
     center: true,
+    alwaysOnTop: true,
     backgroundColor: '#000000',
     webPreferences: { contextIsolation: true }
   });
   splash.loadFile(path.join(__dirname, 'splash.html'));
+  splash.shownAt = Date.now();
   return splash;
 }
 
@@ -56,8 +59,12 @@ function createWindow(splash) {
   });
 
   win.once('ready-to-show', () => {
-    win.show();
-    if (splash && !splash.isDestroyed()) splash.close();
+    const elapsed = splash ? Date.now() - splash.shownAt : MIN_SPLASH_MS;
+    const wait = Math.max(0, MIN_SPLASH_MS - elapsed);
+    setTimeout(() => {
+      win.show();
+      if (splash && !splash.isDestroyed()) splash.close();
+    }, wait);
   });
 
   if (isDev) {
