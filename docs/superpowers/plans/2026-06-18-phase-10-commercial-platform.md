@@ -203,8 +203,8 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 
 ## Task 8: Desktop client (Q9/Q12)
 > Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task8-desktop-client.md` (in-repo keychain + gateway client + IPC token contract TDD; OAuth/keytar/packaging external).
-- [ ] Electron Claude-Code-style agent UX pointed at gateway URL (OpenAI-compatible), authed by JWT.
-- [ ] No provider key, no virtual key on the machine; all provider calls server-side.
+- [x] OpenAI-compatible gateway client authed by JWT: `app/src/api/gatewayClient.js` (`chat` -> POST `{gatewayUrl}/v1/chat/completions`, Bearer JWT, fails closed on a non-string token, throws on non-ok). Commit a9b3f81. The Electron Claude-Code-style UX wiring around it is manual-verify / app composition.
+- [x] No provider key, no virtual key on the machine; all provider calls server-side: gateway client holds only the JWT (no key parameter exists); refresh token is OS-keychain-custodied main-process-only (`app/electron/keychain.js`, commit 67da44b); renderer receives JWT+expiry only via `app/electron/tokenIpc.js` `shapeRendererToken` (commit 1951622). OAuth browser-redirect, real keytar native, and Electron packaging are external/app composition. C10-08 invariants enforced structurally + tested.
 
 ## Task 9: Abuse + trial controls (Q11/Q14)
 > Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task9-abuse-trial.md` (in-repo pure modules: min-topup, trial-credit anti-Sybil, tier-limits; Stripe Radar + fingerprinting external; daily-ceiling already shipped).
