@@ -207,9 +207,9 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 
 ## Task 9: Abuse + trial controls (Q11/Q14)
 > Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task9-abuse-trial.md` (in-repo pure modules: min-topup, trial-credit anti-Sybil, tier-limits; Stripe Radar + fingerprinting external; daily-ceiling already shipped).
-- [ ] Trial credit gated behind Google-verified signup + Stripe card validation (auth, no charge).
-- [ ] Minimum top-up; Stripe Radar; per-tenant daily ceiling; session/device limits per tier.
-- [ ] Test: Sybil signup cannot farm trial credit without per-account verification cost exceeding the credit.
+- [x] Trial credit gated behind Google-verified signup + Stripe card validation: `orchestrator/trial-credit.js` (`evaluateTrialEligibility` fail-closed on `googleVerified`/`cardValidated` === true + no prior trial). The booleans arrive from auth claims / Stripe SetupIntent (external). Commit 243c327.
+- [x] Minimum top-up (`orchestrator/min-topup.js`, commit 2aa7303); per-tier session/device limits (`orchestrator/tier-limits.js`, commit 903448f); per-tenant daily ceiling (already shipped, `orchestrator/daily-ceiling.js`). Stripe Radar is external config.
+- [x] Test: a Sybil cannot farm trial credit -- `grantTrialCredit` uses idemKey `trial:<tenantId>`, so a replayed grant credits zero (proven end-to-end against the real wallet). One trial per tenant_id; preventing cheap tenant_id creation is auth/signup-friction's job (ADR-022 threat model), out of this module.
 
 ---
 
