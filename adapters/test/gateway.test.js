@@ -54,3 +54,33 @@ test('createGatewayAdapter requires both clients', () => {
   expect(() => createGatewayAdapter(null, {})).toThrow(/litellm/i);
   expect(() => createGatewayAdapter({}, null)).toThrow(/secret/i);
 });
+
+// ---- SUB-TASK 3: chatCompletion passthrough + budget resync ----
+
+test('chatCompletion routes through the gateway with the virtual key, no real key', async () => {
+  const { litellm, secret } = mockClients();
+  litellm.chat = { completions: { create: jest.fn(async () => ({ id: 'cmpl-1' })) } };
+  const gw = createGatewayAdapter(litellm, secret);
+  const res = await gw.chatCompletion('vk-tenant-a', { model: 'gpt-x', messages: [] });
+  expect(res.id).toBe('cmpl-1');
+  const callArgs = litellm.chat.completions.create.mock.calls[0];
+  expect(JSON.stringify(callArgs)).not.toMatch(/sk-real/);
+  expect(JSON.stringify(callArgs)).toContain('vk-tenant-a');
+});
+
+test('chatCompletion surfaces a gateway budget-exceeded refusal', async () => {
+  const { litellm, secret } = mockClients();
+  litellm.chat = { completions: { create: jest.fn(async () => { const e = new Error('budget exceeded'); e.code = 'budget_exceeded'; throw e; }) } };
+  const gw = createGatewayAdapter(litellm, secret);
+  await expect(gw.chatCompletion('vk-tenant-a', { model: 'gpt-x', messages: [] })).rejects.toThrow(/budget/i);
+});
+
+test('resyncBudget pushes balance + buffer to the gateway key', async () => {
+  const { litellm, secret } = mockClients();
+  litellm.updateKey = jest.fn(async () => ({ ok: true }));
+  const gw = createGatewayAdapter(litellm, secret, { bufferUsd: 1 });
+  await gw.resyncBudget('vk-tenant-a', 40);
+  expect(litellm.updateKey).toHaveBeenCalledWith(
+    expect.objectContaining({ key: 'vk-tenant-a', maxBudget: 41 })
+  );
+});
