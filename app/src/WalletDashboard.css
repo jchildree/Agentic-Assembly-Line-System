@@ -1,0 +1,143 @@
+.wallet-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+  height: 100%;
+  color: var(--text);
+}
+
+.wallet-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.wallet-balance { font-size: 18px; font-weight: 600; }
+.wallet-runs { color: var(--muted); }
+.wallet-topup {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.wallet-newrun {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wallet-prompt {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--text);
+}
+.wallet-cap { color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.wallet-cap input {
+  width: 70px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--text);
+}
+.wallet-start {
+  background: var(--green);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.wallet-start:disabled { opacity: 0.5; cursor: default; }
+.wallet-hint { color: var(--muted); font-size: 12px; margin: -8px 0 0; }
+
+.wallet-runview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.wallet-phasebar { display: flex; align-items: center; gap: 8px; }
+.wallet-phase {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+.wallet-phase .wallet-phase-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--border);
+}
+.wallet-phase.reached { color: var(--text); border-color: var(--accent); }
+.wallet-phase.reached .wallet-phase-dot { background: var(--accent); }
+.wallet-phase.active { box-shadow: 0 0 0 2px var(--accent); }
+.wallet-phase-state { margin-left: auto; color: var(--muted); font-size: 12px; letter-spacing: 0.05em; }
+
+.wallet-burndown { display: flex; flex-direction: column; gap: 6px; }
+.wallet-burn-track {
+  height: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.wallet-burn-fill {
+  height: 100%;
+  background: var(--warn);
+  transition: width 0.4s ease;
+}
+.wallet-burn-text { color: var(--muted); font-size: 12px; }
+
+.wallet-pause {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--warn);
+  border-radius: 6px;
+}
+.wallet-pause-label { color: var(--warn); font-weight: 600; }
+.wallet-resume {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.wallet-artifacts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wallet-artifacts-title { color: var(--muted); }
+.wallet-artifact {
+  background: var(--bg);
+  border: 1px solid var(--success);
+  color: var(--success);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-family: monospace;
+}

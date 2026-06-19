@@ -1,9 +1,8 @@
-'use strict';
-
 // Q9 web surface backend client. Wraps an INJECTED fetch (tests pass a mock).
 // Attaches the JWT bearer on every call; has no concept of a provider key.
+// ESM export (browser-safe); babel down-compiles to CommonJS for the tests.
 
-function createBackendClient({ fetch, baseUrl, getToken } = {}) {
+export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
   if (typeof fetch !== 'function') throw new Error('fetch is required (injected)');
   if (typeof baseUrl !== 'string' || !baseUrl) throw new Error('baseUrl is required');
   if (typeof getToken !== 'function') throw new Error('getToken is required');
@@ -37,5 +36,3 @@ function createBackendClient({ fetch, baseUrl, getToken } = {}) {
     createTopUp: ({ amountUsd }) => call('/wallet/topup', { method: 'POST', body: { amountUsd } }),
   };
 }
-
-module.exports = { createBackendClient };

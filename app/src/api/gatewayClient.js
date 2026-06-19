@@ -1,10 +1,9 @@
-'use strict';
-
 // Q12 desktop model client. OpenAI-compatible; endpoint is the operator gateway.
 // Holds the short-lived JWT only (injected getToken) -- NO provider key, NO
 // virtual key. All provider calls happen server-side behind the gateway.
+// ESM export (browser-safe); babel down-compiles to CommonJS for the tests.
 
-function createGatewayClient({ fetch, gatewayUrl, getToken } = {}) {
+export function createGatewayClient({ fetch, gatewayUrl, getToken } = {}) {
   if (typeof fetch !== 'function') throw new Error('fetch is required (injected)');
   if (typeof gatewayUrl !== 'string' || !gatewayUrl) throw new Error('gatewayUrl is required');
   if (typeof getToken !== 'function') throw new Error('getToken is required');
@@ -31,5 +30,3 @@ function createGatewayClient({ fetch, gatewayUrl, getToken } = {}) {
 
   return { chat };
 }
-
-module.exports = { createGatewayClient };

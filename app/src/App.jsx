@@ -3,6 +3,7 @@ import Onboarding from './Onboarding';
 import Settings, { loadAISettings } from './Settings';
 import FileTree from './FileTree';
 import CostDashboard from './CostDashboard';
+import WalletDashboard from './WalletDashboard';
 import LoadingScreen from './LoadingScreen';
 import { STAGES, stageIndex } from './loadingProgress';
 import OrganicLoader from './OrganicLoader';
@@ -39,6 +40,7 @@ export default function App() {
   const [pausedRunId, setPausedRunId]   = useState(null);
   const [pauseReason, setPauseReason]   = useState('');
   const [showCostDashboard, setShowCostDashboard] = useState(false);
+  const [showWallet, setShowWallet] = useState(false);
   const [projectHistory, setProjectHistory] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aal.projectHistory') || '[]'); } catch { return []; }
   });
@@ -372,22 +374,31 @@ export default function App() {
       <div className="log-container">
         <div className="log-toolbar">
           <button
-            className={`btn-panel-toggle${!showCostDashboard ? ' btn-panel-toggle-active' : ''}`}
-            onClick={() => setShowCostDashboard(false)}
+            className={`btn-panel-toggle${!showCostDashboard && !showWallet ? ' btn-panel-toggle-active' : ''}`}
+            onClick={() => { setShowCostDashboard(false); setShowWallet(false); }}
             title="Show run log"
           >
             Log
           </button>
           <button
             className={`btn-panel-toggle${showCostDashboard ? ' btn-panel-toggle-active' : ''}`}
-            onClick={() => setShowCostDashboard(v => !v)}
+            onClick={() => { setShowCostDashboard(true); setShowWallet(false); }}
             title="Toggle cost dashboard"
           >
             Costs
           </button>
+          <button
+            className={`btn-panel-toggle${showWallet ? ' btn-panel-toggle-active' : ''}`}
+            onClick={() => { setShowWallet(true); setShowCostDashboard(false); }}
+            title="Web surface dashboard (mock backend)"
+          >
+            Wallet
+          </button>
         </div>
 
-        {showCostDashboard ? (
+        {showWallet ? (
+          <WalletDashboard visible={showWallet} />
+        ) : showCostDashboard ? (
           <CostDashboard visible={showCostDashboard} />
         ) : (
           <main className="log-panel" ref={logRef}>
