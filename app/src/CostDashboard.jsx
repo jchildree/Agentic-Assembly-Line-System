@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import './CostDashboard.css';
 
+// Sub-cent amounts get 4 decimals so a real-but-tiny cost is not shown as
+// "$0.00" (issue #21). Cent-and-above amounts stay at 2 decimals.
+function fmtUsd(n) {
+  const x = Number(n);
+  const v = Number.isFinite(x) ? x : 0;
+  return '$' + (v !== 0 && Math.abs(v) < 0.01 ? v.toFixed(4) : v.toFixed(2));
+}
+
 export default function CostDashboard({ visible }) {
   const [entries, setEntries] = useState([]);
 
@@ -24,15 +32,15 @@ export default function CostDashboard({ visible }) {
     <div className="cost-dashboard">
       <div className="cost-dashboard-header">
         <span className="cost-dashboard-title">Cost Dashboard</span>
-        <span className="cost-dashboard-cache-savings">${cacheSavings.toFixed(2)} saved by caching</span>
-        <span className="cost-dashboard-total">${total.toFixed(2)} total</span>
+        <span className="cost-dashboard-cache-savings">{fmtUsd(cacheSavings)} saved by caching</span>
+        <span className="cost-dashboard-total">{fmtUsd(total)} total</span>
       </div>
 
       <div className="cost-lanes">
         {Object.entries(lanesTotal).map(([agent, usd]) => (
           <div key={agent} className="cost-lane">
             <span className="cost-lane-name">{agent}</span>
-            <span className="cost-lane-usd">${usd.toFixed(2)}</span>
+            <span className="cost-lane-usd">{fmtUsd(usd)}</span>
           </div>
         ))}
       </div>
@@ -43,7 +51,7 @@ export default function CostDashboard({ visible }) {
           <div key={i} className={`cost-row cost-outcome-${e.outcome}`}>
             <span className="cost-row-slug">{e.projectSlug}</span>
             <span className="cost-row-outcome">{e.outcome}</span>
-            <span className="cost-row-usd">${(e.totalUsd || 0).toFixed(2)}</span>
+            <span className="cost-row-usd">{fmtUsd(e.totalUsd || 0)}</span>
           </div>
         ))}
       </div>

@@ -11,6 +11,14 @@ const { evaluateCapBoundary } = require('./cap-guard');
 const { debitWallet } = require('./wallet');
 const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
 
+// Format USD for owner-facing messages. Sub-cent amounts get 4 decimals so a
+// real-but-tiny run cost is not displayed as "$0.00" (Phase 09 / issue #21).
+function fmtUsd(n) {
+  const x = Number(n);
+  const v = Number.isFinite(x) ? x : 0;
+  return v !== 0 && Math.abs(v) < 0.01 ? v.toFixed(4) : v.toFixed(2);
+}
+
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
   BUILD_RUNNING: 'build-ai',
@@ -29,6 +37,18 @@ async function executeRun({
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
   let envelopePath = resumeFrom ? resumeFrom.envelopePath : null;
 
+  // Record a terminal ERROR-class abort: persist the failure snapshot AND append
+  // the run-outcome cost-ledger row, mirroring the cap-class aborts. Without the
+  // ledger row an aborted-on-error run would be missing from the cost ledger even
+  // though it spent real money. The ledger stores raw floats, so sub-cent costs
+  // are preserved (not rounded to zero).
+  function recordAbort(reason, overrides = {}) {
+    const report = cost.report();
+    saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason, ...overrides });
+    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: reason, totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+    return report;
+  }
+
   let envelope;
   while (!TERMINAL.has(state) && state !== STATES.OWNER_UAT) {
     if (RUNNING_STATES.has(state)) {
@@ -41,7 +61,7 @@ async function executeRun({
         saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
         appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
-        notifyOwner(runsDir, runId, `Cost cap exceeded ($${report.total_usd.toFixed(2)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+        notifyOwner(runsDir, runId, `Cost cap exceeded ($${fmtUsd(report.total_usd)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
         console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
@@ -115,7 +135,7 @@ async function executeRun({
         const reason = adapterErr.code === 'STALL' ? 'stall'
           : adapterErr.code === 'RETRY_EXHAUSTED' ? 'retry_exhausted'
           : 'auth_error';
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason });
+        recordAbort(reason);
         notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message });
         state = advance(state, 'error');
@@ -123,20 +143,20 @@ async function executeRun({
       }
 
       if (result.status === 'ERROR') {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'adapter_error' });
+        recordAbort('adapter_error');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId });
         state = advance(state, 'error');
         break;
       }
 
       if (result.status === 'NO-OP') {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'qa_no_op' });
+        recordAbort('qa_no_op');
         state = advance(state, 'error');
         break;
       }
 
       if (result.status === 'UNRECOGNIZED_SIGNAL') {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'unrecognized_signal' });
+        recordAbort('unrecognized_signal');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'unrecognized signal from ' + agentId });
         state = advance(state, 'error');
         break;
@@ -188,14 +208,14 @@ async function executeRun({
         saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
         appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
-        notifyOwner(runsDir, runId, `Cost cap exceeded ($${report.total_usd.toFixed(2)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+        notifyOwner(runsDir, runId, `Cost cap exceeded ($${fmtUsd(report.total_usd)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
         console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
       }
 
       if (!envelopePath) {
-        saveFailure(runsDir, runId, { state, envelopePath: null, costReport: cost.report(), reason: 'invalid_handover' });
+        recordAbort('invalid_handover', { envelopePath: null });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'adapter returned OK but no reportFilePath' });
         state = advance(state, 'error');
         break;
@@ -204,7 +224,7 @@ async function executeRun({
       try {
         envelope = readAndValidateHandover(envelopePath);
       } catch (err) {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'invalid_handover' });
+        recordAbort('invalid_handover');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: err.message });
         state = advance(state, 'error');
         break;
