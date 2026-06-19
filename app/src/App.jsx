@@ -397,7 +397,14 @@ export default function App() {
         </div>
 
         {showWallet ? (
-          <WalletDashboard visible={showWallet} />
+          <WalletDashboard
+            visible={showWallet}
+            projectSlug={projectSlug}
+            capUsd={capUsd}
+            onCapChange={setCapUsd}
+            running={running}
+            onLaunchRun={() => { setShowWallet(false); handleStart(); }}
+          />
         ) : showCostDashboard ? (
           <CostDashboard visible={showCostDashboard} />
         ) : (

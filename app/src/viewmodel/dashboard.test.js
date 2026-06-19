@@ -1,4 +1,4 @@
-const { formatBalance, runsRemaining, phaseBar, burnDown } = require('./dashboard');
+const { formatBalance, runsRemaining, phaseBar, burnDown, walletFromLedger } = require('./dashboard');
 
 test('formatBalance renders USD to 2 decimals', () => {
   expect(formatBalance(42.1)).toBe('$42.10');
@@ -12,6 +12,23 @@ test('formatBalance treats NaN/undefined as $0.00', () => {
 
 test('phaseBar falls back to the first phase for an unknown state', () => {
   expect(phaseBar('UNKNOWN')).toEqual({ index: 0, total: 4, label: 'Input' });
+});
+
+test('walletFromLedger derives balance = seed minus ledger spend, shared with Costs', () => {
+  const entries = [{ totalUsd: 1.5 }, { totalUsd: 2.5 }, { totalUsd: 0 }];
+  const v = walletFromLedger(50, entries);
+  expect(v.spentUsd).toBeCloseTo(4.0);
+  expect(v.balanceUsd).toBeCloseTo(46.0);
+  expect(v.avgRunCostUsd).toBeCloseTo(2.0); // mean of positive totals (1.5, 2.5)
+  expect(v.runs).toBe(23); // floor(46 / 2)
+});
+
+test('walletFromLedger with no history uses a $1 fleet-seed for the runs estimate', () => {
+  const v = walletFromLedger(10, []);
+  expect(v.spentUsd).toBe(0);
+  expect(v.balanceUsd).toBeCloseTo(10);
+  expect(v.avgRunCostUsd).toBe(0);
+  expect(v.runs).toBe(10); // floor(10 / 1)
 });
 
 test('runsRemaining uses the server count when present, else floor(balance/avgRunCost)', () => {

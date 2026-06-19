@@ -38,3 +38,17 @@ export function burnDown({ capUsd, spentUsd } = {}) {
   const fraction = cap > 0 ? round2(spent / cap) : 0;
   return { spentUsd: round2(spent), remainingUsd, fraction };
 }
+
+// Derive the wallet view from a seed credit and the run-outcome ledger entries
+// (the SAME entries the Costs panel reads), so wallet balance and costs can
+// never disagree. balance = seed - total ledger spend. avgRunCost is the mean
+// of positive run totals; runs-remaining uses it (or a $1 fleet-seed fallback
+// before any history exists, per ADR-022 Q5).
+export function walletFromLedger(seedUsd, entries = []) {
+  const spentUsd = round2(entries.reduce((s, e) => s + (Number(e && e.totalUsd) || 0), 0));
+  const balanceUsd = round2((Number(seedUsd) || 0) - spentUsd);
+  const debits = entries.map(e => Number(e && e.totalUsd) || 0).filter(n => n > 0);
+  const avgRunCostUsd = debits.length ? round2(debits.reduce((a, b) => a + b, 0) / debits.length) : 0;
+  const runs = runsRemaining({ balanceUsd, avgRunCostUsd: avgRunCostUsd || 1 });
+  return { spentUsd, balanceUsd, avgRunCostUsd, runs };
+}
