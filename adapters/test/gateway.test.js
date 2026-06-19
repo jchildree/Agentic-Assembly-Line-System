@@ -30,6 +30,12 @@ test('scrubSecrets handles a non-string input by returning it unchanged', () => 
   expect(scrubSecrets(undefined)).toBe(undefined);
 });
 
+test('scrubSecrets redacts Google AIza keys and api_key= forms', () => {
+  expect(scrubSecrets('key=AIzaSyABC123_def-456')).not.toContain('AIzaSyABC123_def-456');
+  expect(scrubSecrets('api_key=sk-live-XYZ789')).not.toContain('sk-live-XYZ789');
+  expect(scrubSecrets('{"api_key": "rawsecretvalue"}')).not.toContain('rawsecretvalue');
+});
+
 // ---- SUB-TASK 2: createGatewayAdapter + mintVirtualKey ----
 
 test('mintVirtualKey returns only a virtual key and never a real provider key', async () => {
@@ -66,6 +72,18 @@ test('chatCompletion routes through the gateway with the virtual key, no real ke
   const callArgs = litellm.chat.completions.create.mock.calls[0];
   expect(JSON.stringify(callArgs)).not.toMatch(/sk-real/);
   expect(JSON.stringify(callArgs)).toContain('vk-tenant-a');
+  // The adapter must never read the real key for a chat call.
+  expect(secret.access).not.toHaveBeenCalled();
+});
+
+test('chatCompletion strips a caller-supplied apiKey -- the virtual key always wins', async () => {
+  const { litellm, secret } = mockClients();
+  litellm.chat = { completions: { create: jest.fn(async () => ({ id: 'cmpl-2' })) } };
+  const gw = createGatewayAdapter(litellm, secret);
+  await gw.chatCompletion('vk-tenant-a', { model: 'gpt-x', messages: [], apiKey: 'sk-real-injected' });
+  const sent = litellm.chat.completions.create.mock.calls[0][0];
+  expect(sent.apiKey).toBe('vk-tenant-a');
+  expect(JSON.stringify(sent)).not.toMatch(/sk-real-injected/);
 });
 
 test('chatCompletion surfaces a gateway budget-exceeded refusal', async () => {
@@ -94,4 +112,14 @@ test('the only path to a real key is the injected secret client (never .env or r
   const ctx = createTenantContext('tenant-z');
   const out = await gw.mintVirtualKey(ctx, { budgetUsd: 10 });
   expect(JSON.stringify(out)).not.toMatch(/sk-real/);
+  // Minting must not touch the real-key path at all.
+  expect(secret.access).not.toHaveBeenCalled();
+});
+
+test('mintVirtualKey rejects a non-finite or negative budget', async () => {
+  const { litellm, secret } = mockClients();
+  const gw = createGatewayAdapter(litellm, secret);
+  const ctx = createTenantContext('tenant-q');
+  await expect(gw.mintVirtualKey(ctx, { budgetUsd: NaN })).rejects.toThrow(/budgetUsd/);
+  await expect(gw.mintVirtualKey(ctx, { budgetUsd: -1 })).rejects.toThrow(/budgetUsd/);
 });
