@@ -159,6 +159,7 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - [x] Test: missing/invalid tenant fails closed (throws), and tenant A cannot read tenant B rows (cross-tenant isolation) -- covered for the ledger layer.
 
 ## Task 2: LiteLLM gateway + GCP Secret Manager (ADR-023)
+> Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task2-gateway-seam.md` (in-repo `adapters/gateway.js` seam; LiteLLM host + GCP external).
 - [ ] Self-host LiteLLM; load real provider keys from GCP Secret Manager via workload identity (never `.env`/DB/logs).
 - [ ] Per-tenant virtual key minting; map JWT -> virtual key server-side.
 - [ ] Per-key budget + RPM/TPM caps; log scrubbing for auth headers + key values.
@@ -195,14 +196,17 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - [x] (Carried from Task 1) Migrate `hooks/vault-acl.js` to tenant-namespaced paths via `tenant-scope.scopedPath`: tenant is the outer segment ahead of the project slug, validated by rebuild-and-compare. Kept the legacy single-segment branch (back-compat; hook-caller migration is app composition, still open) and ADDED tenant-layout tests rather than churning the legacy suite. Hardened: trusted scopedPath re-derived from `tenant_id`, and scopedPath now rejects `.` as well as `..`. Commits 38102a0, 8651843. C10-02 (cross-tenant write blocked) enforced structurally.
 
 ## Task 7: Web surface (Q9 layout)
+> Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task7-web-surface.md` (in-repo API client + view-model TDD; React wiring manual-verify; Stripe Checkout + endpoints external).
 - [ ] Signup -> Stripe checkout -> dashboard; always-visible balance + dynamic runs + Top up.
 - [ ] New Run (cap entry), History, Wallet, Account, Billing; live 4-phase bar + burn-down + Resume.
 
 ## Task 8: Desktop client (Q9/Q12)
+> Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task8-desktop-client.md` (in-repo keychain + gateway client + IPC token contract TDD; OAuth/keytar/packaging external).
 - [ ] Electron Claude-Code-style agent UX pointed at gateway URL (OpenAI-compatible), authed by JWT.
 - [ ] No provider key, no virtual key on the machine; all provider calls server-side.
 
 ## Task 9: Abuse + trial controls (Q11/Q14)
+> Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task9-abuse-trial.md` (in-repo pure modules: min-topup, trial-credit anti-Sybil, tier-limits; Stripe Radar + fingerprinting external; daily-ceiling already shipped).
 - [ ] Trial credit gated behind Google-verified signup + Stripe card validation (auth, no charge).
 - [ ] Minimum top-up; Stripe Radar; per-tenant daily ceiling; session/device limits per tier.
 - [ ] Test: Sybil signup cannot farm trial credit without per-account verification cost exceeding the credit.
