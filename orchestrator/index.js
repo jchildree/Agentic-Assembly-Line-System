@@ -18,7 +18,8 @@ const ADAPTER_FOR_STATE = {
 
 async function executeRun({
   runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null,
-  workDir, autoAcceptPermissions = false, agentSettings = {}
+  workDir, autoAcceptPermissions = false, agentSettings = {},
+  tenantContext = null, walletConfig = null, now = () => new Date().toISOString()
 }) {
   const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
   const telemetry = createTelemetry({ runsDir, logsDir });
@@ -180,9 +181,9 @@ async function executeRun({
   return { state, envelopePath, costReport: report, ...report };
 }
 
-async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {} }) {
+async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {}, tenantContext = null, walletConfig = null, now = () => new Date().toISOString() }) {
   const cp = loadSnapshot(runsDir, runId);
-  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings });
+  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings, tenantContext, walletConfig, now });
 }
 
 async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, finalReport }) {
