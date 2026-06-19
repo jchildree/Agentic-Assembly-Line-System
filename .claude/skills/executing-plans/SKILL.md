@@ -20,7 +20,7 @@ description: Use when you have a written implementation plan to execute in a sep
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): the plan's task list is the checkpoint -- keep TodoWrite current as each task completes. On an API error (500, 529 overload, usage limit), stop cleanly and name the next incomplete task to resume from; do not redo committed tasks.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one task. The plan's task list is the checkpoint -- keep TodoWrite current as each task completes instead of a separate progress file; do not redo committed tasks on resume.
 
 ## Overview
 

@@ -20,11 +20,7 @@ description: Triage issues through a state machine driven by triage roles. Use w
 
 ## Resilience (checkpoint + resume)
 
-Triaging a batch moves many issues through external state changes; an API error (500, 529 overload, usage limit) can interrupt it mid-batch.
-
-- After each issue transitioned, append a checkpoint: `node .claude/skills/audit/write-checkpoint.js .claude/state/triage-progress.json <issue-id> done 0`.
-- On API error or forced stop: STOP cleanly, do not retry in a loop, and name the next unprocessed issue plus the checkpoint path. Do not re-post comments for issues already logged as `done`.
-- On re-invocation, read `.claude/state/triage-progress.json` first and skip issues already marked `done`; delete it on completion.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one issue, progress file = `.claude/state/triage-progress.json`. Do not re-post comments for issues already logged as `done`.
 
 ## Initiation
 

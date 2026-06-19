@@ -31,7 +31,7 @@ These guidelines bias toward caution over speed. For trivial one-liners, use jud
 
 ## Resilience (checkpoint + resume)
 
-If applied inside a long multi-step session, follow the global Long-Workflow Resilience rule (CLAUDE.md): after each major step write progress to `.claude/state/karpathy-progress.md`, and on an API error (500, 529 overload, usage limit) stop cleanly and name the resume step instead of restarting.
+If applied inside a long multi-step session, see `.claude/skills/_shared/RESILIENCE.md`. Item = one major step, progress file = `.claude/state/karpathy-progress.md`.
 
 ## Commands
 

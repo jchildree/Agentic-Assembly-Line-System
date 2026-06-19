@@ -24,11 +24,7 @@ description: >
 
 ## Resilience (checkpoint + resume)
 
-Scanning the whole codebase and emitting suggestion files is long; an API error (500, 529 overload, usage limit) can interrupt it mid-run.
-
-- After each suggestion file written to `_suggestions/`, append a checkpoint: `node .claude/skills/audit/write-checkpoint.js .claude/state/wiki-suggest-progress.json <source-file> done 0`.
-- On API error or forced stop: STOP cleanly, do not retry in a loop, and name the next unprocessed source plus the checkpoint path.
-- On re-invocation, read `.claude/state/wiki-suggest-progress.json` first and skip sources already marked `done`; delete it on completion.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one source file scanned, progress file = `.claude/state/wiki-suggest-progress.json`.
 
 ## What This Skill Does
 

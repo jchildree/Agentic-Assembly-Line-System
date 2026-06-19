@@ -81,6 +81,16 @@ test('generates an image, writes it to workDir, and approves to uat-create', asy
   expect(result.costEstimate.provider).toBe('openai');
 });
 
+test('sends the request description to the model as the primary source of truth', async () => {
+  const args = baseArgs({
+    requestSummary: 'a cartoon hamburger with a smiling face, flat vector style'
+  });
+  await runQAMedia(args);
+  const promptSent = args.chat.sendMessage.mock.calls[0][0];
+  expect(promptSent).toContain('a cartoon hamburger with a smiling face, flat vector style');
+  expect(promptSent).toContain('primary source of truth');
+});
+
 test('requests n images and writes all of them', async () => {
   const args = baseArgs({
     chat: makeChat(JSON.stringify({ action: 'qa-image', prompt: 'icon set', size: '1024x1024', n: 3 })),

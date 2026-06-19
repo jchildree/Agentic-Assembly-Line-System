@@ -1,7 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, buildEnvelope } = require('../handover-producer');
+const { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, readHandoverBody, buildEnvelope } = require('../handover-producer');
 
 function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'hp-test-'));
@@ -146,4 +146,11 @@ test('readAndValidateHandover throws for malformed handover file', () => {
   const bad = path.join(dir, 'bad.md');
   fs.writeFileSync(bad, '---\nfrom_agent: input-ai\n---\nbody', 'utf8');
   expect(() => readAndValidateHandover(bad)).toThrow();
+});
+
+test('readHandoverBody returns the markdown body without the envelope', () => {
+  const dir = tmpDir();
+  const outPath = path.join(dir, 'handover', 'h.md');
+  writeHandover({ envelope: validEnvelope(), body: 'a cartoon hamburger with a smiling face', outPath });
+  expect(readHandoverBody(outPath)).toBe('a cartoon hamburger with a smiling face');
 });

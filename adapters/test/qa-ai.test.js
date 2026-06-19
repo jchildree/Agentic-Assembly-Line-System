@@ -145,6 +145,7 @@ test('runAgent routes image product_type to the media path', async () => {
       product_type: 'image',
       acceptance_criteria: [{ id: 'AC-03-01', description: 'A red banner.' }]
     }),
+    readHandoverBody: () => 'a cartoon hamburger with a smiling face',
     buildOutPath: jest.fn(), buildEnvelope: jest.fn(), writeHandover: jest.fn(), pinSourceFiles: jest.fn()
   }));
   jest.doMock('openai', () => function OpenAI() { return { images: { generate: jest.fn() }, chat: { completions: { create: jest.fn() } } }; });
@@ -156,6 +157,7 @@ test('runAgent routes image product_type to the media path', async () => {
   expect(runQAAI).not.toHaveBeenCalled();
   const callArgs = runQAMedia.mock.calls[0][0];
   expect(callArgs.productType).toBe('image');
+  expect(callArgs.requestSummary).toBe('a cartoon hamburger with a smiling face');
 
   jest.dontMock('../../orchestrator/qa-media-loop');
   jest.dontMock('../../orchestrator/qa-ai-loop');

@@ -1,0 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg:       #000000;
+  --surface:  #0A0A12;
+  --border:   #1A1A2E;
+  --text:     #E8E8F0;
+  --muted:    #6B6B8A;
+  --accent:   #1E9AFF;
+  --green:    #39B549;
+  --purple:   #7B2FE7;
+  --cyan:     #00D4FF;
+  --success:  #39B549;
+  --danger:   #FF3E3E;
+  --warn:     #FFB300;
+}
+
+[data-theme="light"] {
+  --bg:       #F0F0F5;
+  --surface:  #FFFFFF;
+  --border:   #D0D0E0;
+  --text:     #1A1A2E;
+  --muted:    #6B6B8A;
+  --success:  #2A9A3A;
+  --danger:   #CC2020;
+  --warn:     #CC8800;
+}
+
+[data-accent="amber"] {
+  --accent: #FFB300;
+  --cyan:   #FFB300;
+  --green:  #FF8C00;
+  --purple: #E07000;
+}
+
+[data-accent="red"] {
+  --accent: #FF3E3E;
+  --cyan:   #FF6060;
+  --green:  #FF3E3E;
+  --purple: #CC0000;
+}
+
+[data-accent="blue"] {
+  --accent: #1E9AFF;
+  --cyan:   #60C0FF;
+  --green:  #1E9AFF;
+  --purple: #0060CC;
+}
+
+[data-accent="green"] {
+  --accent: #39B549;
+  --cyan:   #39B549;
+  --green:  #39B549;
+  --purple: #1F7A2E;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}

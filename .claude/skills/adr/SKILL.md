@@ -48,27 +48,17 @@ Works with any tech stack. Binds to the active project at invocation time.
 
 ## Resilience (checkpoint + resume)
 
-Long operations here are `/adr audit` (scans every ADR, rebuilds INDEX.md + SUMMARY.HTML) and bulk conversion of existing notes into ADR format. These can run past an API limit and waste completed work.
-
-- After each ADR processed, append a checkpoint line via `node .claude/skills/audit/write-checkpoint.js .claude/state/adr-progress.json <adr-file> done 0` (reuses the audit helper; avoids hallucinated timestamps).
-- On API error (500, 529 overload, usage/rate limit) or forced stop: STOP cleanly, do not retry in a loop, and name the next unprocessed ADR plus the checkpoint path.
-- On re-invocation, read `.claude/state/adr-progress.json` first and skip ADRs already marked `done`. Delete it when the audit completes.
-- `/adr create` produces a single short ADR -- no checkpoint needed; the global Long-Workflow Resilience rule covers graceful stop.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one ADR file, progress file = `.claude/state/adr-progress.json`. Applies to `/adr audit` (scans every ADR, rebuilds INDEX.md + SUMMARY.HTML) and bulk conversion of existing notes into ADR format. `/adr create` produces a single short ADR -- no checkpoint needed.
 
 ---
 
 ## Project Binding
 
-Resolves the ADR directory in this order:
+See `.claude/skills/_shared/PROJECT-BINDING.md`. Field = `adr-path:`. Marker = `docs/adr/INDEX.md` or any Markdown under `docs/Obsidian Vault/[Project Name]`. Default = `docs/Obsidian Vault/` if it exists, else `docs/adr/`.
 
-1. User names a path explicitly: "run against `src/decisions/`"
-2. `CLAUDE.md` or `AGENTS.md` in the working directory declares an `adr-path:` field
-3. Search up from working directory for `docs/adr/INDEX.md` or 
-4. Search for all Markdown files located within the folder and subfolders: `docs/Obsidian Vault/[Project Name]`
-5. Default assumptions: If this location exists create there- `docs/Obsidian Vault/`, otherwise- `docs/adr/`
-6. Search full repository, if notes, requirements documents, or unformatted ADRs exists already, automatically convert them to this format within the correct folder.
-7. If none found: ask before proceeding
-8. **Create or Update SUMMARY.HTML**: a full HTML file that is a full summary of the project requirements and ADRs. Put file in `docs/Obsidian Vault/`, ensure you format to match project first then users esthetics.
+ADR-specific steps beyond the shared resolution:
+- If notes, requirements documents, or unformatted ADRs already exist in the repo, automatically convert them to this format within the correct folder.
+- **Create or Update SUMMARY.HTML**: a full HTML file that is a full summary of the project requirements and ADRs. Put file in `docs/Obsidian Vault/`, ensure you format to match project first then users esthetics.
 
 ---
 
@@ -233,13 +223,11 @@ Applying Karpathy Guideline 1 (Think Before Coding) to ADR creation:
 
 ## `/adr audit` Protocol
 
-1. Scan `docs/adr/ADR-*.md` for all ADR files
-2. Scan `docs/Obsidian Vault/[Project Name]/*` for all ADR files
-3. Extract metadata: number, title, status, date, affected layers
-4. Check for: number gaps, missing required fields, STATUS values not in the legal set, INDEX mismatches
-5. Report as a punch list: each issue on one line with the file and field
-6. Ask before rebuilding INDEX.md automatically
-7. **Create or Update SUMMARY.HTML** add a full HTML file that is a full summary of the project requirements and ADRs. Put file in `docs/Obsidian Vault/`, ensure you format to match project first then users esthetics.
+1. Run `bash .claude/skills/adr/scan-adrs.sh "docs/Obsidian Vault/[Project Name]"` to get file, number, title, status, date, and affected layers for every ADR in both canonical locations as TSV.
+2. Check for: number gaps, missing required fields, STATUS values not in the legal set, INDEX mismatches
+3. Report as a punch list: each issue on one line with the file and field
+4. Ask before rebuilding INDEX.md automatically
+5. **Create or Update SUMMARY.HTML** add a full HTML file that is a full summary of the project requirements and ADRs. Put file in `docs/Obsidian Vault/`, ensure you format to match project first then users esthetics.
 
 ---
 

@@ -26,12 +26,15 @@ async function runQAMedia({
   const criteriaText = acceptanceCriteria.map(ac => `- ${ac.description}`).join('\n');
   const prompt = [
     `Product type: ${productType}.`,
-    'Acceptance criteria describing the image to produce:',
-    criteriaText || '(none provided)',
-    requestSummary ? `Request summary:\n${requestSummary}` : '',
+    'The requester wants the following image. This description is the primary source of truth -- base the generated prompt on it:',
+    requestSummary || '(no description provided)',
     '',
+    'Supporting acceptance criteria:',
+    criteriaText || '(none provided)',
+    '',
+    'Build the image generation prompt to match the requested subject exactly. Do not substitute a different subject, style, or palette.',
     'Reply with exactly one JSON signal on its own line:',
-    `{"action":"${SIGNALS.QA_AI.IMAGE}","prompt":"<a vivid, self-contained image generation prompt>","size":"1024x1024","n":1}`,
+    `{"action":"${SIGNALS.QA_AI.IMAGE}","prompt":"<a vivid, self-contained image generation prompt for the requested subject>","size":"1024x1024","n":1}`,
     'Set "n" to the number of distinct images requested (default 1). Choose "size" from 1024x1024, 1024x1536, or 1536x1024.'
   ].join('\n');
 

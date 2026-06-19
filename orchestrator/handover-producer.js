@@ -69,6 +69,11 @@ function readAndValidateHandover(filePath) {
   return data;
 }
 
+function readHandoverBody(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  return matter(raw).content.trim();
+}
+
 const PROVIDERS = {
   'input-ai':   'gemini',
   'build-ai':   'claude-code',
@@ -117,4 +122,4 @@ function buildEnvelope({
   return envelope;
 }
 
-module.exports = { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, buildEnvelope };
+module.exports = { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, readHandoverBody, buildEnvelope };

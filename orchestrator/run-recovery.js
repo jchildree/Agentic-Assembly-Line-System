@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeSnapshot, readSnapshot } = require('./snapshot');
+const { TERMINAL } = require('./states');
 
 function readFinalState(runsDir, runId) {
   const p = path.join(runsDir, runId, 'cost-report.json');
@@ -12,6 +13,17 @@ function readFinalState(runsDir, runId) {
   } catch {
     return null;
   }
+}
+
+function markFinalState(runsDir, runId, finalState) {
+  const p = path.join(runsDir, runId, 'cost-report.json');
+  let data = {};
+  if (fs.existsSync(p)) {
+    try { data = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { data = {}; }
+  }
+  data.finalState = finalState;
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(data), 'utf8');
 }
 
 function saveFailure(runsDir, runId, { state, envelopePath, costReport, reason }) {
@@ -36,7 +48,7 @@ function loadSnapshot(runsDir, runId) {
   const snap = readSnapshot(runsDir, runId);
   if (!snap) {
     const finalState = readFinalState(runsDir, runId);
-    if (finalState) throw new Error(
+    if (finalState && TERMINAL.has(finalState)) throw new Error(
       `Run ${runId} already completed (finalState: ${finalState}). Nothing to resume. ` +
       `Snapshots are only written on cost-cap pause or loopback.`
     );
@@ -49,4 +61,4 @@ function loadSnapshot(runsDir, runId) {
   return snap;
 }
 
-module.exports = { saveFailure, saveCheckpoint, loadSnapshot };
+module.exports = { saveFailure, saveCheckpoint, loadSnapshot, markFinalState };

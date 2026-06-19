@@ -8,7 +8,7 @@ const { makeRetryLogger } = require('./base-adapter');
 const handoverProducer = require('../orchestrator/handover-producer');
 const { runQAMedia } = require('../orchestrator/qa-media-loop');
 const { generateImages } = require('./openai-image');
-const { readAndValidateHandover } = require('../orchestrator/handover-producer');
+const { readAndValidateHandover, readHandoverBody } = require('../orchestrator/handover-producer');
 
 const SYSTEM_PROMPT = [
   'You are QA AI for the Agentic Assembly Line (AAL). You are an independent skeptical reviewer.',
@@ -109,6 +109,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
       const envelope = readAndValidateHandover(handoverFilePath);
       productType = envelope.product_type || null;
       acceptanceCriteria = envelope.acceptance_criteria || [];
+      requestSummary = readHandoverBody(handoverFilePath);
     } catch (_) {
       // Unreadable handover: fall through to the code-review path, which logs its own failure.
     }

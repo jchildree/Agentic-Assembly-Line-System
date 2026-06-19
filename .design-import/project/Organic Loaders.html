@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Organic Loaders</title>
+<style>
+  :root {
+    --bg: #08090a;
+    --ink: #f2f0ec;
+    --dim: #6f6f6a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 40px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 200px);
+    gap: 14px;
+    justify-content: center;
+    width: 100%;
+    max-width: 1100px;
+  }
+  .cell {
+    width: 200px;
+    height: 200px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background:
+      radial-gradient(120% 120% at 50% 38%, rgba(255,255,255,0.035), rgba(255,255,255,0) 60%);
+    position: relative;
+    overflow: hidden;
+  }
+  .cell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+    pointer-events: none;
+  }
+  .stage { width: 120px; height: 120px; display: grid; place-items: center; }
+  svg { display: block; overflow: visible; }
+  .stroke { fill: none; stroke: var(--ink); stroke-linecap: round; }
+
+  /* 01 — Ouroboros arc: a single open ring chasing its own tail */
+  .l01 { animation: spin 1.7s cubic-bezier(.6,.05,.4,.95) infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 02 — Serpentine: dash travels around the ring like a swimming snake */
+  .l02 path {
+    stroke-dasharray: 70 230;
+    animation: snake02 2.2s ease-in-out infinite;
+  }
+  @keyframes snake02 {
+    0%   { stroke-dashoffset: 300; stroke-dasharray: 30 270; }
+    50%  { stroke-dasharray: 130 170; }
+    100% { stroke-dashoffset: 0;   stroke-dasharray: 30 270; }
+  }
+
+  /* 03 — Breathing concentric rings */
+  .l03 circle { transform-origin: center; transform-box: fill-box; }
+  .l03 .r1 { animation: breathe 2.4s ease-in-out infinite; }
+  .l03 .r2 { animation: breathe 2.4s ease-in-out infinite .25s; }
+  .l03 .r3 { animation: breathe 2.4s ease-in-out infinite .5s; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(.72); opacity: .25; }
+    50%      { transform: scale(1);  opacity: 1; }
+  }
+
+  /* 04 — Orbiting comet with fading tail */
+  .l04 { animation: spin 1.5s cubic-bezier(.45,0,.55,1) infinite; }
+  .l04 path { stroke-dasharray: 40 260; animation: tail04 1.5s ease-in-out infinite; }
+  @keyframes tail04 {
+    0%,100% { stroke-dasharray: 18 282; }
+    50%     { stroke-dasharray: 60 240; }
+  }
+
+  /* 05 — Coiling spiral rotating */
+  .l05 { animation: spin 2.6s linear infinite; }
+  .l05 path { stroke-dasharray: 8 10; animation: dashflow 1.4s linear infinite; }
+  @keyframes dashflow { to { stroke-dashoffset: -36; } }
+
+  /* 06 — Ring of scales (dashes) rolling around */
+  .l06 .ring {
+    stroke-dasharray: 6 11.2;
+    animation: roll06 1.8s linear infinite, spin 6s linear infinite;
+  }
+  @keyframes roll06 { to { stroke-dashoffset: -68; } }
+
+  /* 07 — Liquid wobble blob */
+  .l07 { animation: spin 6s linear infinite; }
+  .l07 path { animation: morph07 3s ease-in-out infinite; }
+  @keyframes morph07 {
+    0%,100% { d: path("M0,-46 C26,-46 46,-26 46,0 C46,26 26,46 0,46 C-26,46 -46,26 -46,0 C-46,-26 -26,-46 0,-46 Z"); }
+    50%     { d: path("M0,-40 C30,-44 44,-22 40,2 C44,28 22,42 0,46 C-28,44 -44,22 -40,-2 C-44,-30 -22,-42 0,-40 Z"); }
+  }
+
+  /* 08 — Two arcs chasing each other */
+  .l08 .a { animation: spin 1.4s cubic-bezier(.65,0,.35,1) infinite; transform-origin: center; }
+  .l08 .b { animation: spin 1.4s cubic-bezier(.65,0,.35,1) infinite reverse; transform-origin: center; }
+
+  /* 09 — Segmented snake chain on a circular path */
+  .l09 circle { offset-path: path("M60,14 A46,46 0 1,1 59.99,14"); animation: orbit09 2.4s cubic-bezier(.5,.1,.5,.9) infinite; }
+  .l09 .s1 { animation-delay: 0s; }
+  .l09 .s2 { animation-delay: -.18s; }
+  .l09 .s3 { animation-delay: -.36s; }
+  .l09 .s4 { animation-delay: -.54s; }
+  .l09 .s5 { animation-delay: -.72s; }
+  .l09 .s6 { animation-delay: -.9s; }
+  @keyframes orbit09 { to { offset-distance: 100%; } }
+
+  /* 10 — Conic sweep masked into a ring */
+  .l10 .sweep {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(242,240,236,0) 0deg, var(--ink) 300deg, rgba(242,240,236,0) 360deg);
+    -webkit-mask: radial-gradient(circle, transparent 38px, #000 39px, #000 50px, transparent 51px);
+            mask: radial-gradient(circle, transparent 38px, #000 39px, #000 50px, transparent 51px);
+    animation: spin 1.3s linear infinite;
+  }
+
+  /* 11 — Expanding ripple rings */
+  .l11 span {
+    position: absolute; inset: 0; margin: auto; width: 14px; height: 14px;
+    border: 2px solid var(--ink); border-radius: 50%;
+    animation: ripple11 2.4s cubic-bezier(.2,.6,.3,1) infinite;
+  }
+  .l11 { position: relative; width: 104px; height: 104px; }
+  .l11 span:nth-child(2) { animation-delay: .8s; }
+  .l11 span:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes ripple11 {
+    0%   { width: 14px; height: 14px; opacity: 1; }
+    100% { width: 104px; height: 104px; opacity: 0; }
+  }
+
+  /* 12 — Vine/tendril growing then receding around ring */
+  .l12 { animation: spin 4s linear infinite; }
+  .l12 path { stroke-dasharray: 289; animation: grow12 2.6s cubic-bezier(.6,0,.4,1) infinite; }
+  @keyframes grow12 {
+    0%   { stroke-dashoffset: 289; }
+    55%  { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -289; }
+  }
+
+  /* 13 — Pulsing dot ring, staggered */
+  .l13 circle { transform-origin: center; transform-box: fill-box; animation: pop13 1.5s ease-in-out infinite; }
+  @keyframes pop13 {
+    0%,100% { transform: scale(.45); opacity: .3; }
+    40%     { transform: scale(1);  opacity: 1; }
+  }
+
+  /* 14 — Yin-yang style swirling halves */
+  .l14 { animation: spin 1.8s cubic-bezier(.5,.1,.5,.9) infinite; }
+
+  /* 15 — Möbius / twisting ribbon (two phased arcs) */
+  .l15 { animation: spin 3s linear infinite; }
+  .l15 path { stroke-dasharray: 90 200; animation: weave15 2s ease-in-out infinite; }
+  @keyframes weave15 {
+    0%,100% { stroke-dashoffset: 0; }
+    50%     { stroke-dashoffset: 145; }
+  }
+
+  /* 16 — Droplet orbit (single bead with trailing arc) */
+  .l16 { animation: spin 1.25s cubic-bezier(.7,0,.3,1) infinite; }
+  .l16 .drop { transform-origin: center; }
+
+  /* 17 — Nested counter-rotating arcs */
+  .l17 .o { animation: spin 2.2s cubic-bezier(.55,0,.45,1) infinite; transform-origin: center; }
+  .l17 .i { animation: spin 1.5s cubic-bezier(.55,0,.45,1) infinite reverse; transform-origin: center; }
+
+  /* 18 — Sine wave traveling across a circle (mask) */
+  .l18 { position: relative; width: 104px; height: 104px; border-radius: 50%;
+         -webkit-mask: radial-gradient(circle, #000 51px, transparent 52px);
+                 mask: radial-gradient(circle, #000 51px, transparent 52px); overflow: hidden; }
+  .l18 svg { position: absolute; top: 50%; left: 0; transform: translateY(-50%); }
+  .l18 path { animation: wave18 1.6s linear infinite; }
+  @keyframes wave18 { to { transform: translateX(-52px); } }
+
+  /* 19 — Heartbeat / breathing single ring */
+  .l19 circle { transform-origin: center; transform-box: fill-box; animation: beat19 1.6s cubic-bezier(.6,0,.4,1) infinite; }
+  .l19 .glow { animation: beatglow19 1.6s cubic-bezier(.6,0,.4,1) infinite; }
+  @keyframes beat19 {
+    0%,100% { transform: scale(.78); }
+    30%     { transform: scale(1.02); }
+    45%     { transform: scale(.9); }
+    60%     { transform: scale(1); }
+  }
+  @keyframes beatglow19 {
+    0%,100% { opacity: .12; transform: scale(.78); }
+    30%     { opacity: .35; transform: scale(1.02); }
+  }
+
+  /* 20 — Flowing dash river around an organic wobble loop */
+  .l20 .flow { stroke-dasharray: 14 16; animation: dashflow20 1.2s linear infinite; }
+  .l20 { animation: wob20 5s ease-in-out infinite; }
+  @keyframes dashflow20 { to { stroke-dashoffset: -60; } }
+  @keyframes wob20 {
+    0%,100% { transform: rotate(0deg) scale(1); }
+    50%     { transform: rotate(8deg) scale(.96); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body>
+  <main class="grid">
+
+    <!-- 01 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <path class="stroke l01" stroke-width="6" d="M40,-23 A46,46 0 1,1 12,-44" />
+      </svg>
+    </div></div>
+
+    <!-- 02 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <circle class="stroke" stroke-width="2" opacity=".12" r="46" />
+        <path class="stroke l02" stroke-width="5" d="M0,-46 A46,46 0 1,1 -0.01,-46" />
+      </svg>
+    </div></div>
+
+    <!-- 03 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <circle class="stroke r3" stroke-width="3" r="46" />
+        <circle class="stroke r2" stroke-width="3" r="46" />
+        <circle class="stroke r1" stroke-width="3" r="46" />
+      </svg>
+    </div></div>
+
+    <!-- 04 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l04"><path class="stroke" stroke-width="6" d="M0,-46 A46,46 0 1,1 -0.01,-46" /></g>
+      </svg>
+    </div></div>
+
+    <!-- 05 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l05"><path class="stroke" stroke-width="4"
+          d="M0,0 m0,-4 a4,4 0 1,1 -0.1,0 M0,0 m0,-13 a13,13 0 1,1 -0.1,0 M0,0 m0,-23 a23,23 0 1,1 -0.1,0 M0,0 m0,-34 a34,34 0 1,1 -0.1,0 M0,0 m0,-45 a45,45 0 1,1 -0.1,0" style="stroke: rgb(73, 197, 51)" /></g>
+      </svg>
+    </div></div>
+
+    <!-- 06 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <circle class="stroke ring l06" stroke-width="8" r="43" />
+      </svg>
+    </div></div>
+
+    <!-- 07 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l07"><path class="stroke" stroke-width="5"
+          d="M0,-46 C26,-46 46,-26 46,0 C46,26 26,46 0,46 C-26,46 -46,26 -46,0 C-46,-26 -26,-46 0,-46 Z" /></g>
+      </svg>
+    </div></div>
+
+    <!-- 08 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <path class="stroke a" stroke-width="5" d="M0,-44 A44,44 0 0,1 38,22" />
+        <path class="stroke b" stroke-width="5" d="M0,44 A44,44 0 0,1 -38,-22" />
+      </svg>
+    </div></div>
+
+    <!-- 09 -->
+    <div class="cell"><div class="stage">
+      <svg class="l09" width="120" height="120" viewBox="0 0 120 120">
+        <circle class="s1" r="7" fill="var(--ink)" />
+        <circle class="s2" r="6.2" fill="var(--ink)" />
+        <circle class="s3" r="5.4" fill="var(--ink)" />
+        <circle class="s4" r="4.6" fill="var(--ink)" />
+        <circle class="s5" r="3.8" fill="var(--ink)" />
+        <circle class="s6" r="3" fill="var(--ink)" />
+      </svg>
+    </div></div>
+
+    <!-- 10 -->
+    <div class="cell"><div class="stage" style="opacity: 0">
+      <div class="sweep l10"></div>
+    </div></div>
+
+    <!-- 11 -->
+    <div class="cell"><div class="stage">
+      <div class="l11"><span></span><span></span><span style="color: rgb(42, 171, 25); font-family: Helvetica"></span></div>
+    </div></div>
+
+    <!-- 12 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l12"><path class="stroke" stroke-width="5" d="M0,-46 A46,46 0 1,1 -0.01,-46" /></g>
+      </svg>
+    </div></div>
+
+    <!-- 13 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104" id="dots13"></svg>
+    </div></div>
+
+    <!-- 14 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l14">
+          <path class="stroke" stroke-width="6" d="M0,-44 A22,22 0 0,1 0,0 A22,22 0 0,0 0,44 A44,44 0 0,0 0,-44 Z" />
+        </g>
+      </svg>
+    </div></div>
+
+    <!-- 15 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l15"><path class="stroke" stroke-width="5" d="M0,-46 A46,46 0 1,1 -0.01,-46" /></g>
+      </svg>
+    </div></div>
+
+    <!-- 16 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l16">
+          <path class="stroke" stroke-width="4" opacity=".5" d="M0,-44 A44,44 0 0,1 31,31" />
+          <circle class="drop" cx="0" cy="-44" r="7" fill="var(--ink)" />
+        </g>
+      </svg>
+    </div></div>
+
+    <!-- 17 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <path class="stroke o" stroke-width="5" d="M0,-46 A46,46 0 0,1 40,23" />
+        <path class="stroke i" stroke-width="5" d="M0,-28 A28,28 0 0,1 -24,14" />
+      </svg>
+    </div></div>
+
+    <!-- 18 -->
+    <div class="cell"><div class="stage">
+      <div class="l18">
+        <svg width="156" height="104" viewBox="0 0 156 104">
+          <path class="stroke" stroke-width="5"
+            d="M0,52 Q13,20 26,52 T52,52 T78,52 T104,52 T130,52 T156,52" />
+        </svg>
+      </div>
+    </div></div>
+
+    <!-- 19 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <circle class="stroke glow" stroke-width="10" r="40" opacity=".15" />
+        <circle class="stroke" stroke-width="5" r="40" />
+      </svg>
+    </div></div>
+
+    <!-- 20 -->
+    <div class="cell"><div class="stage">
+      <svg width="104" height="104" viewBox="-52 -52 104 104">
+        <g class="l20">
+          <path class="stroke" stroke-width="2" opacity=".12"
+            d="M0,-44 C24,-46 48,-22 44,2 C46,26 22,46 0,44 C-26,46 -46,24 -44,-2 C-46,-26 -24,-46 0,-44 Z" />
+          <path class="stroke flow" stroke-width="5"
+            d="M0,-44 C24,-46 48,-22 44,2 C46,26 22,46 0,44 C-26,46 -46,24 -44,-2 C-46,-26 -24,-46 0,-44 Z" />
+        </g>
+      </svg>
+    </div></div>
+
+  </main>
+
+  <script>
+    // 13 — generate evenly spaced pulsing dots with staggered delays
+    (function () {
+      const svg = document.getElementById('dots13');
+      const N = 12, R = 40;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 - Math.PI / 2;
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', (Math.cos(a) * R).toFixed(2));
+        c.setAttribute('cy', (Math.sin(a) * R).toFixed(2));
+        c.setAttribute('r', '4.5');
+        c.setAttribute('fill', 'var(--ink)');
+        c.style.animationDelay = (-(i / N) * 1.5).toFixed(3) + 's';
+        svg.appendChild(c);
+      }
+    })();
+  </script>
+</body>
+</html>
