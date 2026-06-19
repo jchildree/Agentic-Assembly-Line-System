@@ -35,3 +35,26 @@ test('A: passing a tenantContext (no walletConfig) does not change the run outco
   expect(result.state).toBe('OWNER_UAT');
   expect(result.total_usd).toBeCloseTo(4);
 });
+
+test('B: each phase debits the tenant wallet at provider cost x margin', async () => {
+  const tenantContext = createTenantContext('tenant-b');
+  // Seed the wallet so the balance is observable.
+  creditWallet(runsDir, tenantContext, { amountUsd: 100, idemKey: 'seed-b' });
+
+  const result = await executeRun({
+    runId: 'run-b01', capUsd: 100, adapters: okAdapters(), runsDir, logsDir,
+    tenantContext, walletConfig: { marginMultiplier: 1.5 }
+  });
+
+  expect(result.state).toBe('OWNER_UAT');
+  // Provider cost across phases = 1 + 2 + 1 + 0 = 4; marked up x1.5 = 6.
+  // Balance = 100 - 6 = 94.
+  expect(balanceOf(runsDir, tenantContext)).toBeCloseTo(94);
+});
+
+test('B: no tenantContext means no debit (legacy run, wallet untouched)', async () => {
+  const tenantContext = createTenantContext('tenant-b2');
+  creditWallet(runsDir, tenantContext, { amountUsd: 10, idemKey: 'seed-b2' });
+  await executeRun({ runId: 'run-b02', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  expect(balanceOf(runsDir, tenantContext)).toBeCloseTo(10);
+});

@@ -8,6 +8,7 @@ const { cleanupVault } = require('./vault-cleanup');
 const { appendLedgerEntry } = require('./ledger');
 const { envelopeRoutesToQa } = require('./media-classify');
 const { evaluateCapBoundary } = require('./cap-guard');
+const { debitWallet } = require('./wallet');
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -123,6 +124,26 @@ async function executeRun({
           cost_usd:   agentCostUsd,
           status:     'ok'
         });
+      }
+
+      // Phase 10 Task 6 (b): debit the tenant wallet for this phase's metered
+      // spend. providerCost x margin drains the prepaid balance (ADR-022).
+      // Fires only for an authenticated, wallet-configured run; legacy runs skip.
+      if (tenantContext && walletConfig && Number.isFinite(walletConfig.marginMultiplier)) {
+        const ce = result.costEstimate || {};
+        debitWallet(
+          runsDir,
+          tenantContext,
+          {
+            provider: ce.provider || 'unknown',
+            model: ce.model || null,
+            tokensIn: ce.tokens_in || 0,
+            tokensOut: ce.tokens_out || 0,
+            providerCostUsd: agentCostUsd,
+            runId
+          },
+          walletConfig.marginMultiplier
+        );
       }
 
       envelopePath = result.reportFilePath;
