@@ -160,10 +160,11 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 
 ## Task 2: LiteLLM gateway + GCP Secret Manager (ADR-023)
 > Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task2-gateway-seam.md` (in-repo `adapters/gateway.js` seam; LiteLLM host + GCP external).
-- [ ] Self-host LiteLLM; load real provider keys from GCP Secret Manager via workload identity (never `.env`/DB/logs).
-- [ ] Per-tenant virtual key minting; map JWT -> virtual key server-side.
-- [ ] Per-key budget + RPM/TPM caps; log scrubbing for auth headers + key values.
-- [ ] Test: virtual key never returns the real key; spend past key budget is refused at the gateway.
+- [ ] Self-host LiteLLM; load real provider keys from GCP Secret Manager via workload identity (never `.env`/DB/logs). EXTERNAL infra -- the in-repo `adapters/gateway.js` seam takes an injected LiteLLM client + secret client so this wires at app composition.
+- [x] Per-tenant virtual key minting; map tenant -> virtual key server-side: `adapters/gateway.js` `mintVirtualKey(tenantContext, {budgetUsd})` (tenant re-validated via createTenantContext; returns ONLY the virtual key). Commit 6997eb0.
+- [x] Per-key budget resync + log scrubbing: `resyncBudget` (balance + buffer -> gateway key, ADR-023 second ceiling) + pure `scrubSecrets` (Bearer/sk-/AIza/api_key= redaction). Commits 4cc8913, 6413218, 3ef638a. RPM/TPM caps are a LiteLLM-host config (external).
+- [x] Test: virtual key never returns the real key (asserted; `secret.access` never called on mint/chat; caller-supplied `apiKey` stripped so it cannot leak outbound); gateway budget refusal propagates. 12 tests. Commits 10fb3c0, 3ef638a. Live "spend past key budget refused" is a LiteLLM-host integration test (external).
+- Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task2-gateway-seam.md`.
 
 ## Task 3: Wallet + ledger (ADR-022)
 - [x] Append-only tenant-scoped ledger (unified credit/debit rows): provided by `orchestrator/tenant-ledger.js` (Task 1); extends Phase 09 cost ledger.
