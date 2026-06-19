@@ -129,7 +129,13 @@ async function executeRun({
       // Phase 10 Task 6 (b): debit the tenant wallet for this phase's metered
       // spend. providerCost x margin drains the prepaid balance (ADR-022).
       // Fires only for an authenticated, wallet-configured run; legacy runs skip.
-      if (tenantContext && walletConfig && Number.isFinite(walletConfig.marginMultiplier)) {
+      // The guard matches debitWallet's own contract (marginMultiplier >= 1), so
+      // a misconfigured margin cleanly skips debiting instead of throwing mid-run.
+      // KNOWN FOLLOW-UP: this debits on every phase execution, including a
+      // RETURNED/loopback re-run and a resumed phase. Per-phase-execution debit
+      // idempotency (so a resume does not re-charge a phase that already debited)
+      // is metered-resume design owed to the parent Phase 10 plan, not this task.
+      if (tenantContext && walletConfig && Number.isFinite(walletConfig.marginMultiplier) && walletConfig.marginMultiplier >= 1) {
         const ce = result.costEstimate || {};
         debitWallet(
           runsDir,
