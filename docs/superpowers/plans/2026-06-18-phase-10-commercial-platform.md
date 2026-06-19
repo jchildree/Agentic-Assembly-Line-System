@@ -198,8 +198,8 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 
 ## Task 7: Web surface (Q9 layout)
 > Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task7-web-surface.md` (in-repo API client + view-model TDD; React wiring manual-verify; Stripe Checkout + endpoints external).
-- [ ] Signup -> Stripe checkout -> dashboard; always-visible balance + dynamic runs + Top up.
-- [ ] New Run (cap entry), History, Wallet, Account, Billing; live 4-phase bar + burn-down + Resume.
+- [x] In-repo testable core: backend API client `app/src/api/backendClient.js` (injected fetch, JWT bearer, fails closed on a non-string token; getWallet/startRun/getRun/resumeRun/listHistory/createTopUp) + pure view-model `app/src/viewmodel/dashboard.js` (formatBalance / dynamic runsRemaining per Q5 / 4-phase phaseBar / burn-down). 11 tests. Commits 9e2cfcc, d841224.
+- [ ] React dashboard wiring (MANUAL-VERIFY remainder): wire CostDashboard/RunView to the client + view-model -- always-visible balance + dynamic runs + Top up; New Run (cap entry), History, Wallet, Account, Billing; live 4-phase bar + burn-down + Resume on cap-pause. Needs a running backend + visual check via `npm --prefix app run dev`; no DOM testing lib is installed, so this is eyeball-verified, not unit-tested. Deferred to a session where the app can be run. Stripe Checkout redirect + the backend HTTP endpoints are external.
 
 ## Task 8: Desktop client (Q9/Q12)
 > Sub-plan: `docs/superpowers/plans/2026-06-18-phase-10-task8-desktop-client.md` (in-repo keychain + gateway client + IPC token contract TDD; OAuth/keytar/packaging external).
