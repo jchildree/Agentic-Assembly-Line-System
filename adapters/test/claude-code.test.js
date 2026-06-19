@@ -147,6 +147,42 @@ test('chat.sendMessage omits --effort when agentCfg.reasoningEffort is not set',
   expect(args).not.toContain('--effort');
 });
 
+test('chat.sendMessage trusts a valid payload even when the CLI exits non-zero (#22)', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  const err = new Error('Command failed: claude -p'); err.code = 1;
+  mockExecFile().mockImplementationOnce((cmd, args, opts, cb) => {
+    cb(err, JSON.stringify({
+      result: 'built the maze',
+      session_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      usage: { input_tokens: 1000, output_tokens: 500 },
+    }), '');
+  });
+  const result = await chat.sendMessage('hello');
+  // Work + spend recovered despite the non-zero exit.
+  expect(result.response.text()).toBe('built the maze');
+  expect(result.response.usage.input_tokens).toBe(1000);
+  expect(result.response.usage.output_tokens).toBe(500);
+});
+
+test('chat.sendMessage rejects with diagnostics when the CLI errors with no usable stdout (#22)', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  const err = new Error('Command failed'); err.code = 1; err.signal = 'SIGTERM';
+  mockExecFile().mockImplementationOnce((cmd, args, opts, cb) => cb(err, '', 'boom'));
+  await expect(chat.sendMessage('hello')).rejects.toMatchObject({
+    cliExitCode: 1,
+    cliSignal: 'SIGTERM',
+  });
+});
+
+test('chat.sendMessage rejects when the CLI succeeds but stdout is unparseable', async () => {
+  await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai' });
+  const { chat } = runBuildAI.mock.calls[0][0];
+  mockExecFile().mockImplementationOnce((cmd, args, opts, cb) => cb(null, 'not json at all', ''));
+  await expect(chat.sendMessage('hello')).rejects.toThrow(/unparseable/i);
+});
+
 test('chat.sendMessage on --resume call also includes --effort when set', async () => {
   await runAgent({ handoverFilePath: null, runId: 'r1', agentId: 'build-ai', agentCfg: { reasoningEffort: 'high' } });
   const { chat } = runBuildAI.mock.calls[0][0];

@@ -51,8 +51,32 @@ function createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTim
       execFile('claude', allArgs,
         { timeout: timeoutMs, encoding: 'utf8', maxBuffer: MAX_BUFFER, cwd: workDir || undefined },
         (err, stdout) => {
-          if (err) return reject(err);
-          resolve(JSON.parse(stdout));
+          // Parse stdout regardless of exit code: the claude CLI does real work
+          // (writes files) and reports its result + token usage on stdout, then
+          // can still exit non-zero. Trust the PAYLOAD over the exit code -- if a
+          // usable result/usage is present, the work (and its spend) is real, so
+          // resolve and let the caller's signal-extraction decide success vs
+          // ERROR. Only a non-zero exit with no usable payload is a hard failure.
+          // (#22: a completed build no longer aborts the run, and its usage is
+          // recovered so the spend is costed.)
+          let parsed = null;
+          if (typeof stdout === 'string' && stdout.length > 0) {
+            try { parsed = JSON.parse(stdout); } catch { parsed = null; }
+          }
+          if (err) {
+            if (parsed && (parsed.result != null || parsed.usage != null)) {
+              return resolve(parsed);
+            }
+            // Genuine failure (no payload, or a timeout/kill with empty stdout).
+            // Preserve diagnostics so the caller can distinguish exit vs signal.
+            err.cliExitCode = typeof err.code === 'number' ? err.code : null;
+            err.cliSignal = err.signal || null;
+            return reject(err);
+          }
+          if (parsed == null) {
+            return reject(new Error('claude CLI returned unparseable stdout'));
+          }
+          resolve(parsed);
         }
       );
     });
