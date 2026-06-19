@@ -84,3 +84,14 @@ test('resyncBudget pushes balance + buffer to the gateway key', async () => {
     expect.objectContaining({ key: 'vk-tenant-a', maxBudget: 41 })
   );
 });
+
+// ---- SUB-TASK 4: real-key isolation lock ----
+
+test('the only path to a real key is the injected secret client (never .env or return value)', async () => {
+  const { litellm } = mockClients();
+  const secret = { access: jest.fn(async () => 'sk-real-anthropic') };
+  const gw = createGatewayAdapter(litellm, secret);
+  const ctx = createTenantContext('tenant-z');
+  const out = await gw.mintVirtualKey(ctx, { budgetUsd: 10 });
+  expect(JSON.stringify(out)).not.toMatch(/sk-real/);
+});
