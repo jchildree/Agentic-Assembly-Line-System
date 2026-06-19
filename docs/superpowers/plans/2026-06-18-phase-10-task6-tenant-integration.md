@@ -25,6 +25,16 @@ Explicitly OUT of scope (app-composition / external, same boundary as the auth v
 - The caller that invokes `checkWritePermitted` from the PostToolUse hook passing a real `tenantContext` (the hook needs the live JWT; wiring that is app composition).
 - Gating run START on `wallet.hasSufficientBalance` (a balance pre-check is a separate policy; the three ceilings already backstop overspend).
 
+## Post-Implementation Review Notes (resolved decisions, not gaps)
+
+A final whole-implementation review raised three items; all are conscious decisions, recorded here:
+
+1. **CLI `--resume` is intentionally NOT tenant-aware.** The library API `resumeRun` DOES accept and thread `tenantContext`/`walletConfig`/`now` (Task A), so the authenticated app/desktop resume path bills and ceiling-checks correctly. The CLI `node orchestrator/index.js --resume <runId>` wrapper deliberately does not take a `--tenant-id` flag: under ADR-021/the auth seam, `tenant_id` MUST come from a verified JWT, never a client-supplied parameter -- a CLI flag would be exactly that forbidden injection. Metered-tenant resume is an authenticated app action (the approved web layout's `[Resume]` button), not a CLI command. FOLLOW-UP (app composition): the `daily_ceiling_exceeded` / `cap_*` `notifyOwner` messages hardcode the CLI resume command; for tenant runs the surfaced resume action should be the authenticated app path instead.
+
+2. **Cost source for the debit is the canonical internal/gateway figure** (`agentCostUsd` from `cost.record`, the pricing-table-derived value), the SAME source telemetry emits. This is correct for a metered reseller (ADR-022/023): the operator bills on what the gateway/pricing table says the tokens cost, not an adapter's self-reported number.
+
+3. **Daily ceiling arming mirrors the predictive cap** (Decision 4): if `dailyCeilingUsd` is set but no per-phase `costCap` estimate is configured, the daily check is a silent no-op. Accepted for consistency with the predictive cap; the post-spend cap and gateway budget still backstop.
+
 ## Key Design Decisions (locked)
 
 1. **Optional-param, fail-open-to-legacy.** `executeRun({ ..., tenantContext = null, walletConfig = null, now = () => new Date().toISOString() })`. When `tenantContext` is null: no debit, no daily check -- byte-identical to today.
