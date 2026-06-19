@@ -5,7 +5,7 @@
 .organic-loader {
   display: inline-grid;
   place-items: center;
-  color: var(--ink, #f2f0ec);
+  color: var(--accent, #1E9AFF);
   line-height: 0;
 }
 .organic-loader-inner {

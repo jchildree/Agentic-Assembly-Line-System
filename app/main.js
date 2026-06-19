@@ -23,19 +23,41 @@ function loadKeyCache() {
   }
 }
 
-function createWindow() {
+function createSplash() {
+  const splash = new BrowserWindow({
+    width: 480,
+    height: 480,
+    frame: false,
+    resizable: false,
+    movable: false,
+    center: true,
+    backgroundColor: '#000000',
+    webPreferences: { contextIsolation: true }
+  });
+  splash.loadFile(path.join(__dirname, 'splash.html'));
+  return splash;
+}
+
+function createWindow(splash) {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
     minWidth: 800,
     minHeight: 600,
     title: 'Ourobores',
+    show: false,
+    backgroundColor: '#000000',
     icon: path.join(__dirname, 'assets', 'ourobores-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
+  });
+
+  win.once('ready-to-show', () => {
+    win.show();
+    if (splash && !splash.isDestroyed()) splash.close();
   });
 
   if (isDev) {
@@ -48,7 +70,8 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  const win = createWindow();
+  const splash = createSplash();
+  const win = createWindow(splash);
   let runProcess = null;
   let activeWatcher = null;
   loadKeyCache();

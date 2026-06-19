@@ -36,7 +36,10 @@ export default function LoadingScreen({ brandName, onComplete, loaderId = 'l01' 
   }, [percent, onComplete]);
 
   return (
-    <div className={`loading-overlay phase-${phase}`}>
+    <div
+      className={`loading-overlay phase-${phase}`}
+      style={{ backgroundImage: "url('./ourobores-icon.png')" }}
+    >
       <div
         className="loading-logo"
         style={{ '--spin-duration': `${getSpinDurationMs(percent)}ms` }}
