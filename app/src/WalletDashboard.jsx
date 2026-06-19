@@ -16,7 +16,7 @@ function loadSeed() {
   return Number.isFinite(v) ? v : DEFAULT_SEED;
 }
 
-export default function WalletDashboard({ visible, projectSlug, capUsd, onCapChange, running, onLaunchRun }) {
+export default function WalletDashboard({ visible, projectSlug, onSlugChange, capUsd, onCapChange, running, onLaunchRun }) {
   const [seedUsd, setSeedUsd] = useState(loadSeed);
   const [entries, setEntries] = useState([]);
 
@@ -52,7 +52,14 @@ export default function WalletDashboard({ visible, projectSlug, capUsd, onCapCha
       </div>
 
       <div className="wallet-newrun">
-        <span className="wallet-slug">{slug ? `Project: ${slug}` : 'No project slug set'}</span>
+        <input
+          className="wallet-slug-input"
+          type="text"
+          value={projectSlug}
+          onChange={e => onSlugChange(e.target.value)}
+          placeholder="Project slug"
+          disabled={running}
+        />
         <label className="wallet-cap">cap $
           <input
             type="number"
@@ -66,7 +73,7 @@ export default function WalletDashboard({ visible, projectSlug, capUsd, onCapCha
         <button className="wallet-start" onClick={onLaunchRun} disabled={!canRun}>New Run</button>
       </div>
 
-      {!slug && <p className="wallet-hint">Set a project slug in the sidebar to start a run.</p>}
+      {!slug && <p className="wallet-hint">Enter a project slug to start a run.</p>}
       {running && <p className="wallet-hint">Run in progress -- switched to the Log tab to monitor and answer questions.</p>}
 
       <div className="wallet-spend">

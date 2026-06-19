@@ -40,6 +40,15 @@
   color: var(--text);
   font-size: 14px;
 }
+.wallet-slug-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--text);
+  font-size: 14px;
+}
 .wallet-cap { color: var(--muted); display: flex; align-items: center; gap: 4px; }
 .wallet-cap input {
   width: 80px;

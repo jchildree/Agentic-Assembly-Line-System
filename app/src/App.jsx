@@ -400,6 +400,7 @@ export default function App() {
           <WalletDashboard
             visible={showWallet}
             projectSlug={projectSlug}
+            onSlugChange={setProjectSlug}
             capUsd={capUsd}
             onCapChange={setCapUsd}
             running={running}
