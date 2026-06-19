@@ -35,8 +35,8 @@ function createTenantContext(tenantId) {
     if (normalized.startsWith('/') || /^[a-z]:\//i.test(normalized)) {
       throw new TenantScopeError('absolute paths are not permitted: ' + relativePath);
     }
-    if (normalized.split('/').some(seg => seg === '..')) {
-      throw new TenantScopeError('parent-directory traversal is not permitted: ' + relativePath);
+    if (normalized.split('/').some(seg => seg === '..' || seg === '.')) {
+      throw new TenantScopeError('path traversal segment is not permitted: ' + relativePath);
     }
     return tenantId + '/' + normalized;
   }

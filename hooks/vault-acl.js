@@ -1,6 +1,7 @@
 const fs        = require('fs');
 const path      = require('path');
 const { minimatch } = require('minimatch');
+const { createTenantContext } = require('../orchestrator/tenant-scope');
 
 const VAULT_ROOT    = process.env.AAL_VAULT_ROOT || './vault';
 const ACL_FILE      = path.join(VAULT_ROOT, '.vault-acl.json');
@@ -31,11 +32,17 @@ function checkWritePermitted(agentId, relativePath, tenantContext = null) {
   if (tenantContext) {
     const segments = relativePath.split('/');
     const tenantRelative = segments.slice(1).join('/');
+    // Re-derive a TRUSTED scopedPath from the tenant id via the single source of
+    // truth (ADR-021) -- do NOT trust a scopedPath handed in on the passed
+    // object, or a forged context could rebuild the attacker's path verbatim and
+    // defeat the check. createTenantContext throws on a missing / unsafe tenant
+    // id, and the trusted scopedPath rejects '.'/'..' traversal segments.
     // scopedPath rebuilds <tenant_id>/<rest>; if it does not equal the supplied
     // path, the outer segment is not this tenant -> cross-tenant write blocked.
     let expected;
     try {
-      expected = tenantContext.scopedPath(tenantRelative);
+      const trusted = createTenantContext(tenantContext && tenantContext.tenantId);
+      expected = trusted.scopedPath(tenantRelative);
     } catch (err) {
       return { allowed: false, reason: 'invalid tenant-scoped path: ' + err.message };
     }
