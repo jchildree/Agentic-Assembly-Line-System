@@ -1,3 +1,5 @@
+<img width="1448" height="1086" alt="ai" src="https://github.com/user-attachments/assets/0d80373c-afe2-4f4c-ac18-29245bbbf78c" />
+
 # Agentic Assembly Line
 
 A post office does not hand one clerk a single letter and ask them to also sort it, route it, deliver it, and sign for its own receipt. Work moves down a line. Each station does one job, stamps it, and passes it to the next.
