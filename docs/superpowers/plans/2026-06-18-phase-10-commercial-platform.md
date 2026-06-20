@@ -216,18 +216,16 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 
 ## Success Criteria (Phase 10 FOCUS -> COMPLETE)
 
-Verified by the criterion-indexed suite `orchestrator/test/c10-criteria.test.js` (one `describe` per criterion, asserted end-to-end against the real modules). Full suite green: 595 passed.
-
-| Criterion | Description | Pass / Proof |
-|-----------|-------------|--------------|
-| C10-01 | No real provider key reachable from any client; gateway-only custody | pass -- C10-01 (gateway adapter: `secret.access` never called on mint; caller `apiKey` stripped before outbound) |
-| C10-02 | Cross-tenant read impossible (structural filter; fails closed) | pass -- C10-02 (tenant A reads only its ledger rows; no-tenant / forged `tenant_id` token throws `TenantScopeError`) |
-| C10-03 | Wallet credited only via verified Stripe webhook; no double-credit on replay | pass -- C10-03 (replayed event id credits once; unresolved customer fails closed) |
-| C10-04 | Run pauses at phase boundary on cap-hit and resumes after top-up | pass -- C10-04 (`evaluateCapBoundary` pause verdict over cap; within-cap proceeds, mirroring the post-top-up resume) |
-| C10-05 | Three spend ceilings independently enforced (run cap, daily, gateway key) | pass -- C10-05 (run cap, daily ceiling, and gateway `resyncBudget` each refuse on their own axis) |
-| C10-06 | Sub price >= computed infra floor; included quota guard holds at worst case | pass -- C10-06 (`economics.js`: `subPriceFloor` / `meetsSubPriceFloor` / `includedQuotaGuardHolds`) |
-| C10-07 | Per-provider attribution reconciles against provider invoices | pass -- C10-07 (`reconcile.js` sums real debit rows by provider vs invoices) |
-| C10-08 | Desktop delivers Claude-Code UX with JWT-only auth, no local key | pass -- C10-08 (gateway client JWT-only/no `sk-`; refresh token keychain-only; renderer payload JWT-only) |
+| Criterion | Description | Pass / Open |
+|-----------|-------------|-------------|
+| C10-01 | No real provider key reachable from any client; gateway-only custody | open |
+| C10-02 | Cross-tenant read impossible (structural filter; fails closed) | open |
+| C10-03 | Wallet credited only via verified Stripe webhook; no double-credit on replay | open |
+| C10-04 | Run pauses at phase boundary on cap-hit and resumes after top-up | open |
+| C10-05 | Three spend ceilings independently enforced (run cap, daily, gateway key) | open |
+| C10-06 | Sub price >= computed infra floor; included quota guard holds at worst case | open |
+| C10-07 | Per-provider attribution reconciles against provider invoices | open |
+| C10-08 | Desktop delivers Claude-Code UX with JWT-only auth, no local key | open |
 
 ## Open Items / Numbers To Set Before Launch
 - Concrete sub tiers + price (apply the infra-floor formula to real infra cost).
