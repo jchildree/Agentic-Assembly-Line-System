@@ -293,3 +293,78 @@ test('build returning twice still recovers (no abort, escalation message)', asyn
   expect(result.state).toBe('OWNER_UAT');
   expect(input.callCount()).toBe(3);
 });
+
+// A GENUINE auth error pauses the run resumably (relogin), with the running
+// state preserved in the snapshot -- it does NOT loop back to Input AI.
+test('genuine build auth error pauses the run (resumable), does not loop back', async () => {
+  const input = createStub({ status: 'OK', costUsd: 1 });
+  const authThrower = { async runAgent() { const e = new Error('Invalid x-api-key'); e.status = 401; throw e; } };
+  const adapters = {
+    'input-ai':   input,
+    'build-ai':   authThrower,
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
+  };
+  const logs = [];
+  const logSpy = jest.spyOn(console, 'log').mockImplementation((...a) => logs.push(a.join(' ')));
+  const result = await executeRun({ runId: 'run-auth', capUsd: 100, adapters, runsDir, logsDir });
+  logSpy.mockRestore();
+
+  expect(result.state).toBe('ABORTED');
+  expect(input.callCount()).toBe(1); // did NOT loop back to Input AI
+  expect(logs.some(l => l.includes('[AAL] PAUSED') && l.includes('(auth)'))).toBe(true);
+
+  const snap = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-auth', 'snapshot.json'), 'utf8'));
+  expect(snap.reason).toBe('auth_error');
+  expect(snap.state).toBe('BUILD_RUNNING'); // resumable: re-enters build after relogin
+
+  const notif = fs.readFileSync(path.join(runsDir, 'run-auth', 'notification.txt'), 'utf8');
+  expect(notif).toMatch(/re-?authenticate|claude login/i);
+  expect(notif).toContain('--resume run-auth');
+
+  const entry = readLedger(runsDir).find(e => e.runId === 'run-auth');
+  expect(entry.outcome).toBe('auth_error');
+});
+
+// A NON-auth Build failure (the real run-1781978128726 case) must still loop
+// back to Input AI -- the pause is reserved for genuine auth errors only.
+test('non-auth build throw still loops back to Input AI (not paused)', async () => {
+  const input = createStub({ status: 'OK', costUsd: 1 });
+  let buildCalls = 0;
+  const cliFailThenOk = {
+    async runAgent(args) {
+      buildCalls++;
+      if (buildCalls === 1) throw new Error('Command failed: claude -p ... no stdin data received in 3s');
+      return createStub({ status: 'OK', costUsd: 2 }).runAgent(args);
+    }
+  };
+  const adapters = {
+    'input-ai':   input,
+    'build-ai':   cliFailThenOk,
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
+  };
+  const result = await executeRun({ runId: 'run-cli', capUsd: 100, adapters, runsDir, logsDir });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(input.callCount()).toBe(2); // looped back once
+  const entry = readLedger(runsDir).find(e => e.runId === 'run-cli' && e.outcome === 'build_returned');
+  expect(entry).toBeDefined();
+});
+
+// After re-authentication, resuming the paused run completes.
+test('resume after an auth pause reaches OWNER_UAT', async () => {
+  const authThrower = { async runAgent() { const e = new Error('OAuth token has expired'); throw e; } };
+  await executeRun({
+    runId: 'run-auth-res', capUsd: 100,
+    adapters: { 'input-ai': createStub({ status: 'OK', costUsd: 1 }), 'build-ai': authThrower,
+                'qa-ai': createStub({ status: 'OK', costUsd: 1 }), 'uat-create': createStub({ status: 'OK', costUsd: 0 }) },
+    runsDir, logsDir
+  });
+  const result = await resumeRun({
+    runId: 'run-auth-res', newCapUsd: 100,
+    adapters: { 'input-ai': createStub({ status: 'OK', costUsd: 1 }), 'build-ai': createStub({ status: 'OK', costUsd: 2 }),
+                'qa-ai': createStub({ status: 'OK', costUsd: 1 }), 'uat-create': createStub({ status: 'OK', costUsd: 0 }) },
+    runsDir, logsDir
+  });
+  expect(result.state).toBe('OWNER_UAT');
+});
