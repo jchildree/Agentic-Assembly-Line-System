@@ -155,3 +155,10 @@ describe('product_type routing decision', () => {
     expect(routeFromInputComplete(envelope)).toBe('BUILD_RUNNING');
   });
 });
+
+test('running states + auth => ABORTED (resumable pause)', () => {
+  expect(advance('INPUT_RUNNING', 'auth')).toBe('ABORTED');
+  expect(advance('BUILD_RUNNING', 'auth')).toBe('ABORTED');
+  expect(advance('QA_RUNNING', 'auth')).toBe('ABORTED');
+  expect(advance('UAT_RUNNING', 'auth')).toBe('ABORTED');
+});
