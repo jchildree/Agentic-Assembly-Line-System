@@ -48,8 +48,13 @@ test('INPUT_RUNNING + cap => ABORTED', () => {
   expect(advance('INPUT_RUNNING', 'cap')).toBe('ABORTED');
 });
 
-test('BUILD_RUNNING + error => ABORTED', () => {
-  expect(advance('BUILD_RUNNING', 'error')).toBe('ABORTED');
+test('BUILD_RUNNING + error => INPUT_RUNNING (build never aborts)', () => {
+  expect(advance('BUILD_RUNNING', 'error')).toBe('INPUT_RUNNING');
+});
+
+test('BUILD_RUNNING has no transition that reaches ABORTED via error', () => {
+  const { TRANSITIONS } = require('../states');
+  expect(TRANSITIONS.BUILD_RUNNING.error).toBe('INPUT_RUNNING');
 });
 
 test('QA_RUNNING + cap => ABORTED', () => {
