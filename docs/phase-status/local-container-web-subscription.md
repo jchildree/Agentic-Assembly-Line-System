@@ -8,6 +8,7 @@ How to exercise signup -> Stripe webhook -> wallet credit on a local machine, us
 - `orchestrator/services.js` -- the six service ops the api-router dispatches, each scoped to the verified `tenantContext`.
 - `orchestrator/tenant-store.js` -- file-backed Stripe customer <-> tenant map + sub tier (the webhook's `resolveTenant` / `setTier`).
 - `scripts/mint-dev-jwt.js` -- dev-only HS256 token minter; also links a Stripe customer to a tenant.
+- `scripts/dev-webhook.js` -- dev-only: POSTs a SIGNED Stripe event to the webhook edge with no Stripe CLI or account (the SDK signs the payload with the same secret the server verifies).
 - `Dockerfile`, `app/Dockerfile`, `docker-compose.yml`, `.env.example`.
 
 Provider calls use `adapters/stub.js`, so a run never touches a real Claude/Gemini/OpenAI key. Wallet credit is real (derived from the append-only tenant ledger).
@@ -68,6 +69,27 @@ Provider calls use `adapters/stub.js`, so a run never touches a real Claude/Gemi
    ```
 
 7. Re-check the wallet -- `balanceUsd` reflects the credited amount, and `runsRemaining` recomputes.
+
+## Offline path (no Stripe CLI, no Stripe account)
+
+The webhook signature check is HMAC over the raw body + secret; it never calls the Stripe API. So the credit flow runs fully offline with a dummy secret key and a self-signed event.
+
+```bash
+export AAL_RUNS_DIR=$(mktemp -d)
+export AAL_TENANT_STORE="$AAL_RUNS_DIR/tenant-store.json"
+export JWT_SECRET=smoke-secret
+export STRIPE_SECRET_KEY=sk_test_dummy
+export STRIPE_WEBHOOK_SECRET=whsec_dev
+export PORT=8096
+node orchestrator/server.js &
+TOKEN=$(node scripts/mint-dev-jwt.js tenant-a cus_DEV pro)
+curl -s :8096/wallet -H "Authorization: Bearer $TOKEN"            # balanceUsd 0
+AAL_WEBHOOK_URL=http://localhost:8096/stripe/webhook \
+  node scripts/dev-webhook.js cus_DEV 25 evt_test_1               # 200 credited
+curl -s :8096/wallet -H "Authorization: Bearer $TOKEN"            # balanceUsd 25
+```
+
+Re-running `dev-webhook.js` with the same event id credits once (idempotent). `createTopUp` (the API call that creates the PaymentIntent) still needs a real test key; this path proves crediting only.
 
 ## Verifies
 
