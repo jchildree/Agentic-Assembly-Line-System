@@ -61,14 +61,7 @@ modify any file: stop, show the full proposed change, and ask.
 
 ## Project Binding
 
-Resolves the active project in this order:
-
-1. User names a path explicitly: "scan `~/myproject`"
-2. `CLAUDE.md` or `AGENTS.md` in the working directory (read for tech stack hints)
-3. Working directory itself -- scan for manifest files (see below)
-4. If no project context found: ask before proceeding
-
-Once bound, state the project root and detected ecosystem before scanning.
+See `.claude/skills/_shared/PROJECT-BINDING.md`. Marker = manifest files in the working directory (see below); no CLAUDE.md/AGENTS.md field needed -- read them for tech stack hints instead. Default = working directory itself. State the project root and detected ecosystem once bound.
 
 ---
 

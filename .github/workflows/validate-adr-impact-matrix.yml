@@ -1,0 +1,34 @@
+name: Validate ADR Impact Matrix
+
+on:
+  pull_request:
+    paths:
+      - 'docs/Obsidian Vault/Agentic Assembly Line/ADR-*.md'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require IMPACT-MATRIX update alongside ADR changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          adr_changed=$(printf '%s\n' "$changed" | grep -E '^docs/Obsidian Vault/Agentic Assembly Line/ADR-.*\.md$' || true)
+          if [ -z "$adr_changed" ]; then
+            echo "No ADR files changed; nothing to enforce."
+            exit 0
+          fi
+          echo "ADR files changed:"
+          printf '%s\n' "$adr_changed"
+          if printf '%s\n' "$changed" | grep -qx 'docs/phase-status/IMPACT-MATRIX.md'; then
+            echo "IMPACT-MATRIX.md updated in the same PR. OK."
+            exit 0
+          fi
+          echo "ERROR: ADR files changed but docs/phase-status/IMPACT-MATRIX.md was not updated."
+          echo "An ADR ratification is incomplete until the Impact Matrix is updated (see /phase skill)."
+          exit 1

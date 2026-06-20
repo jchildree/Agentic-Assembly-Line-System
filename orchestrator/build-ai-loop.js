@@ -5,13 +5,11 @@ const readline = require('readline');
 const { checkWritePermitted, recordWrite, recordViolation } = require('../hooks/vault-acl');
 const { buildCompletionReport } = require('./build-report');
 const { extractSignal, SignalParseError, SignalNotFoundError } = require('./signal-extractor');
-const { SIGNALS, detector } = require('../schemas/signals');
+const { SIGNALS, hasSignal } = require('../schemas/signals');
 const { costUsd } = require('../config/pricing');
 const { validateChatInterface } = require('../adapters/chat-interface');
 const { appendEntry } = require('./artifact-log');
 
-const COMPLETION_SIGNAL = detector(SIGNALS.BUILD_AI.COMPLETE);
-const BLOCK_SIGNAL      = detector(SIGNALS.BUILD_AI.BLOCK);
 const COMPRESS_EVERY = 10;
 
 async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, inputHandoverPath }) {
@@ -20,7 +18,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
   let turnCount = 0;
-  let totalUsage = { tokens_in: 0, tokens_out: 0 };
+  let totalUsage = { tokens_in: 0, tokens_out: 0, tokens_cache_write: 0, tokens_cache_read: 0 };
 
   let handoverContent = '';
   if (inputHandoverPath && fs.existsSync(inputHandoverPath)) {
@@ -36,7 +34,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     accumulate(totalUsage, usage);
     turnCount++;
 
-    while (!response.includes(COMPLETION_SIGNAL) && !response.includes(BLOCK_SIGNAL)) {
+    while (!hasSignal(response, SIGNALS.BUILD_AI.COMPLETE) && !hasSignal(response, SIGNALS.BUILD_AI.BLOCK)) {
       console.log(`\nBuild AI: ${response}\n`);
 
       if (turnCount > 0 && turnCount % COMPRESS_EVERY === 0) {
@@ -60,7 +58,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
 
     const costEst = { provider: 'claude', tier: 'high', ...totalUsage, raw: {} };
 
-    if (response.includes(BLOCK_SIGNAL)) {
+    if (hasSignal(response, SIGNALS.BUILD_AI.BLOCK)) {
       let signal;
       try {
         signal = extractSignal(response, SIGNALS.BUILD_AI.BLOCK);
@@ -154,15 +152,19 @@ async function sendAndExtractBuild(chat, message) {
   return {
     text,
     usage: {
-      tokens_in:  usage.input_tokens  || 0,
-      tokens_out: usage.output_tokens || 0
+      tokens_in:          usage.input_tokens                || 0,
+      tokens_out:         usage.output_tokens               || 0,
+      tokens_cache_write: usage.cache_creation_input_tokens || 0,
+      tokens_cache_read:  usage.cache_read_input_tokens     || 0
     }
   };
 }
 
 function accumulate(total, delta) {
-  total.tokens_in  += delta.tokens_in  || 0;
-  total.tokens_out += delta.tokens_out || 0;
+  total.tokens_in          += delta.tokens_in          || 0;
+  total.tokens_out         += delta.tokens_out         || 0;
+  total.tokens_cache_write += delta.tokens_cache_write || 0;
+  total.tokens_cache_read  += delta.tokens_cache_read  || 0;
 }
 
 module.exports = { runBuildAI, sendAndExtractBuild };

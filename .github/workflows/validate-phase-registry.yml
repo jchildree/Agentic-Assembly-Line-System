@@ -1,0 +1,14 @@
+name: Validate Phase Registry
+
+on:
+  pull_request:
+    paths:
+      - 'docs/phase-status/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce single-FOCUS invariant
+        run: bash .claude/skills/phase/check-focus-invariant.sh

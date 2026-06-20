@@ -7,7 +7,9 @@
 docs/mnt/
 
 # Runtime ephemeral state -- ADR-016 Run Snapshots + ADR-012 cost reports
-runs/
+runs/*
+# Golden reference fixtures are committed (handover schema + cost-report regression)
+!runs/_golden/
 
 # Audit log -- ADR-017; never committed; per-invocation token + cost data
 logs/
@@ -18,3 +20,10 @@ vault/
 # Build artifacts
 node_modules/
 coverage/
+
+# design-sync (transient build state)
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules

@@ -72,37 +72,7 @@ Ask questions ONE AT A TIME. Wait for user response before continuing. Numbered 
 
 ## Routing Table
 
-Map answers to 5 skills using this table. Pick the top 5 with no repeats:
-
-| Q1 | Q2 | Q3 | Suggested Skills (priority order) |
-|----|----|----|-----------------------------------|
-| Speed | App | Caveman | caveman, executing-plans, diagnose, audit, caveman-commit |
-| Speed | App | Normal | executing-plans, diagnose, audit, improve-codebase-architecture, zoom-out |
-| Speed | App | Structured | audit, diagnose, executing-plans, writing-plans, improve-codebase-architecture |
-| Speed | Arch | Caveman | caveman, writing-plans, brainstorming, adr, audit |
-| Speed | Arch | Normal | writing-plans, brainstorming, adr, audit, zoom-out |
-| Speed | Arch | Structured | adr, writing-plans, brainstorming, audit, grill-with-docs |
-| Speed | Writing | Caveman | caveman, writing-skills, caveman-compress, edit-article, audit |
-| Speed | Writing | Normal | writing-skills, edit-article, caveman-compress, audit, zoom-out |
-| Speed | Writing | Structured | writing-skills, edit-article, writing-plans, audit, grill-with-docs |
-| Nitpick | App | Caveman | caveman, grill-with-docs, diagnose, improve-codebase-architecture, audit |
-| Nitpick | App | Normal | grill-with-docs, diagnose, improve-codebase-architecture, audit, zoom-out |
-| Nitpick | App | Structured | grill-with-docs, audit, diagnose, improve-codebase-architecture, writing-plans |
-| Nitpick | Arch | Caveman | caveman, adr, grill-with-docs, brainstorming, audit |
-| Nitpick | Arch | Normal | adr, grill-with-docs, brainstorming, audit, zoom-out |
-| Nitpick | Arch | Structured | adr, grill-with-docs, brainstorming, writing-plans, audit |
-| Nitpick | Writing | Caveman | caveman, grill-with-docs, writing-skills, edit-article, audit |
-| Nitpick | Writing | Normal | grill-with-docs, writing-skills, edit-article, audit, zoom-out |
-| Nitpick | Writing | Structured | grill-with-docs, writing-skills, edit-article, writing-plans, audit |
-| Builder | App | Caveman | caveman, executing-plans, dispatching-parallel-agents, diagnose, audit |
-| Builder | App | Normal | executing-plans, dispatching-parallel-agents, diagnose, audit, zoom-out |
-| Builder | App | Structured | executing-plans, writing-plans, dispatching-parallel-agents, audit, diagnose |
-| Builder | Arch | Caveman | caveman, brainstorming, writing-plans, adr, executing-plans |
-| Builder | Arch | Normal | brainstorming, writing-plans, adr, executing-plans, zoom-out |
-| Builder | Arch | Structured | writing-plans, brainstorming, adr, executing-plans, audit |
-| Builder | Writing | Caveman | caveman, writing-skills, executing-plans, edit-article, audit |
-| Builder | Writing | Normal | writing-skills, executing-plans, edit-article, writing-plans, zoom-out |
-| Builder | Writing | Structured | writing-skills, writing-plans, edit-article, executing-plans, audit |
+Run `node .claude/skills/onboard/route.js <Speed|Nitpick|Builder> <App|Arch|Writing> <Caveman|Normal|Structured>` with the three answers. Prints the 5 suggested skill names, one per line, no repeats. The lookup table lives in `route.json` next to this file.
 
 ## Output Format
 

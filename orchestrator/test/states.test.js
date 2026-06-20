@@ -107,3 +107,46 @@ test('routing: build-ai RETURNED advances to INPUT_RUNNING', () => {
   expect(advance('QA_RUNNING', 'returned')).toBe('INPUT_RUNNING');
   expect(calcEvent('build-ai', 'READY')).toBe('ok');
 });
+
+const { envelopeRoutesToQa } = require('../media-classify');
+
+function routeFromInputComplete(envelope) {
+  return envelopeRoutesToQa(envelope) ? 'QA_RUNNING' : advance('INPUT_COMPLETE', 'next');
+}
+
+describe('media request routing decision', () => {
+  test('keyword media envelope (no product_type) routes to QA_RUNNING', () => {
+    const envelope = {
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Generate a new gif for onboarding' }]
+    };
+    expect(routeFromInputComplete(envelope)).toBe('QA_RUNNING');
+  });
+
+  test('non-media envelope (no product_type) routes to BUILD_RUNNING', () => {
+    const envelope = {
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Fix the retry button bug' }]
+    };
+    expect(routeFromInputComplete(envelope)).toBe('BUILD_RUNNING');
+  });
+});
+
+describe('product_type routing decision', () => {
+  test('image and gif route to QA_RUNNING', () => {
+    expect(routeFromInputComplete({ product_type: 'image' })).toBe('QA_RUNNING');
+    expect(routeFromInputComplete({ product_type: 'gif' })).toBe('QA_RUNNING');
+  });
+
+  test('software, research_paper, architecture route to BUILD_RUNNING', () => {
+    expect(routeFromInputComplete({ product_type: 'software' })).toBe('BUILD_RUNNING');
+    expect(routeFromInputComplete({ product_type: 'research_paper' })).toBe('BUILD_RUNNING');
+    expect(routeFromInputComplete({ product_type: 'architecture' })).toBe('BUILD_RUNNING');
+  });
+
+  test('product_type takes precedence over acceptance_criteria keywords', () => {
+    const envelope = {
+      product_type: 'research_paper',
+      acceptance_criteria: [{ id: 'AC-03-01', description: 'Include an image of the cover page' }]
+    };
+    expect(routeFromInputComplete(envelope)).toBe('BUILD_RUNNING');
+  });
+});

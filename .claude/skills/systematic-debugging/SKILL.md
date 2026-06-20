@@ -24,7 +24,7 @@ description: Use when encountering environment, config, infrastructure, CI, or b
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): for a long investigation, after each phase write findings to `.claude/state/systematic-debugging-progress.md`, and on an API error (500, 529 overload, usage limit) stop cleanly and name the phase to resume from instead of restarting the investigation.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one investigation phase, progress file = `.claude/state/systematic-debugging-progress.md`.
 
 ## Overview
 

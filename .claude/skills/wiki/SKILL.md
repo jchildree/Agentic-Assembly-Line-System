@@ -41,13 +41,7 @@ description: >
 
 ## Project Binding
 
-Resolve the vault directory in this order:
-
-1. User names a path explicitly: "wiki is at docs/my-vault/"
-2. `CLAUDE.md` declares a `wiki-path:` field
-3. Search working directory for `docs/Obsidian Vault/*/` -- use the first directory found
-4. Default: `docs/Obsidian Vault/[project-name]/` where project-name = current working directory basename
-5. If none found: halt and ask before proceeding
+See `.claude/skills/_shared/PROJECT-BINDING.md`. Field = `wiki-path:`. Marker = `docs/Obsidian Vault/*/`. Default = `docs/Obsidian Vault/[project-name]/` where project-name = current working directory basename.
 
 Once bound, all subcommands use this path. State the resolved path on first invocation this session.
 
@@ -77,7 +71,7 @@ Approve a PENDING suggestion and merge into the wiki.
 3. Read the target wiki page (create it if it does not exist).
 4. Append or replace the relevant section with the suggestion content.
 5. Update the vault index (`*Index.md`) if a new page was created.
-6. Append to `log.md`: `## [YYYY-MM-DD] ingest | <topic> -- approved from _suggestions/<filename>`
+6. Get today's date deterministically: `node -e "console.log(new Date().toISOString().slice(0,10))"`. Append to `log.md`: `## [date] ingest | <topic> -- approved from _suggestions/<filename>`
 7. Delete the `PENDING_*` file from `_suggestions/`.
 8. Print: `Approved: <filename> -> <target page>`
 
@@ -104,10 +98,11 @@ Reject a PENDING suggestion and keep it as audit trail.
 
 Add content directly to the wiki (no approval step).
 
-1. If `<page>` exists: append `<content>` as a new section with today's date.
-2. If `<page>` does not exist: create it with standard frontmatter + `<content>` as the body. Use `confidence: HIGH` and `source: direct` since this is human-authored.
-3. Update vault index if new page created.
-4. Append to `log.md`: `## [YYYY-MM-DD] ingest | <page> -- direct add`
+1. Get today's date deterministically: `node -e "console.log(new Date().toISOString().slice(0,10))"`.
+2. If `<page>` exists: append `<content>` as a new section with that date.
+3. If `<page>` does not exist: create it with standard frontmatter + `<content>` as the body. Use `confidence: HIGH` and `source: direct` since this is human-authored.
+4. Update vault index if new page created.
+5. Append to `log.md`: `## [date] ingest | <page> -- direct add`
 5. Print: `Added to: <page>`
 
 ---

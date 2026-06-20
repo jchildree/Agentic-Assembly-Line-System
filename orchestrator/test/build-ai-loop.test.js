@@ -53,6 +53,46 @@ function makeProducer(vaultRoot) {
 
 const stubSorter = { route: jest.fn().mockReturnValue('proj/docs/'), appendToPendingReview: jest.fn() };
 
+function makeChatWithCache(responses) {
+  let i = 0;
+  return {
+    sendMessage: jest.fn().mockImplementation(() => {
+      const text = responses[i] || 'thinking...';
+      i++;
+      return Promise.resolve({
+        response: {
+          text: () => text,
+          usage: { input_tokens: 10, output_tokens: 5, cache_creation_input_tokens: 20, cache_read_input_tokens: 100 }
+        }
+      });
+    }),
+    compress: jest.fn()
+  };
+}
+
+test('sendAndExtractBuild returns cache token fields alongside tokens_in/tokens_out', async () => {
+  const chat = makeChatWithCache(['hello']);
+  const result = await sendAndExtractBuild(chat, 'hi');
+  expect(result.usage.tokens_cache_write).toBe(20);
+  expect(result.usage.tokens_cache_read).toBe(100);
+});
+
+test('runBuildAI accumulates cache tokens into costEstimate', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'build-loop-cache-'));
+  const signal = JSON.stringify({ action: 'complete', artifacts: [], summary: 'Build done.' });
+  const chat = makeChatWithCache([signal]);
+  const producer = makeProducer(vaultRoot);
+
+  const result = await runBuildAI({
+    chat, projectSlug: 'proj', vaultRoot,
+    handoverProducer: producer, sorter: stubSorter,
+    runId: 'run-cache-1', inputHandoverPath: null
+  });
+
+  expect(result.costEstimate.tokens_cache_write).toBe(20);
+  expect(result.costEstimate.tokens_cache_read).toBe(100);
+});
+
 test('sendAndExtractBuild returns text + usage', async () => {
   const chat = makeChat(['hello']);
   const result = await sendAndExtractBuild(chat, 'hi');

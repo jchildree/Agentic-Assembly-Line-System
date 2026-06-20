@@ -1,0 +1,56 @@
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background-color: var(--bg);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: min(90vmin, 1080px);
+  transition: opacity 0.4s ease;
+}
+
+.loading-overlay.phase-reveal {
+  opacity: 1;
+}
+
+.loading-logo {
+  width: 120px;
+  height: 120px;
+  animation: aal-spin var(--spin-duration, 1400ms) linear infinite;
+}
+
+.loading-overlay.phase-expand .loading-logo {
+  animation: aal-expand 600ms ease-out forwards;
+}
+
+@keyframes aal-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes aal-expand {
+  from { transform: scale(1);  opacity: 1; }
+  to   { transform: scale(8);  opacity: 0; }
+}
+
+.loading-brand {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  opacity: 0;
+  background: linear-gradient(135deg, #39B549 0%, #00D4FF 50%, #1E9AFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: opacity 1s ease-in;
+}
+
+.loading-overlay.phase-reveal .loading-brand {
+  opacity: 1;
+}

@@ -1,0 +1,47 @@
+name: Validate ADR Status Transitions
+
+on:
+  pull_request:
+    paths:
+      - 'docs/Obsidian Vault/Agentic Assembly Line/ADR-*.md'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assert ADR Status uses the legal lexicon
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          allowed="PROPOSED ACCEPTED DEPRECATED SUPERSEDED"
+          changed=$(git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" \
+            | grep -E '^docs/Obsidian Vault/Agentic Assembly Line/ADR-.*\.md$' || true)
+          if [ -z "$changed" ]; then
+            echo "No ADR files changed; nothing to validate."
+            exit 0
+          fi
+          fail=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            line=$(grep -m1 -iE '^[*[:space:]]*status[*[:space:]]*:' "$file" || true)
+            if [ -z "$line" ]; then
+              echo "ERROR: $file has no Status field."
+              fail=1
+              continue
+            fi
+            value=$(printf '%s\n' "$line" | sed -E 's/^[*[:space:]]*[Ss]tatus[*[:space:]]*:[*[:space:]]*//' | awk '{print $1}')
+            case " $allowed " in
+              *" $value "*)
+                echo "OK: $file -> $value"
+                ;;
+              *)
+                echo "ERROR: $file has illegal Status '$value' (allowed: $allowed)."
+                fail=1
+                ;;
+            esac
+          done <<< "$changed"
+          exit $fail

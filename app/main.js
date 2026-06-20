@@ -1,0 +1,248 @@
+const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } = require('electron');
+const { spawn, execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const chokidar = require('chokidar');
+
+const DEV_URL = 'http://localhost:5173';
+const isDev = process.env.NODE_ENV === 'development';
+const MIN_SPLASH_MS = 1000;
+
+let keyCache = {};
+
+function keysPath() {
+  return path.join(app.getPath('userData'), 'api-keys.enc.json');
+}
+
+function loadKeyCache() {
+  if (!safeStorage.isEncryptionAvailable()) return;
+  let stored = {};
+  try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+  keyCache = {};
+  for (const [k, v] of Object.entries(stored)) {
+    try { keyCache[k] = safeStorage.decryptString(Buffer.from(v, 'base64')); } catch {}
+  }
+}
+
+function createSplash() {
+  const splash = new BrowserWindow({
+    width: 480,
+    height: 480,
+    frame: false,
+    resizable: false,
+    movable: false,
+    center: true,
+    alwaysOnTop: true,
+    backgroundColor: '#000000',
+    webPreferences: { contextIsolation: true }
+  });
+  splash.loadFile(path.join(__dirname, 'splash.html'));
+  splash.shownAt = Date.now();
+  return splash;
+}
+
+function createWindow(splash) {
+  const win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 800,
+    minHeight: 600,
+    title: 'Ourobores',
+    show: false,
+    backgroundColor: '#000000',
+    icon: path.join(__dirname, 'assets', 'ourobores-icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  win.once('ready-to-show', () => {
+    const elapsed = splash ? Date.now() - splash.shownAt : MIN_SPLASH_MS;
+    const wait = Math.max(0, MIN_SPLASH_MS - elapsed);
+    setTimeout(() => {
+      win.show();
+      if (splash && !splash.isDestroyed()) splash.close();
+    }, wait);
+  });
+
+  if (isDev) {
+    win.loadURL(DEV_URL);
+  } else {
+    win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+  }
+
+  return win;
+}
+
+app.whenReady().then(() => {
+  const splash = createSplash();
+  const win = createWindow(splash);
+  let runProcess = null;
+  let activeWatcher = null;
+  loadKeyCache();
+
+  ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions, aiSettings }) => {
+    if (runProcess) return;
+
+    const orchestratorPath = path.join(__dirname, '..', 'orchestrator', 'index.js');
+    const args = ['--project-slug', projectSlug, '--cap-usd', String(capUsd)];
+    if (resumeId) args.push('--resume', resumeId);
+    if (workDir) args.push('--work-dir', workDir);
+    if (autoAcceptPermissions) args.push('--auto-accept-permissions');
+    if (aiSettings) {
+      const { inputAI, buildAI, qaAI } = aiSettings;
+      if (inputAI) {
+        args.push('--input-effort', inputAI.effort);
+        args.push('--input-cost-cap', String(inputAI.costCap));
+        args.push('--input-timeout', String(inputAI.timeoutSec));
+        args.push('--input-max-retries', String(inputAI.maxRetries));
+      }
+      if (buildAI) {
+        args.push('--build-effort', buildAI.effort);
+        args.push('--build-cost-cap', String(buildAI.costCap));
+        args.push('--build-timeout', String(buildAI.timeoutSec));
+        args.push('--build-max-retries', String(buildAI.maxRetries));
+      }
+      if (qaAI) {
+        args.push('--qa-effort', qaAI.effort);
+        args.push('--qa-cost-cap', String(qaAI.costCap));
+        args.push('--qa-timeout', String(qaAI.timeoutSec));
+        args.push('--qa-max-retries', String(qaAI.maxRetries));
+      }
+    }
+
+    runProcess = spawn('node', [orchestratorPath, ...args], {
+      cwd: path.join(__dirname, '..'),
+      env: { ...process.env, ...keyCache }
+    });
+
+    const sendLines = (data, stream) => {
+      data.toString().split('\n').forEach(line => {
+        if (line) win.webContents.send('run:output', { line, stream });
+      });
+    };
+
+    runProcess.stdout.on('data', (data) => sendLines(data, 'stdout'));
+    runProcess.stderr.on('data', (data) => sendLines(data, 'stderr'));
+
+    runProcess.on('close', (code) => {
+      win.webContents.send('run:done', { exitCode: code });
+      runProcess = null;
+    });
+  });
+
+  ipcMain.on('run:input', (_event, { text }) => {
+    if (runProcess && runProcess.stdin) {
+      runProcess.stdin.write(text + '\n');
+    }
+  });
+
+  ipcMain.on('run:stop', () => {
+    if (runProcess) {
+      runProcess.kill();
+      runProcess = null;
+    }
+  });
+
+  ipcMain.handle('auth:check', async () => {
+    try {
+      execFileSync('claude', ['-p', 'ping', '--output-format', 'json'], {
+        timeout: 12000,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        encoding: 'utf8'
+      });
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  });
+
+  ipcMain.handle('auth:login', async () => {
+    return new Promise((resolve) => {
+      const proc = spawn('claude', ['auth', 'login'], {
+        stdio: 'inherit',
+        shell: true
+      });
+      proc.on('close', (code) => resolve({ exitCode: code }));
+      proc.on('error', () => resolve({ exitCode: 1 }));
+    });
+  });
+
+  ipcMain.handle('dialog:pick-folder', async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+    return result.canceled ? null : result.filePaths[0];
+  });
+
+  ipcMain.handle('filetree:start', (_e, dirPath) => {
+    if (activeWatcher) { activeWatcher.close(); activeWatcher = null; }
+    if (!dirPath) return;
+
+    activeWatcher = chokidar.watch(dirPath, {
+      ignored: /(^|[/\\])\.(git|node_modules)/,
+      persistent: true,
+      ignoreInitial: false,
+      depth: 8
+    });
+
+    const send = (event, filePath) => {
+      const rel = filePath.replace(dirPath, '').replace(/^[/\\]/, '');
+      if (rel) win.webContents.send('filetree:event', { event, path: rel });
+    };
+
+    activeWatcher.on('add',       p => send('add',       p));
+    activeWatcher.on('addDir',    p => send('addDir',    p));
+    activeWatcher.on('unlink',    p => send('unlink',    p));
+    activeWatcher.on('unlinkDir', p => send('unlinkDir', p));
+    activeWatcher.on('ready',     () => win.webContents.send('filetree:ready'));
+  });
+
+  ipcMain.handle('filetree:stop', () => {
+    if (activeWatcher) { activeWatcher.close(); activeWatcher = null; }
+  });
+
+  ipcMain.handle('ledger:read', () => {
+    const { readLedger } = require(path.join(__dirname, '..', 'orchestrator', 'ledger'));
+    try {
+      return readLedger(path.join(__dirname, '..', 'runs'));
+    } catch {
+      return [];
+    }
+  });
+
+  ipcMain.handle('settings:get-key', (_e, name) => {
+    return keyCache[name] ? '***' : null;
+  });
+
+  ipcMain.handle('settings:set-key', (_e, name, value) => {
+    try {
+      if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Encryption not available' };
+      let stored = {};
+      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+      stored[name] = safeStorage.encryptString(value).toString('base64');
+      fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
+      loadKeyCache();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('settings:clear-key', (_e, name) => {
+    let stored = {};
+    try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+    delete stored[name];
+    fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
+    loadKeyCache();
+    return { ok: true };
+  });
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

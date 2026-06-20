@@ -75,3 +75,8 @@ test('empty openIssues renders None', () => {
   const html = buildQAReport({ runId: 'r1', projectSlug: 'proj', verdict: 'approved', findings: [], openIssues: [] });
   expect(html).toContain('None.');
 });
+
+test('renders a MEDIA GENERATED verdict label', () => {
+  const html = buildQAReport({ runId: 'r1', projectSlug: 'proj', verdict: 'media', findings: [], openIssues: [], buildReportRef: null });
+  expect(html).toContain('MEDIA GENERATED');
+});

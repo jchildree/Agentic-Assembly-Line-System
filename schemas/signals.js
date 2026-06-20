@@ -11,7 +11,9 @@ const SIGNALS = {
   QA_AI: {
     APPROVED:  'qa-approved',
     BLOCK:     'qa-block',
-    QUESTIONS: 'qa-questions'
+    QUESTIONS: 'qa-questions',
+    FIX:       'qa-fix',
+    IMAGE:     'qa-image'
   }
 };
 
@@ -19,4 +21,8 @@ function detector(action) {
   return `"action":"${action}"`;
 }
 
-module.exports = { SIGNALS, detector };
+function hasSignal(text, action) {
+  return new RegExp('"action"\\s*:\\s*"' + action + '"').test(text);
+}
+
+module.exports = { SIGNALS, detector, hasSignal };

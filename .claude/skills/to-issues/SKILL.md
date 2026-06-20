@@ -20,11 +20,7 @@ description: Break a plan, spec, or PRD into independently-grabbable issues on t
 
 ## Resilience (checkpoint + resume)
 
-Creating issues hits an external tracker; an API error (500, 529 overload, usage limit) part-way leaves some slices created and others not.
-
-- After each issue created, append a checkpoint: `node .claude/skills/audit/write-checkpoint.js .claude/state/to-issues-progress.json <slice-title> done 0`.
-- On API error or forced stop: STOP cleanly, do not retry in a loop, and name the next unprocessed slice plus the checkpoint path. Do not recreate issues already logged as `done` (avoids duplicates on the tracker).
-- On re-invocation, read `.claude/state/to-issues-progress.json` first and skip slices already marked `done`; delete it on completion.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one slice, progress file = `.claude/state/to-issues-progress.json`. Do not recreate issues already logged as `done` (avoids duplicates on the tracker).
 
 ## Initiation
 

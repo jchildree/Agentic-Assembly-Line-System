@@ -69,6 +69,11 @@ function readAndValidateHandover(filePath) {
   return data;
 }
 
+function readHandoverBody(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  return matter(raw).content.trim();
+}
+
 const PROVIDERS = {
   'input-ai':   'gemini',
   'build-ai':   'claude-code',
@@ -80,6 +85,7 @@ const PROVIDERS = {
 function buildEnvelope({
   runId, phaseId, fromAgent, toAgent,
   status = 'READY',
+  productType,
   languages = [],
   sourceFiles = [],
   acceptanceCriteria,
@@ -111,8 +117,9 @@ function buildEnvelope({
     producer_run_log: `runs/${runId}/${fromAgent}.log`,
     producer_cost_estimate_usd: costEstimateUsd
   };
+  if (productType) envelope.product_type = productType;
   if (webSources && webSources.length > 0) envelope.web_sources = webSources;
   return envelope;
 }
 
-module.exports = { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, buildEnvelope };
+module.exports = { sha256File, pinSourceFiles, validateEnvelope, writeHandover, buildOutPath, readAndValidateHandover, readHandoverBody, buildEnvelope };

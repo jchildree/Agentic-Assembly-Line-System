@@ -1,0 +1,185 @@
+/* app/src/OrganicLoaders.css */
+/* 20 indeterminate loaders ported from the Claude Design handoff. */
+/* Convention: lNN class on the outer container; inner shapes use part-classes. */
+
+.organic-loader {
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent, #1E9AFF);
+  line-height: 0;
+}
+.organic-loader-inner {
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  transform: scale(var(--ol-scale, 1));
+}
+.organic-loader svg { display: block; overflow: visible; }
+.organic-loader .stroke { fill: none; stroke: currentColor; stroke-linecap: round; }
+
+@keyframes ol-spin { to { transform: rotate(360deg); } }
+
+/* 01 -- Ouroboros arc: a single open ring chasing its own tail */
+.organic-loader .l01 { animation: ol-spin 1.7s cubic-bezier(.6,.05,.4,.95) infinite; }
+
+/* 02 -- Serpentine: dash travels around the ring like a swimming snake */
+.organic-loader .l02 .snake {
+  stroke-dasharray: 70 230;
+  animation: ol-snake02 2.2s ease-in-out infinite;
+}
+@keyframes ol-snake02 {
+  0%   { stroke-dashoffset: 300; stroke-dasharray: 30 270; }
+  50%  { stroke-dasharray: 130 170; }
+  100% { stroke-dashoffset: 0;   stroke-dasharray: 30 270; }
+}
+
+/* 03 -- Breathing concentric rings */
+.organic-loader .l03 circle { transform-origin: center; transform-box: fill-box; }
+.organic-loader .l03 .r1 { animation: ol-breathe 2.4s ease-in-out infinite; }
+.organic-loader .l03 .r2 { animation: ol-breathe 2.4s ease-in-out infinite .25s; }
+.organic-loader .l03 .r3 { animation: ol-breathe 2.4s ease-in-out infinite .5s; }
+@keyframes ol-breathe {
+  0%, 100% { transform: scale(.72); opacity: .25; }
+  50%      { transform: scale(1);  opacity: 1; }
+}
+
+/* 04 -- Orbiting comet with fading tail */
+.organic-loader .l04 { animation: ol-spin 1.5s cubic-bezier(.45,0,.55,1) infinite; }
+.organic-loader .l04 path { stroke-dasharray: 40 260; animation: ol-tail04 1.5s ease-in-out infinite; }
+@keyframes ol-tail04 {
+  0%,100% { stroke-dasharray: 18 282; }
+  50%     { stroke-dasharray: 60 240; }
+}
+
+/* 05 -- Coiling spiral rotating */
+.organic-loader .l05 { animation: ol-spin 2.6s linear infinite; }
+.organic-loader .l05 path { stroke-dasharray: 8 10; animation: ol-dashflow 1.4s linear infinite; }
+@keyframes ol-dashflow { to { stroke-dashoffset: -36; } }
+
+/* 06 -- Ring of scales (dashes) rolling around */
+.organic-loader .l06 .ring {
+  stroke-dasharray: 6 11.2;
+  animation: ol-roll06 1.8s linear infinite, ol-spin 6s linear infinite;
+}
+@keyframes ol-roll06 { to { stroke-dashoffset: -68; } }
+
+/* 07 -- Liquid wobble blob */
+.organic-loader .l07 { animation: ol-spin 6s linear infinite; }
+.organic-loader .l07 path { animation: ol-morph07 3s ease-in-out infinite; }
+@keyframes ol-morph07 {
+  0%,100% { d: path("M0,-46 C26,-46 46,-26 46,0 C46,26 26,46 0,46 C-26,46 -46,26 -46,0 C-46,-26 -26,-46 0,-46 Z"); }
+  50%     { d: path("M0,-40 C30,-44 44,-22 40,2 C44,28 22,42 0,46 C-28,44 -44,22 -40,-2 C-44,-30 -22,-42 0,-40 Z"); }
+}
+
+/* 08 -- Two arcs chasing each other */
+.organic-loader .l08 .a { animation: ol-spin 1.4s cubic-bezier(.65,0,.35,1) infinite; }
+.organic-loader .l08 .b { animation: ol-spin 1.4s cubic-bezier(.65,0,.35,1) infinite reverse; }
+
+/* 09 -- Segmented snake chain on a circular path */
+.organic-loader .l09 circle {
+  offset-path: path("M60,14 A46,46 0 1,1 59.99,14");
+  animation: ol-orbit09 2.4s cubic-bezier(.5,.1,.5,.9) infinite;
+}
+.organic-loader .l09 .s1 { animation-delay: 0s; }
+.organic-loader .l09 .s2 { animation-delay: -.18s; }
+.organic-loader .l09 .s3 { animation-delay: -.36s; }
+.organic-loader .l09 .s4 { animation-delay: -.54s; }
+.organic-loader .l09 .s5 { animation-delay: -.72s; }
+.organic-loader .l09 .s6 { animation-delay: -.9s; }
+@keyframes ol-orbit09 { to { offset-distance: 100%; } }
+
+/* 10 -- Conic sweep masked into a ring */
+.organic-loader .l10 .sweep {
+  width: 104px; height: 104px; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(242,240,236,0) 0deg, currentColor 300deg, rgba(242,240,236,0) 360deg);
+  -webkit-mask: radial-gradient(circle, transparent 38px, #000 39px, #000 50px, transparent 51px);
+          mask: radial-gradient(circle, transparent 38px, #000 39px, #000 50px, transparent 51px);
+  animation: ol-spin 1.3s linear infinite;
+}
+
+/* 11 -- Expanding ripple rings */
+.organic-loader .l11 { position: relative; width: 104px; height: 104px; }
+.organic-loader .l11 span {
+  position: absolute; inset: 0; margin: auto; width: 14px; height: 14px;
+  border: 2px solid currentColor; border-radius: 50%;
+  animation: ol-ripple11 2.4s cubic-bezier(.2,.6,.3,1) infinite;
+}
+.organic-loader .l11 span:nth-child(2) { animation-delay: .8s; }
+.organic-loader .l11 span:nth-child(3) { animation-delay: 1.6s; }
+@keyframes ol-ripple11 {
+  0%   { width: 14px; height: 14px; opacity: 1; }
+  100% { width: 104px; height: 104px; opacity: 0; }
+}
+
+/* 12 -- Vine/tendril growing then receding around ring */
+.organic-loader .l12 { animation: ol-spin 4s linear infinite; }
+.organic-loader .l12 path { stroke-dasharray: 289; animation: ol-grow12 2.6s cubic-bezier(.6,0,.4,1) infinite; }
+@keyframes ol-grow12 {
+  0%   { stroke-dashoffset: 289; }
+  55%  { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -289; }
+}
+
+/* 13 -- Pulsing dot ring, staggered (dots generated in JSX) */
+.organic-loader .l13 circle { transform-origin: center; transform-box: fill-box; animation: ol-pop13 1.5s ease-in-out infinite; }
+@keyframes ol-pop13 {
+  0%,100% { transform: scale(.45); opacity: .3; }
+  40%     { transform: scale(1);  opacity: 1; }
+}
+
+/* 14 -- Yin-yang style swirling halves */
+.organic-loader .l14 { animation: ol-spin 1.8s cubic-bezier(.5,.1,.5,.9) infinite; }
+
+/* 15 -- Twisting ribbon (two phased arcs) */
+.organic-loader .l15 { animation: ol-spin 3s linear infinite; }
+.organic-loader .l15 path { stroke-dasharray: 90 200; animation: ol-weave15 2s ease-in-out infinite; }
+@keyframes ol-weave15 {
+  0%,100% { stroke-dashoffset: 0; }
+  50%     { stroke-dashoffset: 145; }
+}
+
+/* 16 -- Droplet orbit (single bead with trailing arc) */
+.organic-loader .l16 { animation: ol-spin 1.25s cubic-bezier(.7,0,.3,1) infinite; }
+
+/* 17 -- Nested counter-rotating arcs */
+.organic-loader .l17 .o { animation: ol-spin 2.2s cubic-bezier(.55,0,.45,1) infinite; }
+.organic-loader .l17 .i { animation: ol-spin 1.5s cubic-bezier(.55,0,.45,1) infinite reverse; }
+
+/* 18 -- Sine wave traveling across a circle (mask) */
+.organic-loader .l18 {
+  position: relative; width: 104px; height: 104px; border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, #000 51px, transparent 52px);
+          mask: radial-gradient(circle, #000 51px, transparent 52px);
+  overflow: hidden;
+}
+.organic-loader .l18 svg { position: absolute; top: 50%; left: 0; transform: translateY(-50%); }
+.organic-loader .l18 path { animation: ol-wave18 1.6s linear infinite; }
+@keyframes ol-wave18 { to { transform: translateX(-52px); } }
+
+/* 19 -- Heartbeat / breathing single ring */
+.organic-loader .l19 circle { transform-origin: center; transform-box: fill-box; animation: ol-beat19 1.6s cubic-bezier(.6,0,.4,1) infinite; }
+.organic-loader .l19 .glow { animation: ol-beatglow19 1.6s cubic-bezier(.6,0,.4,1) infinite; }
+@keyframes ol-beat19 {
+  0%,100% { transform: scale(.78); }
+  30%     { transform: scale(1.02); }
+  45%     { transform: scale(.9); }
+  60%     { transform: scale(1); }
+}
+@keyframes ol-beatglow19 {
+  0%,100% { opacity: .12; transform: scale(.78); }
+  30%     { opacity: .35; transform: scale(1.02); }
+}
+
+/* 20 -- Flowing dash river around an organic wobble loop */
+.organic-loader .l20 { animation: ol-wob20 5s ease-in-out infinite; }
+.organic-loader .l20 .flow { stroke-dasharray: 14 16; animation: ol-dashflow20 1.2s linear infinite; }
+@keyframes ol-dashflow20 { to { stroke-dashoffset: -60; } }
+@keyframes ol-wob20 {
+  0%,100% { transform: rotate(0deg) scale(1); }
+  50%     { transform: rotate(8deg) scale(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organic-loader * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+}

@@ -20,7 +20,7 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): for a large plan, save the partial plan to its `docs/superpowers/plans/` file as you go, and on an API error (500, 529 overload, usage limit) stop cleanly and name the section to resume from rather than restarting.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one plan section. For a large plan, save the partial plan to its `docs/superpowers/plans/` file as you go instead of a separate progress file -- the plan document itself is the checkpoint.
 
 ## Overview
 

@@ -151,6 +151,9 @@ test('runInputAI sends QA-returned context when priorHandover is set', async () 
   const chat = makeChat([signal]);
   const producer = makeProducer(vaultRoot);
 
+  const handoverPath = path.join(vaultRoot, 'prior-handover.md');
+  fs.writeFileSync(handoverPath, 'QA blocker: missing tests.', 'utf8');
+
   await runInputAI({
     chat,
     projectSlug: 'proj',
@@ -158,12 +161,12 @@ test('runInputAI sends QA-returned context when priorHandover is set', async () 
     handoverProducer: producer,
     sorter: stubSorter,
     runId: 'run-003',
-    priorHandover: 'vault/proj/handover/prev.md'
+    priorHandover: handoverPath
   });
 
   const firstCall = chat.sendMessage.mock.calls[0][0];
   expect(typeof firstCall).toBe('string');
-  expect(firstCall).toContain('vault/proj/handover/prev.md');
+  expect(firstCall).toContain('QA blocker: missing tests.');
 });
 
 test('runInputAI handles completion signal with braces in summary', async () => {
@@ -309,4 +312,73 @@ test('js-yaml is resolvable as a direct project dependency', () => {
   expect(() => require('js-yaml')).not.toThrow();
   const jsYaml = require('js-yaml');
   expect(jsYaml.load('foo: bar')).toEqual({ foo: 'bar' });
+});
+
+test('runInputAI seeds start message with README.md content when present in workDir', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-test-'));
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-work-'));
+  fs.writeFileSync(path.join(workDir, 'README.md'), '# My Project\nDoes cool things.', 'utf8');
+
+  const handoverSignal = '{"action":"handover","languages":[],"summary":"done"}';
+  const captured = [];
+  const chat = {
+    sendMessage: jest.fn().mockImplementation((msg) => {
+      captured.push(msg);
+      return Promise.resolve({
+        response: {
+          text: () => handoverSignal,
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+          candidates: [{ groundingMetadata: { groundingChunks: [] } }]
+        }
+      });
+    })
+  };
+
+  await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: makeProducer(vaultRoot),
+    runId: 'r-readme',
+    priorHandover: null,
+    workDir
+  });
+
+  expect(captured[0]).toContain('README.md');
+  expect(captured[0]).toContain('# My Project');
+  expect(captured[0]).toContain('Does cool things.');
+});
+
+test('runInputAI seeds start message with CLAUDE.md content when present in workDir', async () => {
+  const vaultRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-test-'));
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-work-'));
+  fs.writeFileSync(path.join(workDir, 'CLAUDE.md'), 'Build instructions here.', 'utf8');
+
+  const handoverSignal = '{"action":"handover","languages":[],"summary":"done"}';
+  const captured = [];
+  const chat = {
+    sendMessage: jest.fn().mockImplementation((msg) => {
+      captured.push(msg);
+      return Promise.resolve({
+        response: {
+          text: () => handoverSignal,
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+          candidates: [{ groundingMetadata: { groundingChunks: [] } }]
+        }
+      });
+    })
+  };
+
+  await runInputAI({
+    chat,
+    projectSlug: 'proj',
+    vaultRoot,
+    handoverProducer: makeProducer(vaultRoot),
+    runId: 'r-claude',
+    priorHandover: null,
+    workDir
+  });
+
+  expect(captured[0]).toContain('CLAUDE.md');
+  expect(captured[0]).toContain('Build instructions here.');
 });

@@ -1,0 +1,17 @@
+{
+  "name": "ourobores-ui",
+  "version": "0.1.0",
+  "description": "Ourobores terminal-style UI kit extracted from the Agentic Assembly Line desktop app",
+  "module": "index.jsx",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.jsx"
+    }
+  },
+  "peerDependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  }
+}

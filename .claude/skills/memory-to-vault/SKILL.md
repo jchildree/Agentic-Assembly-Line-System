@@ -26,7 +26,7 @@ Reads Claude's persisted memory for the current project and generates a categori
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): on an API error (500, 529 overload, usage limit) while reading memory or writing the outline, stop cleanly and tell the user to re-run rather than half-writing the vault note. The generated note is a single artifact -- no per-item checkpoint needed.
+See `.claude/skills/_shared/RESILIENCE.md`. The generated note is a single artifact -- no per-item progress file needed; on an API error while reading memory or writing the outline, stop cleanly and tell the user to re-run rather than half-writing the vault note.
 
 ## What This Generates
 
@@ -76,10 +76,7 @@ Organize content into four sections. For each memory entry write:
 
 ### 4. Determine vault path
 
-Find vault in this order:
-1. `docs/Obsidian Vault/[Project Name]/` in current repo
-2. `/mnt/d/Obsidian Vault/AI Research/` (legacy global path)
-3. Ask the user if neither found
+See `.claude/skills/_shared/VAULT-PATH.md`.
 
 ### 5. Write Memory Outline.md
 

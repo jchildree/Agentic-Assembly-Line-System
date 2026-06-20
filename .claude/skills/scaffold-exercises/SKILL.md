@@ -58,7 +58,7 @@ If the subfolder has code, it also needs a `main.ts` (>1 line). But for stubs, a
 
 ## Workflow
 
-1. **Parse the plan** - extract section names, exercise names, and variant types
+1. **Parse the plan** - extract section names, exercise names, and variant types. If the plan introduces a new section with no number, run `bash .claude/skills/scaffold-exercises/next-section.sh exercises` to get the next `XX` instead of guessing.
 2. **Create directories** - `mkdir -p` for each path
 3. **Create stub readmes** - one `readme.md` per variant folder with a title
 4. **Run lint** - `pnpm ai-hero-cli internal lint` to validate

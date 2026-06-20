@@ -1,0 +1,47 @@
+import '../styles/components.css';
+
+/**
+ * Cost dashboard for an agentic pipeline run: total spend, cache savings, and a
+ * per-lane / per-run breakdown. Pure presentational -- pass ledger `entries`.
+ * @category Data
+ */
+export function CostDashboard({ entries = [] }) {
+  const total = entries.reduce((sum, e) => sum + (e.totalUsd || 0), 0);
+  const cacheSavings = entries.reduce((sum, e) => sum + (e.cacheSavingsUsd || 0), 0);
+  const lanesTotal = {};
+  for (const e of entries) {
+    for (const [agent, usd] of Object.entries(e.lanes || {})) {
+      lanesTotal[agent] = (lanesTotal[agent] || 0) + usd;
+    }
+  }
+
+  return (
+    <div className="cost-dashboard">
+      <div className="cost-dashboard-header">
+        <span className="cost-dashboard-title">Cost Dashboard</span>
+        <span className="cost-dashboard-cache-savings">${cacheSavings.toFixed(2)} saved by caching</span>
+        <span className="cost-dashboard-total">${total.toFixed(2)} total</span>
+      </div>
+
+      <div className="cost-lanes">
+        {Object.entries(lanesTotal).map(([agent, usd]) => (
+          <div key={agent} className="cost-lane">
+            <span className="cost-lane-name">{agent}</span>
+            <span className="cost-lane-usd">${usd.toFixed(2)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="cost-history">
+        {entries.length === 0 && <p className="cost-empty">No runs recorded yet.</p>}
+        {entries.slice().reverse().map((e, i) => (
+          <div key={i} className={`cost-row cost-outcome-${e.outcome}`}>
+            <span className="cost-row-slug">{e.projectSlug}</span>
+            <span className="cost-row-outcome">{e.outcome}</span>
+            <span className="cost-row-usd">${(e.totalUsd || 0).toFixed(2)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

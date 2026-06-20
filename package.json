@@ -2,13 +2,17 @@
   "name": "aal-orchestrator",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "jest",
     "test:wire": "jest --testPathPattern=wire-proof",
     "check:pins": "node scripts/check-pins.js",
     "validate:handover": "jest --testPathPattern=handover-producer --no-coverage",
-    "validate:acl": "jest --testPathPattern=vault-acl --no-coverage"
+    "validate:acl": "jest --testPathPattern=vault-acl --no-coverage",
+    "app": "npm --prefix app start",
+    "app:dev": "npm --prefix app run dev"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.100.0",
@@ -21,6 +25,12 @@
     "openai": "4.77.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-modules-commonjs": "^7.29.7",
     "jest": "^29.7.0"
+  },
+  "jest": {
+    "transform": {
+      "app[/\\\\]src[/\\\\].+\\.(js|jsx)$": "babel-jest"
+    }
   }
 }

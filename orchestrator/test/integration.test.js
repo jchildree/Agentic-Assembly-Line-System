@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { executeRun, resumeRun } = require('../index');
 const { createStub } = require('../../adapters/stub');
+const { readLedger } = require('../ledger');
 
 let tmpDir, runsDir, logsDir;
 
@@ -39,6 +40,15 @@ test('happy path: INIT -> OWNER_UAT, total cost 4', async () => {
   expect(result.total_usd).toBeCloseTo(4);
 });
 
+// Phase 09: OWNER_UAT exit is not a terminal ledger outcome by itself --
+// the CLI writes the 'complete' entry after UAT pass, so executeRun alone
+// reaching OWNER_UAT must not have written a ledger entry yet.
+test('reaching OWNER_UAT does not yet write a ledger entry', async () => {
+  await executeRun({ runId: 'run-001b', capUsd: 100, adapters: okAdapters(), runsDir, logsDir });
+  const entries = readLedger(runsDir);
+  expect(entries.find(e => e.runId === 'run-001b')).toBeUndefined();
+});
+
 // REQ-006: cost cap breach aborts and writes snapshot
 test('cost cap breach -> ABORTED + snapshot written', async () => {
   const result = await executeRun({ runId: 'run-002', capUsd: 0.5, adapters: okAdapters(), runsDir, logsDir });
@@ -46,6 +56,54 @@ test('cost cap breach -> ABORTED + snapshot written', async () => {
   const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-002', 'snapshot.json'), 'utf8'));
   expect(cp.reason).toBe('cap_breach');
   expect(cp.runId).toBe('run-002');
+  const entries = readLedger(runsDir);
+  const entry = entries.find(e => e.runId === 'run-002');
+  expect(entry).toBeDefined();
+  expect(entry.outcome).toBe('cap_breach');
+});
+
+// Phase 10 Task 5: predictive cap pause -- pause BEFORE a phase whose estimate
+// would breach the cap, so its cost is never spent (contrast with the reactive
+// cap_breach which only halts AFTER the overspend).
+test('predictive cap pause: stops before build, does not spend it', async () => {
+  // cap 2.50; input spends 1; build per-phase estimate (costCap) 3 -> 1 + 3 > 2.5
+  const agentSettings = { 'build-ai': { costCap: 3 } };
+  const result = await executeRun({
+    runId: 'run-pred', capUsd: 2.5, adapters: okAdapters(), runsDir, logsDir, agentSettings
+  });
+  expect(result.state).toBe('ABORTED');
+  // build never ran -- only input's cost (1) recorded, not 1 + 2 = 3
+  expect(result.total_usd).toBeCloseTo(1);
+  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-pred', 'snapshot.json'), 'utf8'));
+  expect(cp.reason).toBe('cap_would_exceed');
+  expect(cp.state).toBe('BUILD_RUNNING');
+  const entry = readLedger(runsDir).find(e => e.runId === 'run-pred');
+  expect(entry.outcome).toBe('cap_would_exceed');
+});
+
+// Predictive pause stays OFF when no per-phase estimate is configured (backward
+// compatible: existing runs that do not set agentSettings are unaffected).
+test('no predictive pause without a configured per-phase estimate', async () => {
+  const result = await executeRun({
+    runId: 'run-nopred', capUsd: 100, adapters: okAdapters(), runsDir, logsDir
+  });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(result.total_usd).toBeCloseTo(4);
+});
+
+// Per-phase estimates configured but comfortably under the cap -> run still
+// completes (the predictive check must not pause a run it can afford).
+test('configured per-phase estimates under cap do not pause the run', async () => {
+  const agentSettings = {
+    'input-ai': { costCap: 1 },
+    'build-ai': { costCap: 3 },
+    'qa-ai':    { costCap: 1 }
+  };
+  const result = await executeRun({
+    runId: 'run-underclap', capUsd: 100, adapters: okAdapters(), runsDir, logsDir, agentSettings
+  });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(result.total_usd).toBeCloseTo(4);
 });
 
 // REQ-006: resume from snapshot continues from last state
@@ -135,17 +193,41 @@ test('QA UNRECOGNIZED_SIGNAL aborts with reason unrecognized_signal', async () =
   expect(cp.reason).toBe('unrecognized_signal');
 });
 
-// QA RETURNED routes back to INPUT_RUNNING (state machine loop)
-test('QA RETURNED envelope causes run to continue from INPUT_RUNNING', async () => {
+// Sequenced adapter: reuses the shared stub (one per envelopeStatus) without mutating it,
+// delegating per call so a RETURNED handover can be followed by a READY one.
+function makeSeq(seq, costUsd) {
+  let i = 0;
+  const ready = createStub({ status: 'OK', envelopeStatus: 'READY', costUsd });
+  const ret   = createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd });
+  return {
+    async runAgent(args) {
+      const which = seq[Math.min(i, seq.length - 1)];
+      i++;
+      return (which === 'RETURNED' ? ret : ready).runAgent(args);
+    },
+    callCount() { return i; }
+  };
+}
+
+test('QA RETURNED loops back to Input AI and the run continues without pausing', async () => {
+  const input = createStub({ status: 'OK', costUsd: 1 });
   const adapters = {
-    'input-ai':   createStub({ status: 'OK', costUsd: 1 }),
+    'input-ai':   input,
     'build-ai':   createStub({ status: 'OK', costUsd: 2 }),
-    'qa-ai':      createStub({ status: 'OK', envelopeStatus: 'RETURNED', costUsd: 0.5 }),
+    'qa-ai':      makeSeq(['RETURNED', 'READY'], 0.5),
     'uat-create': createStub({ status: 'OK', costUsd: 0 })
   };
-  // QA always returns RETURNED -> INPUT_RUNNING -> loops; cap=10 lets QA run twice before BUILD hits the breach
-  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 10, adapters, runsDir, logsDir });
-  expect(result.state).toBe('ABORTED');
-  const cp = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-qa-ret', 'snapshot.json'), 'utf8'));
-  expect(cp.reason).toBe('cap_breach');
+  const logs = [];
+  const logSpy = jest.spyOn(console, 'log').mockImplementation((...a) => logs.push(a.join(' ')));
+  const result = await executeRun({ runId: 'run-qa-ret', capUsd: 100, adapters, runsDir, logsDir });
+  logSpy.mockRestore();
+
+  expect(result.state).toBe('OWNER_UAT');
+  expect(input.callCount()).toBe(2);
+  expect(logs.some(l => l.includes('[AAL] PAUSED'))).toBe(false);
+  expect(logs.some(l => l.includes('[AAL] LOOPBACK'))).toBe(true);
+
+  const entries = readLedger(runsDir);
+  const entry = entries.find(e => e.runId === 'run-qa-ret' && e.outcome === 'returned');
+  expect(entry).toBeDefined();
 });

@@ -21,21 +21,11 @@ description: Search, create, and manage notes in the Obsidian vault with wikilin
 
 ## Resilience (checkpoint + resume)
 
-Building or reorganizing a vault touches many notes; an API error (500, 529 overload, usage limit) can interrupt it mid-run and waste completed work.
-
-- After each note created or updated, append a checkpoint: `node .claude/skills/audit/write-checkpoint.js .claude/state/obsidian-vault-progress.json <note> done 0`.
-- On API error or forced stop: STOP cleanly, do not retry in a loop, and name the next unprocessed note plus the checkpoint path.
-- On re-invocation, read `.claude/state/obsidian-vault-progress.json` first and skip notes already marked `done`; delete it on completion.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one note created or updated, progress file = `.claude/state/obsidian-vault-progress.json`.
 
 ## Vault location
 
-Check Memory for saved preference before implementing. Skip if already directed previously on structure.
-
-`/mnt/d/Obsidian Vault/AI Research/`
-
-Mostly flat at root level, unless there's a `/docs` folder in place within repository, in which case use:
-
-`/docs/Obsidian Vault/[project name]/`
+See `.claude/skills/_shared/VAULT-PATH.md`.
 
 
 ## Naming conventions

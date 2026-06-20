@@ -1,0 +1,33 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('aal', {
+  startRun:  (config) => ipcRenderer.send('run:start', config),
+  stopRun:   () => ipcRenderer.send('run:stop'),
+  sendInput: (text) => ipcRenderer.send('run:input', { text }),
+  onOutput:  (cb) => ipcRenderer.on('run:output', (_e, data) => cb(data)),
+  onDone:    (cb) => ipcRenderer.on('run:done',   (_e, data) => cb(data)),
+  off:       (channel) => ipcRenderer.removeAllListeners(channel),
+  pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
+  settings: {
+    getKey:   (name)        => ipcRenderer.invoke('settings:get-key', name),
+    setKey:   (name, value) => ipcRenderer.invoke('settings:set-key', name, value),
+    clearKey: (name)        => ipcRenderer.invoke('settings:clear-key', name)
+  },
+  fileTree: {
+    start:   (dir) => ipcRenderer.invoke('filetree:start', dir),
+    stop:    ()    => ipcRenderer.invoke('filetree:stop'),
+    onEvent: (cb)  => ipcRenderer.on('filetree:event', (_e, data) => cb(data)),
+    onReady: (cb)  => ipcRenderer.on('filetree:ready', () => cb()),
+    off:     ()    => {
+      ipcRenderer.removeAllListeners('filetree:event');
+      ipcRenderer.removeAllListeners('filetree:ready');
+    }
+  },
+  auth: {
+    check: () => ipcRenderer.invoke('auth:check'),
+    login: () => ipcRenderer.invoke('auth:login')
+  },
+  ledger: {
+    read: () => ipcRenderer.invoke('ledger:read')
+  }
+});

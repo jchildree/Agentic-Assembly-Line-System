@@ -1,9 +1,23 @@
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostGate }     = require('./cost-gate');
-const { saveFailure, loadSnapshot } = require('./run-recovery');
+const { saveFailure, saveCheckpoint, loadSnapshot, markFinalState } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
 const { notifyOwner } = require('./notify-owner');
+const { cleanupVault } = require('./vault-cleanup');
+const { appendLedgerEntry } = require('./ledger');
+const { envelopeRoutesToQa } = require('./media-classify');
+const { evaluateCapBoundary } = require('./cap-guard');
+const { debitWallet } = require('./wallet');
+const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
+
+// Format USD for owner-facing messages. Sub-cent amounts get 4 decimals so a
+// real-but-tiny run cost is not displayed as "$0.00" (Phase 09 / issue #21).
+function fmtUsd(n) {
+  const x = Number(n);
+  const v = Number.isFinite(x) ? x : 0;
+  return v !== 0 && Math.abs(v) < 0.01 ? v.toFixed(4) : v.toFixed(2);
+}
 
 const ADAPTER_FOR_STATE = {
   INPUT_RUNNING: 'input-ai',
@@ -13,7 +27,9 @@ const ADAPTER_FOR_STATE = {
 };
 
 async function executeRun({
-  runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null
+  runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null,
+  workDir, autoAcceptPermissions = false, agentSettings = {},
+  tenantContext = null, walletConfig = null, now = () => new Date().toISOString()
 }) {
   const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
   const telemetry = createTelemetry({ runsDir, logsDir });
@@ -21,23 +37,94 @@ async function executeRun({
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
   let envelopePath = resumeFrom ? resumeFrom.envelopePath : null;
 
+  // Record a terminal ERROR-class abort: persist the failure snapshot AND append
+  // the run-outcome cost-ledger row, mirroring the cap-class aborts. Without the
+  // ledger row an aborted-on-error run would be missing from the cost ledger even
+  // though it spent real money. The ledger stores raw floats, so sub-cent costs
+  // are preserved (not rounded to zero).
+  function recordAbort(reason, overrides = {}) {
+    const report = cost.report();
+    saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason, ...overrides });
+    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: reason, totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+    return report;
+  }
+
+  let envelope;
   while (!TERMINAL.has(state) && state !== STATES.OWNER_UAT) {
     if (RUNNING_STATES.has(state)) {
       const agentId = ADAPTER_FOR_STATE[state];
       const adapter = adapters[agentId];
+      console.log('[AAL] STATE ' + state);
 
       if (cost.overCap()) {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });
+        const report = cost.report();
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+        notifyOwner(runsDir, runId, `Cost cap exceeded ($${fmtUsd(report.total_usd)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+        console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
+      }
+
+      // Predictive cap pause (Phase 10 Task 5, ADR-022): if a per-phase cost
+      // estimate is configured and spending it would push the run past the cap,
+      // pause at this boundary BEFORE the phase runs -- so the overspend never
+      // happens. Reuses the existing snapshot/resume path (advance 'cap'). Only
+      // active when an estimate is configured, so runs without per-phase caps
+      // keep their prior behavior.
+      const phaseEstimateUsd = Number(agentSettings[agentId] && agentSettings[agentId].costCap);
+      if (Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0) {
+        const decision = evaluateCapBoundary({
+          capUsd,
+          spentSoFarUsd: cost.report().total_usd,
+          nextPhaseEstimateUsd: phaseEstimateUsd
+        });
+        if (!decision.proceed) {
+          const report = cost.report();
+          saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_would_exceed' });
+          appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_would_exceed', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+          telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+          notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${decision.projectedUsd} > cap $${decision.capUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+          console.log(`[AAL] PAUSED ${runId}`);
+          state = advance(state, 'cap');
+          break;
+        }
+      }
+
+      // Phase 10 Task 6 (c): per-tenant DAILY spend ceiling -- the third
+      // independent backstop (ADR-022). Like the predictive cap, this arms only
+      // when a per-phase estimate exists; it sums today's tenant debits and
+      // pauses at this boundary BEFORE the phase spends if the projection
+      // breaches the ceiling. Reuses the cap pause/resume path.
+      if (
+        tenantContext &&
+        walletConfig &&
+        Number.isFinite(walletConfig.dailyCeilingUsd) && walletConfig.dailyCeilingUsd > 0 &&
+        Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0
+      ) {
+        const daily = evaluateDailyCeiling({
+          dailyCeilingUsd: walletConfig.dailyCeilingUsd,
+          spentTodayUsd: spentToday(runsDir, tenantContext, now()),
+          prospectiveUsd: phaseEstimateUsd
+        });
+        if (!daily.proceed) {
+          const report = cost.report();
+          saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'daily_ceiling_exceeded' });
+          appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'daily_ceiling_exceeded', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+          telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+          notifyOwner(runsDir, runId, `Daily spend ceiling would be exceeded before ${agentId} (projected $${daily.projectedUsd} > ceiling $${daily.ceilingUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+          console.log(`[AAL] PAUSED ${runId}`);
+          state = advance(state, 'cap');
+          break;
+        }
       }
 
       process.env.AAL_AGENT_ID = agentId;
       let result;
       let adapterErr = null;
       try {
-        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, logsDir });
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, runsDir, logsDir, workDir, autoAcceptPermissions, agentCfg: agentSettings[agentId] || {} });
       } catch (err) {
         adapterErr = err;
       } finally {
@@ -48,7 +135,7 @@ async function executeRun({
         const reason = adapterErr.code === 'STALL' ? 'stall'
           : adapterErr.code === 'RETRY_EXHAUSTED' ? 'retry_exhausted'
           : 'auth_error';
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason });
+        recordAbort(reason);
         notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message });
         state = advance(state, 'error');
@@ -56,20 +143,20 @@ async function executeRun({
       }
 
       if (result.status === 'ERROR') {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'adapter_error' });
+        recordAbort('adapter_error');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId });
         state = advance(state, 'error');
         break;
       }
 
       if (result.status === 'NO-OP') {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'qa_no_op' });
+        recordAbort('qa_no_op');
         state = advance(state, 'error');
         break;
       }
 
       if (result.status === 'UNRECOGNIZED_SIGNAL') {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'unrecognized_signal' });
+        recordAbort('unrecognized_signal');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'unrecognized signal from ' + agentId });
         state = advance(state, 'error');
         break;
@@ -88,26 +175,56 @@ async function executeRun({
         });
       }
 
+      // Phase 10 Task 6 (b): debit the tenant wallet for this phase's metered
+      // spend. providerCost x margin drains the prepaid balance (ADR-022).
+      // Fires only for an authenticated, wallet-configured run; legacy runs skip.
+      // The guard matches debitWallet's own contract (marginMultiplier >= 1), so
+      // a misconfigured margin cleanly skips debiting instead of throwing mid-run.
+      // KNOWN FOLLOW-UP: this debits on every phase execution, including a
+      // RETURNED/loopback re-run and a resumed phase. Per-phase-execution debit
+      // idempotency (so a resume does not re-charge a phase that already debited)
+      // is metered-resume design owed to the parent Phase 10 plan, not this task.
+      if (tenantContext && walletConfig && Number.isFinite(walletConfig.marginMultiplier) && walletConfig.marginMultiplier >= 1) {
+        const ce = result.costEstimate || {};
+        debitWallet(
+          runsDir,
+          tenantContext,
+          {
+            provider: ce.provider || 'unknown',
+            model: ce.model || null,
+            tokensIn: ce.tokens_in || 0,
+            tokensOut: ce.tokens_out || 0,
+            providerCostUsd: agentCostUsd,
+            runId
+          },
+          walletConfig.marginMultiplier
+        );
+      }
+
       envelopePath = result.reportFilePath;
 
       if (cost.overCap()) {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'cap_breach' });
+        const report = cost.report();
+        saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_breach' });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_breach', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
         telemetry.emit(EVENTS.COST_BREACH, runId, { state });
+        notifyOwner(runsDir, runId, `Cost cap exceeded ($${fmtUsd(report.total_usd)} >= $${report.cap_usd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+        console.log(`[AAL] PAUSED ${runId}`);
         state = advance(state, 'cap');
         break;
       }
 
       if (!envelopePath) {
-        saveFailure(runsDir, runId, { state, envelopePath: null, costReport: cost.report(), reason: 'invalid_handover' });
+        recordAbort('invalid_handover', { envelopePath: null });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'adapter returned OK but no reportFilePath' });
         state = advance(state, 'error');
         break;
       }
 
       try {
-        readAndValidateHandover(envelopePath);
+        envelope = readAndValidateHandover(envelopePath);
       } catch (err) {
-        saveFailure(runsDir, runId, { state, envelopePath, costReport: cost.report(), reason: 'invalid_handover' });
+        recordAbort('invalid_handover');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: err.message });
         state = advance(state, 'error');
         break;
@@ -117,23 +234,78 @@ async function executeRun({
         (agentId === 'qa-ai' || agentId === 'build-ai');
       const event = isReturned ? 'returned' : 'ok';
       state = advance(state, event);
+
+      if (isReturned) {
+        const report = cost.report();
+        saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: report });
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'returned', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+        console.log(`[AAL] LOOPBACK ${runId}`);
+      }
     } else {
-      state = advance(state, 'next');
+      if (state === STATES.INPUT_COMPLETE && envelopeRoutesToQa(envelope)) {
+        console.log('[AAL] STATE ' + state + ' -> visual media product, routing to qa-ai instead of build-ai');
+        state = STATES.QA_RUNNING;
+      } else {
+        state = advance(state, 'next');
+      }
     }
   }
 
   const report = cost.report();
   telemetry.emit(EVENTS.COST_REPORT, runId, { ...report, runId, finalState: state });
   telemetry.emit(EVENTS.DAILY_ROLLUP, null, { costUsd: report.total_usd });
-  return { state, envelopePath, ...report };
+  return { state, envelopePath, costReport: report, ...report };
 }
 
-async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs' }) {
+async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {}, tenantContext = null, walletConfig = null, now = () => new Date().toISOString() }) {
   const cp = loadSnapshot(runsDir, runId);
-  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp });
+  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings, tenantContext, walletConfig, now });
 }
 
-module.exports = { executeRun, resumeRun };
+async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, finalReport }) {
+  const { runOwnerUAT } = require('./uat-create-loop');
+  const handoverProducer = require('./handover-producer');
+  process.env.AAL_AGENT_ID = 'uat-create';
+  const ownerResult = await runOwnerUAT({
+    runId,
+    projectSlug,
+    vaultRoot: 'vault',
+    handoverProducer,
+    envelopePath: envelopePath || null
+  });
+  delete process.env.AAL_AGENT_ID;
+
+  if (ownerResult.event === 'pass') {
+    markFinalState(runsDir, runId, STATES.PHASE_COMPLETE);
+    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
+    cleanupVault('vault', projectSlug);
+    return { passed: true };
+  }
+
+  // OWNER_UAT --fail--> INPUT_RUNNING: persist a resumable snapshot so the
+  // failed run can re-enter the pipeline with the UAT fail handover as input.
+  saveFailure(runsDir, runId, {
+    state: advance(STATES.OWNER_UAT, 'fail'),
+    envelopePath: ownerResult.failHandoverPath || null,
+    costReport: finalReport,
+    reason: 'uat_fail'
+  });
+  appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'uat_fail', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
+  console.log(`[AAL] PAUSED ${runId}`);
+  return { passed: false, failHandoverPath: ownerResult.failHandoverPath };
+}
+
+const REASONING_EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function parseReasoningEffort(value) {
+  if (value == null) return undefined;
+  if (!REASONING_EFFORT_LEVELS.includes(value)) {
+    throw new Error(`Invalid --build-reasoning-effort '${value}'. Must be one of: ${REASONING_EFFORT_LEVELS.join(', ')}`);
+  }
+  return value;
+}
+
+module.exports = { executeRun, resumeRun, handleOwnerUAT, parseReasoningEffort };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -143,6 +315,31 @@ if (require.main === module) {
   const resumeId    = get('--resume');
   const capUsd      = parseFloat(get('--cap-usd') || process.env.AAL_CAP_USD || '5.00');
   const runId       = resumeId || `run-${Date.now()}`;
+  const workDir             = get('--work-dir') || undefined;
+  const autoAcceptPermissions = args.includes('--auto-accept-permissions');
+  const runsDir             = 'runs';
+
+  const agentSettings = {
+    'input-ai': {
+      effort:     get('--input-effort')      || 'Normal',
+      costCap:    parseFloat(get('--input-cost-cap')  || '1.00'),
+      timeoutSec: parseInt(get('--input-timeout')     || '120', 10),
+      maxRetries: parseInt(get('--input-max-retries') || '2',   10),
+    },
+    'build-ai': {
+      effort:          get('--build-effort')      || 'Normal',
+      reasoningEffort: parseReasoningEffort(get('--build-reasoning-effort')),
+      costCap:         parseFloat(get('--build-cost-cap')  || '3.00'),
+      timeoutSec:      parseInt(get('--build-timeout')     || '300', 10),
+      maxRetries:      parseInt(get('--build-max-retries') || '3',   10),
+    },
+    'qa-ai': {
+      effort:     get('--qa-effort')         || 'Normal',
+      costCap:    parseFloat(get('--qa-cost-cap')     || '1.00'),
+      timeoutSec: parseInt(get('--qa-timeout')        || '120', 10),
+      maxRetries: parseInt(get('--qa-max-retries')    || '2',   10),
+    },
+  };
 
   const adapters = {
     'input-ai':   require('../adapters/gemini'),
@@ -152,29 +349,25 @@ if (require.main === module) {
   };
 
   const fn = resumeId
-    ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug })
-    : () => executeRun({ runId, capUsd, adapters, projectSlug });
+    ? () => resumeRun({ runId: resumeId, newCapUsd: capUsd, adapters, projectSlug, workDir, autoAcceptPermissions, agentSettings })
+    : () => executeRun({ runId, capUsd, adapters, projectSlug, workDir, autoAcceptPermissions, agentSettings });
 
   fn().then(async result => {
+    const finalReport = result.costReport || { total_usd: 0, lanes: {}, cacheSavingsUsd: 0 };
     if (result.state === 'OWNER_UAT') {
-      const { runOwnerUAT } = require('./uat-create-loop');
-      const handoverProducer = require('./handover-producer');
-      const ownerResult = await runOwnerUAT({
-        runId,
-        projectSlug,
-        vaultRoot: 'vault',
-        handoverProducer,
-        envelopePath: result.envelopePath || null
-      });
-      if (ownerResult.event === 'pass') {
+      const uatResult = await handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath: result.envelopePath, finalReport });
+      if (uatResult.passed) {
         console.log('UAT PASSED. Run complete.');
         process.exit(0);
       } else {
-        console.log('UAT FAILED. Fail handover written: ' + ownerResult.failHandoverPath);
+        console.log('UAT FAILED. Fail handover written: ' + uatResult.failHandoverPath);
         console.log('Re-run the pipeline with: node orchestrator/index.js --resume ' + runId);
         process.exit(1);
       }
     } else {
+      if (result.state === 'PHASE_COMPLETE') {
+        appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'complete', totalUsd: finalReport.total_usd, lanes: finalReport.lanes, cacheSavingsUsd: finalReport.cacheSavingsUsd });
+      }
       console.log(JSON.stringify(result, null, 2));
       process.exit(result.state === 'PHASE_COMPLETE' ? 0 : 1);
     }

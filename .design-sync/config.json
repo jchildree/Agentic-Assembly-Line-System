@@ -1,0 +1,20 @@
+{
+  "pkg": "ourobores-ui",
+  "globalName": "OuroboresDS",
+  "projectId": "cf0ec4fe-8598-4261-b808-86dfa8cb9a3a",
+  "shape": "package",
+  "readmeHeader": ".design-sync/conventions.md",
+  "componentSrcMap": {
+    "CostDashboard": "components/CostDashboard.jsx",
+    "FileTree": "components/FileTree.jsx",
+    "LoadingScreen": "components/LoadingScreen.jsx",
+    "Button": "components/Button.jsx",
+    "Input": "components/Input.jsx",
+    "StageItem": "components/StageItem.jsx",
+    "ExitBadge": "components/ExitBadge.jsx"
+  },
+  "dtsPropsFor": {
+    "Button": "variant?: \"start\" | \"stop\" | \"resume\";\n  disabled?: boolean;\n  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;\n  children?: React.ReactNode;",
+    "Input": "label?: string;\n  type?: string;\n  value?: string;\n  placeholder?: string;\n  disabled?: boolean;\n  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;"
+  }
+}

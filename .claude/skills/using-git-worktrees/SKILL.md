@@ -20,7 +20,7 @@ description: Use when starting feature work that needs isolation from current wo
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): on an API error (500, 529 overload, usage limit) mid-setup, stop cleanly and name the step to resume from. Do not recreate a worktree that already exists -- re-detect isolation (Step 0) first.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one setup step. Do not recreate a worktree that already exists -- re-detect isolation (Step 0) first on resume.
 
 ## Overview
 

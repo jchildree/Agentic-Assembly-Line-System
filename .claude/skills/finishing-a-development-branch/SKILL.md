@@ -20,7 +20,7 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): on an API error (500, 529 overload, usage limit) mid-process, stop cleanly and name the step to resume from (verify tests / detect env / present options / execute / clean up). Do not re-run a merge or push that already succeeded.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one process step (verify tests / detect env / present options / execute / clean up). Do not re-run a merge or push that already succeeded.
 
 ## Overview
 

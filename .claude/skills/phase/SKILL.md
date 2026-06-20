@@ -32,7 +32,7 @@ Binds to the active project at invocation time.
 
 ## Resilience (checkpoint + resume)
 
-Follow the global Long-Workflow Resilience rule (CLAUDE.md): for a long phase sweep or multi-phase transition, after each phase write progress to `.claude/state/phase-progress.md`, and on an API error (500, 529 overload, usage limit) stop cleanly and name the phase to resume from instead of restarting. A single `/phase` snapshot is short -- graceful stop is enough.
+See `.claude/skills/_shared/RESILIENCE.md`. Item = one phase, progress file = `.claude/state/phase-progress.md`. Applies to a long phase sweep or multi-phase transition. A single `/phase` snapshot is short -- graceful stop is enough.
 
 ## Initiation
 
@@ -54,13 +54,7 @@ Follow the global Long-Workflow Resilience rule (CLAUDE.md): for a long phase sw
 
 ## Project Binding
 
-Resolves the Phase Registry in this order:
-
-1. User names the project or path explicitly
-2. `CLAUDE.md` or `AGENTS.md` declares a `phase-status:` pointer (e.g., `phase-status: docs/phase-status/INDEX.md`)
-3. Search working directory for `docs/phase-status/INDEX.md`
-4. Default assumption: `docs/phase-status/`
-5. If none found: halt and ask before answering any status question
+See `.claude/skills/_shared/PROJECT-BINDING.md`. Field = `phase-status:` (e.g., `phase-status: docs/phase-status/INDEX.md`). Marker = `docs/phase-status/INDEX.md`. Default = `docs/phase-status/`.
 
 Once bound, this project's registry is authoritative for the session.
 Switching projects mid-session requires an explicit re-bind.
