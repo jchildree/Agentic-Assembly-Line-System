@@ -180,11 +180,10 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 - Deferred to app composition (out of unit scope): wiring the REAL `stripe` SDK instance + HTTP endpoint that calls `verifyWebhook` then `handleStripeEvent`; auto-refill trigger (a balance-threshold policy on top of `createTopUp`).
 
 ## Task 5: Run lifecycle with cost cap (Q4, Q6)
-- [x] Pure cap-decision logic: `orchestrator/cap-guard.js` (`phaseCostEstimate` history/seed estimate; `evaluateCapBoundary` -> proceed/pause verdict with projected/remaining/shortfall, equal-at-cap proceeds, float-safe). 16 tests. Commit f85d05d (+ zero-seed boundary test).
-- [x] Wire `evaluateCapBoundary` into the live run loop (`orchestrator/index.js`): a predictive pre-phase check using `agentSettings[agentId].costCap` as the per-phase estimate; on a pause verdict it stops at the boundary BEFORE the phase spends, with a new `cap_would_exceed` outcome. Additive + backward-compatible (off when no per-phase estimate configured). Integration-reviewed; full suite green.
-- [x] Persist pause state + resume on top-up: reuses the existing snapshot/`saveFailure`/`resumeRun` path (no allowlist on reason), so `cap_would_exceed` resumes identically to `cap_breach` -- pauses at the RUNNING state, resume re-runs that phase.
-- [x] Per-tenant daily spend ceiling (third backstop): `orchestrator/daily-ceiling.js` (`spentToday` UTC-day debit sum from the tenant ledger + `evaluateDailyCeiling` pure decision; deterministic injected `nowIso`). 11 tests, reviewed. Commit 685295a. Run-loop wiring deferred to the tenant-aware integration (Task 6), since `executeRun` is not tenant-scoped until auth lands.
-- [x] Test (pure layer): exceed-cap -> pause verdict; within/at-cap -> proceed; estimate from history vs fleet seed. End-to-end run pause/resume test belongs to the integration step.
+- [ ] Per-run cost cap entry; pre-phase estimate; pause at phase boundary when `spend_so_far + next_phase_estimate > cap`.
+- [ ] Persist pause state via `run-recovery.js` + handover producer; Resume on top-up.
+- [ ] Per-tenant daily spend ceiling as third backstop.
+- [ ] Test: a run that would exceed cap pauses at the boundary with a clean checkpoint and resumes from the same phase.
 
 ## Task 6: Auth (Q8/Q10)
 - [ ] OAuth social (Google) + email magic-link (web); browser-redirect OAuth + refresh token in OS keychain (desktop).
