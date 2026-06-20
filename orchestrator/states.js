@@ -15,13 +15,13 @@ const STATES = {
 
 const TRANSITIONS = {
   INIT:           { start: 'INPUT_RUNNING' },
-  INPUT_RUNNING:  { ok: 'INPUT_COMPLETE',  error: 'ABORTED',  cap: 'ABORTED' },
+  INPUT_RUNNING:  { ok: 'INPUT_COMPLETE',  error: 'ABORTED',  cap: 'ABORTED', auth: 'ABORTED' },
   INPUT_COMPLETE: { next: 'BUILD_RUNNING' },
-  BUILD_RUNNING:  { ok: 'BUILD_COMPLETE', returned: 'INPUT_RUNNING', error: 'INPUT_RUNNING', cap: 'ABORTED' },
+  BUILD_RUNNING:  { ok: 'BUILD_COMPLETE', returned: 'INPUT_RUNNING', error: 'INPUT_RUNNING', cap: 'ABORTED', auth: 'ABORTED' },
   BUILD_COMPLETE: { next: 'QA_RUNNING' },
-  QA_RUNNING:     { ok: 'QA_COMPLETE', returned: 'INPUT_RUNNING', error: 'ABORTED', cap: 'ABORTED' },
+  QA_RUNNING:     { ok: 'QA_COMPLETE', returned: 'INPUT_RUNNING', error: 'ABORTED', cap: 'ABORTED', auth: 'ABORTED' },
   QA_COMPLETE:    { next: 'UAT_RUNNING' },
-  UAT_RUNNING:    { ok: 'UAT_PACKAGED', error: 'ABORTED', cap: 'ABORTED' },
+  UAT_RUNNING:    { ok: 'UAT_PACKAGED', error: 'ABORTED', cap: 'ABORTED', auth: 'ABORTED' },
   UAT_PACKAGED:   { next: 'OWNER_UAT' },
   OWNER_UAT:      { pass: 'PHASE_COMPLETE', fail: 'INPUT_RUNNING' }
 };

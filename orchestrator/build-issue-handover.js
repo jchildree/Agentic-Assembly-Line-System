@@ -8,6 +8,7 @@ const REASON_TEXT = {
   retry_exhausted:     'Build AI exhausted its retries without producing a valid result.',
   auth_error:          'Build AI failed to authenticate with its provider.',
   adapter_error:       'Build AI returned an error result.',
+  adapter_failed:      'Build AI could not complete -- the build tool exited with an error.',
   build_no_op:         'Build AI produced no actionable output.',
   unrecognized_signal: 'Build AI emitted a signal the orchestrator did not recognize.',
   invalid_handover:    'Build AI produced a handover that failed validation.'
