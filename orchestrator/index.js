@@ -12,6 +12,7 @@ const { evaluateCapBoundary } = require('./cap-guard');
 const { debitWallet } = require('./wallet');
 const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
 const { synthesizeBuildIssueHandover } = require('./build-issue-handover');
+const { isAuthError } = require('./auth-error');
 
 // Format USD for owner-facing messages. Sub-cent amounts get 4 decimals so a
 // real-but-tiny run cost is not displayed as "$0.00" (Phase 09 / issue #21).
@@ -164,9 +165,25 @@ async function executeRun({
       }
 
       if (adapterErr) {
+        // Genuine provider auth failure: pause the run resumably and tell the
+        // Owner to re-authenticate (relogin), then resume. This fires only for a
+        // real auth error -- everything else is a neutral adapter_failed, so a
+        // non-auth Build failure still loops back to Input AI (issue #32).
+        if (isAuthError(adapterErr)) {
+          recordAbort('auth_error');
+          telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message, authError: true });
+          notifyOwner(runsDir, runId,
+            `[${agentId}] provider authentication failed -- run paused. Re-authenticate, then resume.\n`
+            + `  Build AI (Claude): run 'claude login', or set ANTHROPIC_API_KEY.\n`
+            + `  Input AI (Gemini): set GEMINI_API_KEY.  QA AI (OpenAI): set OPENAI_API_KEY.\n`
+            + `  Then: node orchestrator/index.js --resume ${runId}`);
+          console.log(`[AAL] PAUSED ${runId} (auth)`);
+          state = advance(state, 'auth');
+          break;
+        }
         const reason = adapterErr.code === 'STALL' ? 'stall'
           : adapterErr.code === 'RETRY_EXHAUSTED' ? 'retry_exhausted'
-          : 'auth_error';
+          : 'adapter_failed';
         if (state === STATES.BUILD_RUNNING) { returnBuildIssue(reason, adapterErr.message); continue; }
         recordAbort(reason);
         notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
