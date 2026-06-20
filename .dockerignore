@@ -1,0 +1,12 @@
+node_modules
+app/node_modules
+app/dist
+runs
+logs
+vault
+.git
+.claude
+.audit
+docs
+**/*.test.js
+.env

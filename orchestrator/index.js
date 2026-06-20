@@ -1,3 +1,4 @@
+const path = require('path');
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostGate }     = require('./cost-gate');
 const { saveFailure, saveCheckpoint, loadSnapshot, markFinalState } = require('./run-recovery');
@@ -27,10 +28,17 @@ const ADAPTER_FOR_STATE = {
 };
 
 async function executeRun({
-  runId, capUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', resumeFrom = null,
+  runId, capUsd, adapters, projectSlug = 'default', runsDir: baseRunsDir = 'runs', logsDir = 'logs', resumeFrom = null,
   workDir, autoAcceptPermissions = false, agentSettings = {},
   tenantContext = null, walletConfig = null, now = () => new Date().toISOString()
 }) {
+  // Run artifacts (snapshots, run-ledger, telemetry, per-agent files) are scoped
+  // by tenant here -- the single owner of run-artifact scoping. The wallet /
+  // tenant-ledger calls below keep baseRunsDir because those modules scope by
+  // tenantContext internally; passing the scoped dir would double-scope them.
+  const runsDir = tenantContext && tenantContext.tenantId
+    ? path.join(baseRunsDir, tenantContext.tenantId)
+    : baseRunsDir;
   const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
   const telemetry = createTelemetry({ runsDir, logsDir });
 
@@ -105,7 +113,7 @@ async function executeRun({
       ) {
         const daily = evaluateDailyCeiling({
           dailyCeilingUsd: walletConfig.dailyCeilingUsd,
-          spentTodayUsd: spentToday(runsDir, tenantContext, now()),
+          spentTodayUsd: spentToday(baseRunsDir, tenantContext, now()),
           prospectiveUsd: phaseEstimateUsd
         });
         if (!daily.proceed) {
@@ -187,7 +195,7 @@ async function executeRun({
       if (tenantContext && walletConfig && Number.isFinite(walletConfig.marginMultiplier) && walletConfig.marginMultiplier >= 1) {
         const ce = result.costEstimate || {};
         debitWallet(
-          runsDir,
+          baseRunsDir,
           tenantContext,
           {
             provider: ce.provider || 'unknown',
@@ -258,7 +266,10 @@ async function executeRun({
 }
 
 async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {}, tenantContext = null, walletConfig = null, now = () => new Date().toISOString() }) {
-  const cp = loadSnapshot(runsDir, runId);
+  const snapDir = tenantContext && tenantContext.tenantId
+    ? path.join(runsDir, tenantContext.tenantId)
+    : runsDir;
+  const cp = loadSnapshot(snapDir, runId);
   return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings, tenantContext, walletConfig, now });
 }
 

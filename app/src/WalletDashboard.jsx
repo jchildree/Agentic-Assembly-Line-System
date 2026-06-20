@@ -1,6 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import './WalletDashboard.css';
 import { formatBalance, walletFromLedger } from './viewmodel/dashboard';
+import { createLiveBackend, liveBackendConfigured } from './api/liveBackend';
+import LiveRuns from './LiveRuns';
+
+const API_BASE = import.meta.env.VITE_API_BASE || '';
+const DEV_JWT = import.meta.env.VITE_DEV_JWT || '';
 
 // Q9 wallet surface (desktop). Balance is derived from the SAME run-outcome
 // ledger the Costs panel reads (seed credit minus total spend), so wallet and
@@ -19,12 +24,21 @@ function loadSeed() {
 export default function WalletDashboard({ visible, projectSlug, onSlugChange, capUsd, onCapChange, running, onLaunchRun }) {
   const [seedUsd, setSeedUsd] = useState(loadSeed);
   const [entries, setEntries] = useState([]);
+  const [server, setServer] = useState(null);
+  const [serverErr, setServerErr] = useState(null);
+  const live = liveBackendConfigured({ VITE_API_BASE: API_BASE });
+  const backend = useMemo(() => (live ? createLiveBackend({ baseUrl: API_BASE, envToken: DEV_JWT }) : null), [live]);
 
   const refresh = useCallback(() => {
     if (window.aal && window.aal.ledger) {
       window.aal.ledger.read().then(setEntries).catch(() => setEntries([]));
     }
-  }, []);
+    if (backend) {
+      backend.getWallet()
+        .then(w => { setServer(w); setServerErr(null); })
+        .catch(e => { setServer(null); setServerErr(e.message); });
+    }
+  }, [backend]);
 
   // Read on open, and again whenever a run finishes -- keeps the balance in
   // lockstep with the Costs panel without a separate store.
@@ -45,6 +59,23 @@ export default function WalletDashboard({ visible, projectSlug, onSlugChange, ca
 
   return (
     <div className="wallet-dashboard">
+      {live && (
+        <div className="wallet-server">
+          <span className="wallet-server-badge">LIVE</span>
+          {server ? (
+            <span className="wallet-server-bal">
+              Server wallet: {formatBalance(server.balanceUsd)} - {server.runsRemaining} runs left
+            </span>
+          ) : serverErr ? (
+            <span className="wallet-server-err">Server unreachable: {serverErr}</span>
+          ) : (
+            <span className="wallet-server-bal">Connecting to backend...</span>
+          )}
+        </div>
+      )}
+
+      {live && backend && <LiveRuns backend={backend} onChange={refresh} />}
+
       <div className="wallet-topbar">
         <span className="wallet-balance">Wallet: {formatBalance(balanceUsd)}</span>
         <span className="wallet-runs">~{runs} runs</span>

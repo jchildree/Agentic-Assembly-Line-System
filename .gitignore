@@ -17,6 +17,15 @@ logs/
 # Project memory vault -- agent runtime memory, not source code
 vault/
 
+# Secrets -- real keys live only in .env (never committed); .env.example is the template
+.env
+.env.*
+!.env.example
+
+# Locally installed agent skills (npx skills add) -- machine-local, not source
+.agents/
+skills-lock.json
+
 # Build artifacts
 node_modules/
 coverage/

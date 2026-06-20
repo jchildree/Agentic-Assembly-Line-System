@@ -1,0 +1,102 @@
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { createServices } = require('../services');
+const { createTenantContext } = require('../tenant-scope');
+const { creditWallet } = require('../wallet');
+const { writeSnapshot } = require('../snapshot');
+
+function tmpRunsDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'aal-svc-'));
+}
+
+const tenant = createTenantContext('tenant-a');
+
+test('getWallet derives balance and runs-remaining from the tenant ledger', () => {
+  const runsDir = tmpRunsDir();
+  creditWallet(runsDir, tenant, { amountUsd: 20, idemKey: 'seed-1' });
+  const services = createServices({ runsDir, config: { fleetDefaultRunCost: 5 } });
+
+  const wallet = services.getWallet(tenant);
+  expect(wallet.balanceUsd).toBe(20);
+  expect(wallet.runsRemaining).toBe(4);
+});
+
+test('createTopUp rejects below the minimum top-up', () => {
+  const runsDir = tmpRunsDir();
+  const services = createServices({ runsDir, config: { minTopUpUsd: 5 } });
+  expect(() => services.createTopUp(tenant, { amountUsd: 1 })).toThrow(/minimum top-up/);
+});
+
+test('createTopUp calls the Stripe adapter for the mapped customer', () => {
+  const runsDir = tmpRunsDir();
+  const calls = [];
+  const stripeAdapter = { createTopUp: (args) => { calls.push(args); return { id: 'pi_1' }; } };
+  const tenantStore = { customerIdFor: () => 'cus_123' };
+  const services = createServices({
+    runsDir,
+    config: { minTopUpUsd: 5 },
+    stripeAdapter,
+    tenantStore,
+  });
+
+  const out = services.createTopUp(tenant, { amountUsd: 10 });
+  expect(out.id).toBe('pi_1');
+  expect(calls[0].customerId).toBe('cus_123');
+  expect(calls[0].amountUsd).toBe(10);
+});
+
+test('listRuns and getRun read tenant-scoped snapshots', () => {
+  const runsDir = tmpRunsDir();
+  const scoped = path.join(runsDir, tenant.tenantId);
+  writeSnapshot(scoped, 'run-1', { state: 'BUILD_RUNNING', totalCostUsd: 1, reason: null });
+  const services = createServices({ runsDir });
+
+  expect(services.listRuns(tenant).runs).toEqual([
+    { runId: 'run-1', state: 'BUILD_RUNNING', reason: null },
+  ]);
+  expect(services.getRun(tenant, 'run-1').found).toBe(true);
+  expect(services.getRun(tenant, 'missing').found).toBe(false);
+});
+
+test('getRun/listRuns fall back to cost-report finalState for a snapshot-less completed run', () => {
+  const runsDir = tmpRunsDir();
+  const scoped = path.join(runsDir, tenant.tenantId);
+  const runDir = path.join(scoped, 'run-done');
+  fs.mkdirSync(runDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(runDir, 'cost-report.json'),
+    JSON.stringify({ runId: 'run-done', finalState: 'OWNER_UAT', total_usd: 0.06 })
+  );
+  const services = createServices({ runsDir });
+
+  const got = services.getRun(tenant, 'run-done');
+  expect(got.found).toBe(true);
+  expect(got.state).toBe('OWNER_UAT');
+  expect(got.totalUsd).toBeCloseTo(0.06);
+  expect(services.listRuns(tenant).runs).toEqual([
+    { runId: 'run-done', state: 'OWNER_UAT', reason: null, totalUsd: 0.06 },
+  ]);
+});
+
+test('startRun fires the injected executor with the base runsDir + tenantContext (executor owns scoping) and returns a runId', async () => {
+  const runsDir = tmpRunsDir();
+  let received = null;
+  const runExecutor = async (args) => { received = args; };
+  const services = createServices({
+    runsDir,
+    config: { defaultCapUsd: 7 },
+    runExecutor,
+    idGen: () => 'run-fixed',
+  });
+
+  const out = services.startRun(tenant, { prompt: 'build X' });
+  expect(out.runId).toBe('run-fixed');
+  expect(out.capUsd).toBe(7);
+  await new Promise(r => setImmediate(r));
+  expect(received.runsDir).toBe(runsDir);
+  expect(received.tenantContext).toBe(tenant);
+});
