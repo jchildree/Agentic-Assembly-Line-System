@@ -11,6 +11,7 @@ const { envelopeRoutesToQa } = require('./media-classify');
 const { evaluateCapBoundary } = require('./cap-guard');
 const { debitWallet } = require('./wallet');
 const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
+const { synthesizeBuildIssueHandover } = require('./build-issue-handover');
 
 // Format USD for owner-facing messages. Sub-cent amounts get 4 decimals so a
 // real-but-tiny run cost is not displayed as "$0.00" (Phase 09 / issue #21).
@@ -55,6 +56,29 @@ async function executeRun({
     saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason, ...overrides });
     appendLedgerEntry(runsDir, { runId, projectSlug, outcome: reason, totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
     return report;
+  }
+
+  // Build AI never aborts on error. Convert any Build failure into a RETURNED
+  // handover to Input AI and loop back via the existing BUILD_RUNNING+returned
+  // transition. The run stays alive, resumable, and carries the issue forward.
+  // buildReturnCount is per-process; it resets on resume and only escalates the
+  // Owner message -- it never aborts.
+  let buildReturnCount = 0;
+  function returnBuildIssue(reason, detail) {
+    buildReturnCount++;
+    try {
+      envelopePath = synthesizeBuildIssueHandover({ runsDir, runId, projectSlug, reason, detail });
+    } catch (synthErr) {
+      console.log('[AAL] BUILD-RETURN-DEGRADED ' + runId + ' (' + reason + '): ' + synthErr.message);
+    }
+    const report = cost.report();
+    saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: report });
+    appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'build_returned', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
+    telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId: 'build-ai', detail: reason + (detail ? ': ' + detail : ''), recovered: true, returnCount: buildReturnCount });
+    const escalate = buildReturnCount >= 3 ? ` (returned ${buildReturnCount} times -- consider revising the requirements)` : '';
+    notifyOwner(runsDir, runId, '[build-ai] issue (' + reason + ') -- returned to Input AI; run still active.' + escalate);
+    console.log('[AAL] BUILD-RETURN ' + runId + ' (' + reason + ')');
+    state = advance(state, 'returned');
   }
 
   let envelope;
@@ -143,6 +167,7 @@ async function executeRun({
         const reason = adapterErr.code === 'STALL' ? 'stall'
           : adapterErr.code === 'RETRY_EXHAUSTED' ? 'retry_exhausted'
           : 'auth_error';
+        if (state === STATES.BUILD_RUNNING) { returnBuildIssue(reason, adapterErr.message); continue; }
         recordAbort(reason);
         notifyOwner(runsDir, runId, `[${agentId}] stopped: ${adapterErr.message}`);
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: adapterErr.message });
@@ -151,6 +176,7 @@ async function executeRun({
       }
 
       if (result.status === 'ERROR') {
+        if (state === STATES.BUILD_RUNNING) { returnBuildIssue('adapter_error', null); continue; }
         recordAbort('adapter_error');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId });
         state = advance(state, 'error');
@@ -158,12 +184,14 @@ async function executeRun({
       }
 
       if (result.status === 'NO-OP') {
+        if (state === STATES.BUILD_RUNNING) { returnBuildIssue('build_no_op', null); continue; }
         recordAbort('qa_no_op');
         state = advance(state, 'error');
         break;
       }
 
       if (result.status === 'UNRECOGNIZED_SIGNAL') {
+        if (state === STATES.BUILD_RUNNING) { returnBuildIssue('unrecognized_signal', 'unrecognized signal from ' + agentId); continue; }
         recordAbort('unrecognized_signal');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'unrecognized signal from ' + agentId });
         state = advance(state, 'error');
@@ -223,6 +251,7 @@ async function executeRun({
       }
 
       if (!envelopePath) {
+        if (state === STATES.BUILD_RUNNING) { returnBuildIssue('invalid_handover', 'adapter returned OK but no reportFilePath'); continue; }
         recordAbort('invalid_handover', { envelopePath: null });
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: 'adapter returned OK but no reportFilePath' });
         state = advance(state, 'error');
@@ -232,6 +261,7 @@ async function executeRun({
       try {
         envelope = readAndValidateHandover(envelopePath);
       } catch (err) {
+        if (state === STATES.BUILD_RUNNING) { returnBuildIssue('invalid_handover', err.message); continue; }
         recordAbort('invalid_handover');
         telemetry.emit(EVENTS.ADAPTER_ERROR, runId, { state, agentId, detail: err.message });
         state = advance(state, 'error');

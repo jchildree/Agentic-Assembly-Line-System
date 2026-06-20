@@ -231,3 +231,65 @@ test('QA RETURNED loops back to Input AI and the run continues without pausing',
   const entry = entries.find(e => e.runId === 'run-qa-ret' && e.outcome === 'returned');
   expect(entry).toBeDefined();
 });
+
+// Build AI must NEVER abort: a Build ERROR returns to Input AI and the run
+// continues to OWNER_UAT instead of ending in ABORTED.
+function makeBuildStatusSeq(seq, costUsd) {
+  let i = 0;
+  const ok = createStub({ status: 'OK', costUsd });
+  return {
+    async runAgent(args) {
+      const which = seq[Math.min(i, seq.length - 1)];
+      i++;
+      if (which === 'ERROR') {
+        return {
+          reportFilePath: null,
+          status: 'ERROR',
+          envelopeStatus: null,
+          costEstimate: { provider: 'stub', tokens_in: Math.round(costUsd * 100000), tokens_out: 0, raw: {} }
+        };
+      }
+      return ok.runAgent(args);
+    },
+    callCount() { return i; }
+  };
+}
+
+test('build ERROR returns to Input AI and the run reaches OWNER_UAT (never ABORTED)', async () => {
+  const input = createStub({ status: 'OK', costUsd: 1 });
+  const adapters = {
+    'input-ai':   input,
+    'build-ai':   makeBuildStatusSeq(['ERROR', 'OK'], 2),
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
+  };
+  const logs = [];
+  const logSpy = jest.spyOn(console, 'log').mockImplementation((...a) => logs.push(a.join(' ')));
+  const result = await executeRun({ runId: 'run-build-ret', capUsd: 100, adapters, runsDir, logsDir });
+  logSpy.mockRestore();
+
+  expect(result.state).toBe('OWNER_UAT');
+  expect(result.state).not.toBe('ABORTED');
+  expect(input.callCount()).toBe(2);
+  expect(logs.some(l => l.includes('[AAL] BUILD-RETURN'))).toBe(true);
+  expect(logs.some(l => l.includes('[AAL] PAUSED'))).toBe(false);
+
+  const entries = readLedger(runsDir);
+  expect(entries.find(e => e.runId === 'run-build-ret' && e.outcome === 'build_returned')).toBeDefined();
+
+  const snap = JSON.parse(fs.readFileSync(path.join(runsDir, 'run-build-ret', 'snapshot.json'), 'utf8'));
+  expect(snap.reason).toBe('returned');
+});
+
+test('build returning twice still recovers (no abort, escalation message)', async () => {
+  const input = createStub({ status: 'OK', costUsd: 1 });
+  const adapters = {
+    'input-ai':   input,
+    'build-ai':   makeBuildStatusSeq(['ERROR', 'ERROR', 'OK'], 1),
+    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'uat-create': createStub({ status: 'OK', costUsd: 0 })
+  };
+  const result = await executeRun({ runId: 'run-build-ret2', capUsd: 100, adapters, runsDir, logsDir });
+  expect(result.state).toBe('OWNER_UAT');
+  expect(input.callCount()).toBe(3);
+});
