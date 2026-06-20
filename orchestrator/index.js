@@ -66,7 +66,11 @@ async function executeRun({
   let buildReturnCount = 0;
   function returnBuildIssue(reason, detail) {
     buildReturnCount++;
-    envelopePath = synthesizeBuildIssueHandover({ runsDir, runId, projectSlug, reason, detail });
+    try {
+      envelopePath = synthesizeBuildIssueHandover({ runsDir, runId, projectSlug, reason, detail });
+    } catch (synthErr) {
+      console.log('[AAL] BUILD-RETURN-DEGRADED ' + runId + ' (' + reason + '): ' + synthErr.message);
+    }
     const report = cost.report();
     saveCheckpoint(runsDir, runId, { state, envelopePath, costReport: report });
     appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'build_returned', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
