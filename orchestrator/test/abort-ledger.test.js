@@ -30,38 +30,63 @@ function rowsFor(runId) {
   return readLedger(runsDir).filter(r => r.runId === runId);
 }
 
-test('a build ERROR abort writes exactly one cost-ledger row carrying the run cost', async () => {
+// Build AI never aborts: each Build failure mode below loops back to Input AI
+// (one 'build_returned' ledger row) instead of writing an abort row. A
+// fail-once-then-OK sequenced adapter lets the run converge to OWNER_UAT;
+// without that it would loop input->build until the cost cap (the backstop).
+function buildSeq(behaviors, okCostUsd) {
+  let i = 0;
+  const ok = createStub({ status: 'OK', costUsd: okCostUsd });
+  return {
+    async runAgent(args) {
+      const which = behaviors[Math.min(i, behaviors.length - 1)];
+      i++;
+      if (which === 'throw') throw new Error('claude command failed');
+      if (which === 'no-path') {
+        return { reportFilePath: null, status: 'OK', envelopeStatus: 'READY', costEstimate: { provider: 'stub', tokens_in: 0, tokens_out: 0 } };
+      }
+      if (which !== 'OK') {
+        return { reportFilePath: null, status: which, envelopeStatus: null, costEstimate: { provider: 'stub', tokens_in: 0, tokens_out: 0 } };
+      }
+      return ok.runAgent(args);
+    },
+  };
+}
+
+test('a build ERROR loops back to Input AI (build_returned, no abort row)', async () => {
   const result = await executeRun({
-    runId: 'run-err1', capUsd: 100, adapters: adapters(createStub({ status: 'ERROR', costUsd: 0 })), runsDir, logsDir,
+    runId: 'run-err1', capUsd: 100, adapters: adapters(buildSeq(['ERROR', 'OK'], 2)), runsDir, logsDir,
   });
+  expect(result.state).toBe('OWNER_UAT');
   const rows = rowsFor('run-err1');
   expect(rows.length).toBe(1);
-  expect(rows[0].outcome).toBe('adapter_error');
-  // input-ai already ran (cost ~1) before the build error -- that spend is recorded.
-  expect(rows[0].totalUsd).toBeCloseTo(result.total_usd);
-  expect(rows[0].totalUsd).toBeGreaterThan(0);
+  expect(rows[0].outcome).toBe('build_returned');
+  expect(rows.some(r => r.outcome === 'adapter_error')).toBe(false);
 });
 
-test('an adapter that throws writes one cost-ledger row (error-class abort)', async () => {
-  const throwing = { async runAgent() { throw new Error('claude command failed'); } };
-  await executeRun({ runId: 'run-err2', capUsd: 100, adapters: adapters(throwing), runsDir, logsDir });
+test('a build adapter that throws loops back (build_returned, no abort row)', async () => {
+  const result = await executeRun({
+    runId: 'run-err2', capUsd: 100, adapters: adapters(buildSeq(['throw', 'OK'], 2)), runsDir, logsDir,
+  });
+  expect(result.state).toBe('OWNER_UAT');
   const rows = rowsFor('run-err2');
   expect(rows.length).toBe(1);
-  expect(rows[0].outcome).toBe('auth_error'); // default classification for a thrown adapter error
+  expect(rows[0].outcome).toBe('build_returned');
 });
 
-test('sub-cent run cost is preserved as a raw float in the ledger (not rounded to 0)', async () => {
+test('build loopback ledger row carries the raw float run cost (sub-cent not rounded to 0)', async () => {
   const a = {
     'input-ai':   createStub({ status: 'OK', costUsd: 0.0019 }),
-    'build-ai':   createStub({ status: 'ERROR', costUsd: 0 }),
-    'qa-ai':      createStub({ status: 'OK', costUsd: 1 }),
+    'build-ai':   buildSeq(['ERROR', 'OK'], 0),
+    'qa-ai':      createStub({ status: 'OK', costUsd: 0 }),
     'uat-create': createStub({ status: 'OK', costUsd: 0 }),
   };
   await executeRun({ runId: 'run-sub', capUsd: 100, adapters: a, runsDir, logsDir });
   const rows = rowsFor('run-sub');
-  expect(rows.length).toBe(1);
-  expect(rows[0].totalUsd).toBeGreaterThan(0);
-  expect(rows[0].totalUsd).toBeLessThan(0.01); // a fraction of a cent, not rounded away
+  const returned = rows.find(r => r.outcome === 'build_returned');
+  expect(returned).toBeDefined();
+  expect(returned.totalUsd).toBeGreaterThan(0);
+  expect(returned.totalUsd).toBeLessThan(0.01); // a fraction of a cent, not rounded away
 });
 
 test('a qa NO-OP abort writes one cost-ledger row (qa_no_op)', async () => {
@@ -77,26 +102,25 @@ test('a qa NO-OP abort writes one cost-ledger row (qa_no_op)', async () => {
   expect(rows[0].outcome).toBe('qa_no_op');
 });
 
-test('an UNRECOGNIZED_SIGNAL abort writes one cost-ledger row', async () => {
-  await executeRun({
+test('a build UNRECOGNIZED_SIGNAL loops back (build_returned, no abort row)', async () => {
+  const result = await executeRun({
     runId: 'run-unrecog', capUsd: 100,
-    adapters: adapters(createStub({ status: 'UNRECOGNIZED_SIGNAL', costUsd: 0 })), runsDir, logsDir,
+    adapters: adapters(buildSeq(['UNRECOGNIZED_SIGNAL', 'OK'], 2)), runsDir, logsDir,
   });
+  expect(result.state).toBe('OWNER_UAT');
   const rows = rowsFor('run-unrecog');
   expect(rows.length).toBe(1);
-  expect(rows[0].outcome).toBe('unrecognized_signal');
+  expect(rows[0].outcome).toBe('build_returned');
 });
 
-test('an OK result with no reportFilePath writes one cost-ledger row (invalid_handover)', async () => {
-  const noPath = {
-    async runAgent() {
-      return { reportFilePath: null, status: 'OK', envelopeStatus: 'READY', costEstimate: { provider: 'stub', tokens_in: 0, tokens_out: 0 } };
-    },
-  };
-  await executeRun({ runId: 'run-nohandover', capUsd: 100, adapters: adapters(noPath), runsDir, logsDir });
+test('a build OK result with no reportFilePath loops back (build_returned, no abort row)', async () => {
+  const result = await executeRun({
+    runId: 'run-nohandover', capUsd: 100, adapters: adapters(buildSeq(['no-path', 'OK'], 2)), runsDir, logsDir,
+  });
+  expect(result.state).toBe('OWNER_UAT');
   const rows = rowsFor('run-nohandover');
   expect(rows.length).toBe(1);
-  expect(rows[0].outcome).toBe('invalid_handover');
+  expect(rows[0].outcome).toBe('build_returned');
 });
 
 test('a successful run still writes its terminal ledger rows exactly once (no double-write)', async () => {
