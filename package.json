@@ -12,7 +12,9 @@
     "validate:handover": "jest --testPathPattern=handover-producer --no-coverage",
     "validate:acl": "jest --testPathPattern=vault-acl --no-coverage",
     "app": "npm --prefix app start",
-    "app:dev": "npm --prefix app run dev"
+    "app:dev": "npm --prefix app run dev",
+    "server": "node orchestrator/server.js",
+    "mint:jwt": "node scripts/mint-dev-jwt.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.100.0",
@@ -23,7 +25,8 @@
     "js-yaml": "^4.1.0",
     "jsonwebtoken": "^9.0.3",
     "minimatch": "^10.0.1",
-    "openai": "4.77.0"
+    "openai": "4.77.0",
+    "stripe": "^17.7.0"
   },
   "devDependencies": {
     "@babel/plugin-transform-modules-commonjs": "^7.29.7",

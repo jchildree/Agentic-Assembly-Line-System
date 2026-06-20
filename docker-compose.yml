@@ -1,0 +1,37 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      AAL_RUNS_DIR: /data/runs
+      AAL_TENANT_STORE: /data/runs/tenant-store.json
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      JWT_ALG: ${JWT_ALG:-HS256}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_TEST_PM: ${STRIPE_TEST_PM:-pm_card_visa}
+      AAL_MIN_TOPUP_USD: ${AAL_MIN_TOPUP_USD:-5}
+      AAL_DEFAULT_CAP_USD: ${AAL_DEFAULT_CAP_USD:-5}
+      AAL_FLEET_DEFAULT_RUN_COST: ${AAL_FLEET_DEFAULT_RUN_COST:-0.5}
+      AAL_MARGIN_MULTIPLIER: ${AAL_MARGIN_MULTIPLIER:-1.5}
+      AAL_DAILY_CEILING_USD: ${AAL_DAILY_CEILING_USD:-0}
+    volumes:
+      - aal-data:/data
+
+  web:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+      args:
+        VITE_API_BASE: ${VITE_API_BASE:-http://localhost:8080}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  aal-data:
