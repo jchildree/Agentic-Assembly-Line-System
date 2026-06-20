@@ -62,7 +62,27 @@ test('listRuns and getRun read tenant-scoped snapshots', () => {
   expect(services.getRun(tenant, 'missing').found).toBe(false);
 });
 
-test('startRun fires the injected executor with the tenant-scoped runsDir and returns a runId', async () => {
+test('getRun/listRuns fall back to cost-report finalState for a snapshot-less completed run', () => {
+  const runsDir = tmpRunsDir();
+  const scoped = path.join(runsDir, tenant.tenantId);
+  const runDir = path.join(scoped, 'run-done');
+  fs.mkdirSync(runDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(runDir, 'cost-report.json'),
+    JSON.stringify({ runId: 'run-done', finalState: 'OWNER_UAT', total_usd: 0.06 })
+  );
+  const services = createServices({ runsDir });
+
+  const got = services.getRun(tenant, 'run-done');
+  expect(got.found).toBe(true);
+  expect(got.state).toBe('OWNER_UAT');
+  expect(got.totalUsd).toBeCloseTo(0.06);
+  expect(services.listRuns(tenant).runs).toEqual([
+    { runId: 'run-done', state: 'OWNER_UAT', reason: null, totalUsd: 0.06 },
+  ]);
+});
+
+test('startRun fires the injected executor with the base runsDir + tenantContext (executor owns scoping) and returns a runId', async () => {
   const runsDir = tmpRunsDir();
   let received = null;
   const runExecutor = async (args) => { received = args; };
@@ -77,6 +97,6 @@ test('startRun fires the injected executor with the tenant-scoped runsDir and re
   expect(out.runId).toBe('run-fixed');
   expect(out.capUsd).toBe(7);
   await new Promise(r => setImmediate(r));
-  expect(received.runsDir).toBe(path.join(runsDir, tenant.tenantId));
+  expect(received.runsDir).toBe(runsDir);
   expect(received.tenantContext).toBe(tenant);
 });

@@ -75,8 +75,24 @@ test('C: a phase whose estimate would breach the daily ceiling pauses before spe
   // Paused before the first phase: nothing spent, run aborted at the boundary.
   expect(result.state).toBe('ABORTED');
   expect(result.total_usd).toBeCloseTo(0);
-  const snap = loadSnapshot(runsDir, 'run-c01');
+  const snap = loadSnapshot(path.join(runsDir, tenantContext.tenantId), 'run-c01');
   expect(snap.reason).toBe('daily_ceiling_exceeded');
+});
+
+test('D: run artifacts and wallet ledger are scoped once -- no nested tenant/tenant dir', async () => {
+  const tenantContext = createTenantContext('tenant-d');
+  creditWallet(runsDir, tenantContext, { amountUsd: 100, idemKey: 'seed-d' });
+
+  await executeRun({
+    runId: 'run-d01', capUsd: 100, adapters: okAdapters(), runsDir, logsDir,
+    tenantContext, walletConfig: { marginMultiplier: 1.5 }
+  });
+
+  const scoped = path.join(runsDir, 'tenant-d');
+  expect(fs.existsSync(path.join(scoped, 'run-d01'))).toBe(true);
+  expect(fs.existsSync(path.join(scoped, 'tenant-d'))).toBe(false);
+  // Wallet debit reduced the same ledger balanceOf reads (not a double-scoped copy).
+  expect(balanceOf(runsDir, tenantContext)).toBeCloseTo(94);
 });
 
 test('C: within the daily ceiling, the run proceeds normally', async () => {

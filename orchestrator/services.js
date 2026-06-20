@@ -20,6 +20,22 @@ function scopedRunsDir(baseRunsDir, tenantId) {
   return path.join(baseRunsDir, tenantId);
 }
 
+// Read a run's state preferring the snapshot (written on pause/loopback/final),
+// falling back to the cost-report's finalState for a run that completed cleanly
+// to OWNER_UAT -- which writes no snapshot. Without this fallback getRun reports
+// a healthy finished run as not-found.
+function readRunState(dir, runId) {
+  const snap = readSnapshot(dir, runId);
+  if (snap) return { runId: snap.runId || runId, state: snap.state, reason: snap.reason || null };
+  try {
+    const report = JSON.parse(fs.readFileSync(path.join(dir, runId, 'cost-report.json'), 'utf8'));
+    if (report && report.finalState) {
+      return { runId, state: report.finalState, reason: null, totalUsd: report.total_usd };
+    }
+  } catch { /* no report yet (run still in flight) */ }
+  return null;
+}
+
 function createServices({
   runsDir = 'runs',
   config = {},
@@ -77,19 +93,15 @@ function createServices({
     const runs = fs
       .readdirSync(dir, { withFileTypes: true })
       .filter(d => d.isDirectory())
-      .map(d => {
-        const snap = readSnapshot(dir, d.name);
-        return snap ? { runId: snap.runId, state: snap.state, reason: snap.reason || null }
-          : { runId: d.name, state: null, reason: null };
-      });
+      .map(d => readRunState(dir, d.name) || { runId: d.name, state: null, reason: null });
     return { runs };
   }
 
   function getRun(tenantContext, runId) {
     const dir = scopedRunsDir(runsDir, tenantContext.tenantId);
-    const snap = readSnapshot(dir, runId);
-    if (!snap) return { runId, state: null, found: false };
-    return { ...snap, found: true };
+    const run = readRunState(dir, runId);
+    if (!run) return { runId, state: null, found: false };
+    return { ...run, found: true };
   }
 
   function startRun(tenantContext, { prompt, capUsd } = {}) {
@@ -98,13 +110,12 @@ function createServices({
     }
     const runId = idGen();
     const cap = Number.isFinite(capUsd) ? capUsd : defaultCapUsd;
-    const dir = scopedRunsDir(runsDir, tenantContext.tenantId);
     Promise.resolve()
       .then(() => runExecutor({
         runId,
         capUsd: cap,
         adapters,
-        runsDir: dir,
+        runsDir,
         tenantContext,
         walletConfig: config.walletConfig || null,
         prompt,
@@ -117,9 +128,8 @@ function createServices({
     if (typeof runResumer !== 'function') {
       throw new Error('runResumer is required to resume a run');
     }
-    const dir = scopedRunsDir(runsDir, tenantContext.tenantId);
     Promise.resolve()
-      .then(() => runResumer({ runId, newCapUsd: defaultCapUsd, adapters, runsDir: dir, tenantContext }))
+      .then(() => runResumer({ runId, newCapUsd: defaultCapUsd, adapters, runsDir, tenantContext }))
       .catch(err => { console.error('[AAL] resume ' + runId + ' failed: ' + err.message); });
     return { runId, resuming: true };
   }
