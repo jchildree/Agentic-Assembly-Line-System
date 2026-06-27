@@ -75,7 +75,7 @@ Walk in with a request. Sign for what comes back. Pay for the stamps it took. Th
 ## Open your own counter
 
 ```bash
-git clone <this-repo>
+git clone <(https://github.com/jchildree/Agentic-Assembly-Line-System)>
 cd "Agentic Assembly-Line System"
 npm install
 ```
