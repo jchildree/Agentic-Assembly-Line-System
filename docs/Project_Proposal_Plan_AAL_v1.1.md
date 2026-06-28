@@ -249,7 +249,7 @@ ADR-001 through ADR-004 are **drafted and shipped in this batch**. Owner ratific
 | Hooks runtime          | Node.js                                          | Existing in Claude-ITect-Skill           |
 | Status-bar / Windows   | PowerShell                                       | Existing in Claude-ITect-Skill           |
 | CI validation          | GitHub Actions                                   | Existing in Claude-ITect-Skill           |
-| Diagrams (architecture)| Excalidraw                                       | Matches `00__`–`04__` existing files     |
+| Diagrams (architecture)| Excalidraw                                       | Matches `00__`-`04__` existing files     |
 | Diagrams (inline)      | Mermaid                                          | Renders in GitHub + Obsidian natively    |
 | Documentation          | Markdown (`.md`)                                 | Owner preference, vault-native           |
 | Reviewer summaries     | HTML                                             | Owner preference                         |
