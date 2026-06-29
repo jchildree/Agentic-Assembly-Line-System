@@ -29,6 +29,8 @@ All Architectural Decision Records for the Agentic Assembly Line project.
 - [[ADR-021 Tenant Isolation Model]] -- row-level + namespace isolation, structural tenant_id filter, fails closed (ACCEPTED 2026-06-18)
 - [[ADR-022 Metered Reseller Billing and Wallet Architecture]] -- hybrid sub + prepaid wallet + 3 Stripe flows, webhook-sourced credit, sell runs not tokens (ACCEPTED 2026-06-18)
 - [[ADR-023 Provider Key Custody and Gateway Indirection]] -- GCP Secret Manager, per-tenant LiteLLM virtual keys, 3 spend ceilings, JWT-only desktop (ACCEPTED 2026-06-18)
+- [[ADR-024 Gateway Adapter Drops secretClient Parameter]] -- secretClient removed from createGatewayAdapter; GCP Secret Manager is container-level, never application-level (ACCEPTED 2026-06-28)
+- [[ADR-025 LiteLLM Client Is Fetch-Only]] -- fetch-only for both admin and chat APIs; OpenAI SDK rejected to avoid version coupling in the gateway seam (ACCEPTED 2026-06-28)
 
 ## Active ADRs (PROPOSED)
 

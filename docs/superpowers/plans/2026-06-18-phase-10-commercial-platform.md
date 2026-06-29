@@ -228,8 +228,23 @@ Per ADR-004, the Impact Matrix entry for each is incomplete until this phase row
 | C10-08 | Desktop delivers Claude-Code UX with JWT-only auth, no local key | open |
 
 ## Open Items / Numbers To Set Before Launch
-- Concrete sub tiers + price (apply the infra-floor formula to real infra cost).
-- Margin multiplier per provider.
-- Included run quota count + max run cost cap.
-- Minimum top-up amount; trial credit amount.
-- Per-tenant daily spend ceiling.
+
+Resolved 2026-06-28 (grill session):
+
+| Parameter | Value | Notes |
+|-----------|-------|-------|
+| Margin multiplier | 1.3x | Uniform across providers; per-provider config when usage data available |
+| Subscription | $15/month, single tier | Floor: $60/month infra / 10 users / 0.6 margin = $10 floor. $15 clears it. |
+| Included runs | 0 | Wallet-only; add included quota in v2 from real usage histogram |
+| Default per-run cap | $5 | Half the daily ceiling; prompts user engagement with cost model |
+| Minimum top-up | $10 | Keeps Stripe fixed fee ($0.30) below 6% of transaction |
+| Trial credit | $3 | Covers one typical run at 1.3x; card validation is the real anti-Sybil gate |
+| Daily spend ceiling | $10/day default | Operator backstop; per-tenant override upward |
+
+Still open (business/infra, not blocking in-repo engineering):
+
+- Self-hosted LiteLLM instance + GCP Secret Manager wiring (external infra).
+- OAuth social/magic-link production auth flow (external providers).
+- Real Stripe webhook endpoint + HTTP server (app composition).
+- Electron packaging + real keytar native module (app composition).
+- Subscription tier pricing review at 50+ active users (add second tier when demand is clear).
