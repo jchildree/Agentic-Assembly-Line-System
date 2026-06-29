@@ -16,7 +16,7 @@ const SKIP = !LITELLM_URL || !LITELLM_ADMIN_KEY;
 (SKIP ? describe.skip : describe)('Gateway wire proof (requires live LiteLLM -- set LITELLM_URL + LITELLM_ADMIN_KEY)', () => {
   function buildGateway() {
     const litellmClient = createLiteLLMClient({
-      fetch: globalThis.fetch || require('node-fetch'),
+      fetch: globalThis.fetch,
       baseUrl: LITELLM_URL,
       adminKey: LITELLM_ADMIN_KEY,
     });
