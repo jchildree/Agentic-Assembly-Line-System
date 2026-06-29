@@ -70,6 +70,31 @@ npm run validate:acl        # validates vault ACL hook
 
 A committed end-to-end fixture is at `runs/_golden/hello-world/`. All handover envelopes validate against `schemas/handover.schema.json`. Use it as a regression baseline when changing the Handover protocol.
 
+## Local Gateway Proof (optional)
+
+The `infra/` directory contains a Docker Compose stack that runs a LiteLLM proxy locally. This is required to exercise `adapters/test/gateway.integration.test.js` (the C10-01 wire proof) without a deployed gateway.
+
+### Requirements
+
+- Docker and Docker Compose installed
+
+### Start the stack
+
+```sh
+cd infra
+LITELLM_MASTER_KEY=sk-admin OPENAI_API_KEY=<your key> docker-compose up
+```
+
+LiteLLM starts on `http://localhost:4000`.
+
+### Run the gateway wire proof
+
+```sh
+LITELLM_URL=http://localhost:4000 LITELLM_ADMIN_KEY=sk-admin npx jest adapters/test/gateway.integration.test.js
+```
+
+The test mints a virtual key, routes a chat completion through it, and asserts the real provider key never appears in any response (C10-01).
+
 ## Electron App (optional)
 
 ```sh
