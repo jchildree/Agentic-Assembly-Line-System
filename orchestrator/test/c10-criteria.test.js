@@ -34,19 +34,17 @@ afterEach(() => {
 
 describe('C10-01 no real provider key reachable from any client; gateway-only custody', () => {
   test('minting a virtual key never reads or returns the real provider key', async () => {
-    const secret = { access: jest.fn(async () => ({ value: 'sk-REAL-PROVIDER-KEY' })) };
     const litellm = {
       generateKey: jest.fn(async ({ keyAlias }) => ({ key: 'vk-' + keyAlias })),
       chat: { completions: { create: jest.fn(async (p) => ({ id: 'cmpl', sent: p })) } },
       updateKey: jest.fn(async () => ({})),
     };
-    const gw = createGatewayAdapter(litellm, secret);
+    const gw = createGatewayAdapter(litellm);
 
     const minted = await gw.mintVirtualKey({ tenantId: 'acme' }, { budgetUsd: 20 });
 
     expect(minted.virtualKey).toBe('vk-acme');
     expect(JSON.stringify(minted)).not.toMatch(/sk-/);
-    expect(secret.access).not.toHaveBeenCalled();
   });
 
   test('a caller-supplied provider key cannot leak outbound through chatCompletion', async () => {
@@ -55,7 +53,7 @@ describe('C10-01 no real provider key reachable from any client; gateway-only cu
       chat: { completions: { create: jest.fn(async (p) => p) } },
       updateKey: jest.fn(),
     };
-    const gw = createGatewayAdapter(litellm, { access: jest.fn() });
+    const gw = createGatewayAdapter(litellm);
 
     await gw.chatCompletion('vk-acme', { model: 'x', apiKey: 'sk-LEAK', messages: [] });
 
