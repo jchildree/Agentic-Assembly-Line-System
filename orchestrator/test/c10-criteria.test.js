@@ -136,7 +136,7 @@ describe('C10-05 three spend ceilings independently enforced', () => {
     expect(daily.proceed).toBe(false);
 
     const litellm = { updateKey: jest.fn(async (a) => a), generateKey: jest.fn(), chat: { completions: { create: jest.fn() } } };
-    const gw = createGatewayAdapter(litellm, { access: jest.fn() }, { bufferUsd: 1 });
+    const gw = createGatewayAdapter(litellm, { bufferUsd: 1 });
     await gw.resyncBudget('vk-acme', 7);
     expect(litellm.updateKey.mock.calls[0][0].maxBudget).toBe(8);
   });

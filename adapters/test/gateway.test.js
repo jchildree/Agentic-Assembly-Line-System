@@ -13,10 +13,7 @@ function mockClients() {
       return { key: 'vk-' + keyAlias };
     }),
   };
-  const secret = {
-    access: jest.fn(async (name) => 'sk-real-' + name),
-  };
-  return { litellm, secret };
+  return { litellm };
 }
 
 test('scrubSecrets redacts Authorization headers and sk- keys', () => {
@@ -39,8 +36,8 @@ test('scrubSecrets redacts Google AIza keys and api_key= forms', () => {
 // ---- SUB-TASK 2: createGatewayAdapter + mintVirtualKey ----
 
 test('mintVirtualKey returns only a virtual key and never a real provider key', async () => {
-  const { litellm, secret } = mockClients();
-  const gw = createGatewayAdapter(litellm, secret);
+  const { litellm } = mockClients();
+  const gw = createGatewayAdapter(litellm);
   const ctx = createTenantContext('tenant-a');
   const result = await gw.mintVirtualKey(ctx, { budgetUsd: 25 });
   expect(result.virtualKey).toBe('vk-tenant-a');
@@ -51,35 +48,32 @@ test('mintVirtualKey returns only a virtual key and never a real provider key', 
 });
 
 test('mintVirtualKey fails closed without a tenant context', async () => {
-  const { litellm, secret } = mockClients();
-  const gw = createGatewayAdapter(litellm, secret);
+  const { litellm } = mockClients();
+  const gw = createGatewayAdapter(litellm);
   await expect(gw.mintVirtualKey(null, { budgetUsd: 25 })).rejects.toThrow();
 });
 
-test('createGatewayAdapter requires both clients', () => {
-  expect(() => createGatewayAdapter(null, {})).toThrow(/litellm/i);
-  expect(() => createGatewayAdapter({}, null)).toThrow(/secret/i);
+test('createGatewayAdapter requires litellmClient', () => {
+  expect(() => createGatewayAdapter(null)).toThrow(/litellm/i);
 });
 
 // ---- SUB-TASK 3: chatCompletion passthrough + budget resync ----
 
 test('chatCompletion routes through the gateway with the virtual key, no real key', async () => {
-  const { litellm, secret } = mockClients();
+  const { litellm } = mockClients();
   litellm.chat = { completions: { create: jest.fn(async () => ({ id: 'cmpl-1' })) } };
-  const gw = createGatewayAdapter(litellm, secret);
+  const gw = createGatewayAdapter(litellm);
   const res = await gw.chatCompletion('vk-tenant-a', { model: 'gpt-x', messages: [] });
   expect(res.id).toBe('cmpl-1');
   const callArgs = litellm.chat.completions.create.mock.calls[0];
   expect(JSON.stringify(callArgs)).not.toMatch(/sk-real/);
   expect(JSON.stringify(callArgs)).toContain('vk-tenant-a');
-  // The adapter must never read the real key for a chat call.
-  expect(secret.access).not.toHaveBeenCalled();
 });
 
 test('chatCompletion strips a caller-supplied apiKey -- the virtual key always wins', async () => {
-  const { litellm, secret } = mockClients();
+  const { litellm } = mockClients();
   litellm.chat = { completions: { create: jest.fn(async () => ({ id: 'cmpl-2' })) } };
-  const gw = createGatewayAdapter(litellm, secret);
+  const gw = createGatewayAdapter(litellm);
   await gw.chatCompletion('vk-tenant-a', { model: 'gpt-x', messages: [], apiKey: 'sk-real-injected' });
   const sent = litellm.chat.completions.create.mock.calls[0][0];
   expect(sent.apiKey).toBe('vk-tenant-a');
@@ -87,16 +81,16 @@ test('chatCompletion strips a caller-supplied apiKey -- the virtual key always w
 });
 
 test('chatCompletion surfaces a gateway budget-exceeded refusal', async () => {
-  const { litellm, secret } = mockClients();
+  const { litellm } = mockClients();
   litellm.chat = { completions: { create: jest.fn(async () => { const e = new Error('budget exceeded'); e.code = 'budget_exceeded'; throw e; }) } };
-  const gw = createGatewayAdapter(litellm, secret);
+  const gw = createGatewayAdapter(litellm);
   await expect(gw.chatCompletion('vk-tenant-a', { model: 'gpt-x', messages: [] })).rejects.toThrow(/budget/i);
 });
 
 test('resyncBudget pushes balance + buffer to the gateway key', async () => {
-  const { litellm, secret } = mockClients();
+  const { litellm } = mockClients();
   litellm.updateKey = jest.fn(async () => ({ ok: true }));
-  const gw = createGatewayAdapter(litellm, secret, { bufferUsd: 1 });
+  const gw = createGatewayAdapter(litellm, { bufferUsd: 1 });
   await gw.resyncBudget('vk-tenant-a', 40);
   expect(litellm.updateKey).toHaveBeenCalledWith(
     expect.objectContaining({ key: 'vk-tenant-a', maxBudget: 41 })
@@ -105,20 +99,18 @@ test('resyncBudget pushes balance + buffer to the gateway key', async () => {
 
 // ---- SUB-TASK 4: real-key isolation lock ----
 
-test('the only path to a real key is the injected secret client (never .env or return value)', async () => {
+test('mintVirtualKey return value never contains a real provider key pattern', async () => {
   const { litellm } = mockClients();
-  const secret = { access: jest.fn(async () => 'sk-real-anthropic') };
-  const gw = createGatewayAdapter(litellm, secret);
+  const gw = createGatewayAdapter(litellm);
   const ctx = createTenantContext('tenant-z');
   const out = await gw.mintVirtualKey(ctx, { budgetUsd: 10 });
   expect(JSON.stringify(out)).not.toMatch(/sk-real/);
-  // Minting must not touch the real-key path at all.
-  expect(secret.access).not.toHaveBeenCalled();
+  expect(JSON.stringify(out)).not.toMatch(/AIza/);
 });
 
 test('mintVirtualKey rejects a non-finite or negative budget', async () => {
-  const { litellm, secret } = mockClients();
-  const gw = createGatewayAdapter(litellm, secret);
+  const { litellm } = mockClients();
+  const gw = createGatewayAdapter(litellm);
   const ctx = createTenantContext('tenant-q');
   await expect(gw.mintVirtualKey(ctx, { budgetUsd: NaN })).rejects.toThrow(/budgetUsd/);
   await expect(gw.mintVirtualKey(ctx, { budgetUsd: -1 })).rejects.toThrow(/budgetUsd/);

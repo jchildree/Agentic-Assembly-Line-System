@@ -31,9 +31,8 @@ function scrubSecrets(line) {
     .replace(/(Authorization:\s*)[^\s]+/gi, '$1[REDACTED]');
 }
 
-function createGatewayAdapter(litellmClient, secretClient, options = {}) {
+function createGatewayAdapter(litellmClient, options = {}) {
   if (!litellmClient) throw new Error('litellmClient is required (injected LiteLLM-shaped object)');
-  if (!secretClient) throw new Error('secretClient is required (injected secret-manager-shaped object)');
 
   // Mint a per-tenant virtual key. Only the incoming tenantId is extracted and
   // re-validated through the single source of truth (ADR-021), createTenantContext
