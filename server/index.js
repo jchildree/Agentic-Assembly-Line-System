@@ -53,9 +53,15 @@ function readBody(req) {
   });
 }
 
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+};
+
 function send(res, status, body) {
   const payload = typeof body === 'string' ? body : JSON.stringify(body);
-  res.writeHead(status, { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json' });
+  res.writeHead(status, { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json', ...CORS });
   res.end(payload);
 }
 
@@ -94,6 +100,11 @@ async function main() {
     const method = req.method;
 
     try {
+      if (method === 'OPTIONS') {
+        res.writeHead(204, CORS);
+        return res.end();
+      }
+
       if (pathname === '/health' && method === 'GET') {
         return send(res, 200, 'ok');
       }
