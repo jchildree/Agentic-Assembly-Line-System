@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "providers": {
+    "auth0": {
+      "name": "Auth0"
+    },
+    "neon": {
+      "name": "Neon"
+    },
+    "render": {
+      "name": "Render"
+    }
+  },
+  "resources": {
+    "auth0": {
+      "name": "auth0",
+      "providerName": "Auth0",
+      "serviceId": "client"
+    },
+    "auth0-plan": {
+      "name": "auth0-plan",
+      "providerName": "Auth0",
+      "serviceId": "free"
+    },
+    "backend": {
+      "name": "backend",
+      "providerName": "Render",
+      "serviceId": "web-service"
+    },
+    "db": {
+      "name": "db",
+      "providerName": "Neon",
+      "serviceId": "postgres"
+    },
+    "neon-plan": {
+      "name": "neon-plan",
+      "providerName": "Neon",
+      "serviceId": "free"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "project": {
+    "initializedAt": "2026-06-30T01:32:11.738Z",
+    "merchantDisplayName": "Joseph Childree",
+    "merchantId": "acct_1TnqUtJgzd3Ued8D",
+    "projectId": "project_61UxEUNoTpu07H0a516UxESFGHSQPlHBdJudRZTZIRv6",
+    "projectName": "Agentic Assembly-Line System"
+  },
+  "providers": {
+    "auth0": {
+      "accountRequestId": "facctrq_61UxEcjY3e1NblyR016UxESFGHSQPlHBdJudRZTZII1I",
+      "configuration": {
+        "locality": "us",
+        "naming_prefix": "aal"
+      },
+      "linkedAt": "2026-06-30T01:40:57.428Z",
+      "providerId": "prvdr_61UVctyxfLOj4FpVw5Bmi",
+      "providerName": "Auth0",
+      "redirectUrl": null,
+      "requestedAt": "2026-06-30T01:40:57.428Z",
+      "status": "complete"
+    },
+    "neon": {
+      "accountRequestId": "facctrq_61UxEczUZbUEEqU2p16UxESFGHSQPlHBdJudRZTZIMoq",
+      "configuration": {},
+      "linkedAt": "2026-06-30T01:41:06.871Z",
+      "providerId": "prvdr_61UH8uNXFdoJUJOtT54AC",
+      "providerName": "Neon",
+      "redirectUrl": null,
+      "requestedAt": "2026-06-30T01:41:06.871Z",
+      "status": "complete"
+    },
+    "render": {
+      "accountRequestId": "facctrq_61UxEdgeWAmsy14Pd16UxESFGHSQPlHBdJudRZTZIWg4",
+      "configuration": {},
+      "linkedAt": "2026-06-30T01:41:49.948Z",
+      "providerId": "prvdr_61UVwArXdJpejOfkn5POi",
+      "providerName": "Render",
+      "redirectUrl": null,
+      "requestedAt": "2026-06-30T01:41:49.948Z",
+      "status": "complete"
+    }
+  },
+  "resources": {
+    "auth0": {
+      "configuration": {
+        "name": "Agentic Assembly Line"
+      },
+      "createdAt": "2026-06-30T01:41:35.454Z",
+      "lastRevealedAt": "2026-06-30T01:41:35.831Z",
+      "lastStatus": "complete",
+      "name": "auth0",
+      "providerId": "prvdr_61UVctyxfLOj4FpVw5Bmi",
+      "providerName": "Auth0",
+      "resourceId": "fres_61UxEdPh8PdgjC4RX16UxESFGHSQPlHBdJudRZTZI1MO",
+      "serviceId": "client"
+    },
+    "auth0-plan": {
+      "configuration": {},
+      "createdAt": "2026-06-30T01:41:01.846Z",
+      "lastRevealedAt": "2026-06-30T01:41:02.224Z",
+      "lastStatus": "complete",
+      "name": "auth0-plan",
+      "providerId": "prvdr_61UVctyxfLOj4FpVw5Bmi",
+      "providerName": "Auth0",
+      "resourceId": "fres_61UxEcsCuLZnFqTk516UxESFGHSQPlHBdJudRZTZIWJs",
+      "serviceId": "free"
+    },
+    "backend": {
+      "configuration": {
+        "name": "aal-backend",
+        "repo": "https://github.com/jchildree/Agentic-Assembly-Line-System.git",
+        "runtime": "node",
+        "branch": "main",
+        "build_command": "npm install",
+        "start_command": "node server/index.js",
+        "health_check_path": "/health"
+      },
+      "createdAt": "2026-06-30T02:20:06.035Z",
+      "lastRevealedAt": "2026-06-30T02:20:06.486Z",
+      "lastStatus": "complete",
+      "name": "backend",
+      "providerId": "prvdr_61UVwArXdJpejOfkn5POi",
+      "providerName": "Render",
+      "resourceId": "fres_61UxFEgPzHY9Qi7Bm16UxESFGHSQPlHBdJudRZTZIOXY",
+      "serviceId": "web-service"
+    },
+    "db": {
+      "configuration": {},
+      "createdAt": "2026-06-30T01:41:20.835Z",
+      "lastRevealedAt": "2026-06-30T01:41:21.202Z",
+      "lastStatus": "complete",
+      "name": "db",
+      "providerId": "prvdr_61UH8uNXFdoJUJOtT54AC",
+      "providerName": "Neon",
+      "resourceId": "fres_61UxEdD3YkyuvtyHJ16UxESFGHSQPlHBdJudRZTZIEGG",
+      "serviceId": "postgres"
+    },
+    "neon-plan": {
+      "configuration": {},
+      "createdAt": "2026-06-30T01:41:08.288Z",
+      "lastRevealedAt": "2026-06-30T01:41:08.676Z",
+      "lastStatus": "complete",
+      "name": "neon-plan",
+      "providerId": "prvdr_61UH8uNXFdoJUJOtT54AC",
+      "providerName": "Neon",
+      "resourceId": "fres_61UxEd1isS6cq0o8q16UxESFGHSQPlHBdJudRZTZIVIW",
+      "serviceId": "free"
+    }
+  }
+}
