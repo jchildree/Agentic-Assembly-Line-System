@@ -27,6 +27,7 @@ export default function WalletDashboard({ visible, projectSlug, onSlugChange, ca
   const [server, setServer] = useState(null);
   const [serverErr, setServerErr] = useState(null);
   const live = liveBackendConfigured({ VITE_API_BASE: API_BASE });
+  const [hasToken, setHasToken] = useState(() => !!(window.aal?.auth?.getToken?.()));
   const backend = useMemo(() => (live ? createLiveBackend({ baseUrl: API_BASE, envToken: DEV_JWT }) : null), [live]);
 
   const refresh = useCallback(() => {
@@ -45,6 +46,24 @@ export default function WalletDashboard({ visible, projectSlug, onSlugChange, ca
   useEffect(() => { if (visible) refresh(); }, [visible, refresh]);
   useEffect(() => { if (!running) refresh(); }, [running, refresh]);
 
+  useEffect(() => {
+    if (!live || !window.aal?.auth?.loadToken) return;
+    window.aal.auth.loadToken().then(ok => setHasToken(!!ok));
+  }, [live]);
+
+  async function handleAuth0Login() {
+    const result = await window.aal.auth.auth0Login();
+    if (result.ok) { setHasToken(true); refresh(); }
+  }
+
+  function handleAuth0Logout() {
+    window.aal.auth.auth0Logout().then(() => {
+      setHasToken(false);
+      setServer(null);
+      setServerErr(null);
+    });
+  }
+
   function handleTopUp() {
     const next = Math.round((seedUsd + TOPUP_USD + Number.EPSILON) * 100) / 100;
     setSeedUsd(next);
@@ -62,14 +81,21 @@ export default function WalletDashboard({ visible, projectSlug, onSlugChange, ca
       {live && (
         <div className="wallet-server">
           <span className="wallet-server-badge">LIVE</span>
-          {server ? (
-            <span className="wallet-server-bal">
-              Server wallet: {formatBalance(server.balanceUsd)} - {server.runsRemaining} runs left
-            </span>
-          ) : serverErr ? (
-            <span className="wallet-server-err">Server unreachable: {serverErr}</span>
+          {!hasToken ? (
+            <button className="wallet-auth0-btn" onClick={handleAuth0Login}>Login with Auth0</button>
           ) : (
-            <span className="wallet-server-bal">Connecting to backend...</span>
+            <>
+              {server ? (
+                <span className="wallet-server-bal">
+                  Server wallet: {formatBalance(server.balanceUsd)} - {server.runsRemaining} runs left
+                </span>
+              ) : serverErr ? (
+                <span className="wallet-server-err">Server unreachable: {serverErr}</span>
+              ) : (
+                <span className="wallet-server-bal">Connecting...</span>
+              )}
+              <button className="wallet-auth0-btn wallet-auth0-logout" onClick={handleAuth0Logout}>Logout</button>
+            </>
           )}
         </div>
       )}

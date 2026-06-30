@@ -55,6 +55,7 @@ export default function App() {
 
   useEffect(() => {
     window.aal.auth.check().then(({ ok }) => setAuthenticated(ok));
+    window.aal.auth.loadToken?.();
   }, []);
 
   useEffect(() => {

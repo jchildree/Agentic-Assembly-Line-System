@@ -28,6 +28,22 @@
 }
 .wallet-server-bal { font-weight: 600; }
 .wallet-server-err { color: #e06c6c; }
+.wallet-auth0-btn {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}
+.wallet-auth0-logout {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
 
 .wallet-topbar {
   display: flex;
