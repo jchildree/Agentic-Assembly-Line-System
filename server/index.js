@@ -1,0 +1,153 @@
+'use strict';
+
+const http = require('http');
+const { createPublicKey } = require('crypto');
+const jwt = require('jsonwebtoken');
+const Stripe = require('stripe');
+
+const { createStripeAdapter } = require('../adapters/stripe');
+const { createStripeWebhookHandler } = require('../orchestrator/stripe-webhook-endpoint');
+const { createTokenAuthenticator } = require('../orchestrator/auth');
+const { balanceOf } = require('../orchestrator/wallet');
+
+const PORT = process.env.PORT || 3000;
+const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || '';
+const AUTH0_CLIENT_ID = process.env.AUTH0_CLIENT_ID || '';
+const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || '';
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
+const BASE_RUNS_DIR = process.env.BASE_RUNS_DIR || './runs';
+
+// Maps Stripe customer ID -> tenant slug. Populated via TENANT_MAP env var
+// (JSON string) until DB-backed tenant lookup is implemented.
+const TENANT_MAP = JSON.parse(process.env.TENANT_MAP || '{}');
+
+// RS256 public keys fetched from Auth0 JWKS at startup, keyed by kid.
+// Key rotation requires a server restart until a refresh path is added.
+const jwksKeys = {};
+
+async function loadJwks(domain) {
+  const res = await fetch(`https://${domain}/.well-known/jwks.json`);
+  if (!res.ok) throw new Error('JWKS fetch failed: ' + res.status);
+  const { keys } = await res.json();
+  for (const jwk of keys) {
+    jwksKeys[jwk.kid] = createPublicKey({ key: jwk, format: 'jwk' });
+  }
+}
+
+function makeVerifyFn() {
+  return function verifyFn(token) {
+    const decoded = jwt.decode(token, { complete: true });
+    if (!decoded) throw new Error('malformed JWT');
+    const key = jwksKeys[decoded.header.kid];
+    if (!key) throw new Error('unknown kid: ' + decoded.header.kid);
+    return jwt.verify(token, key, { algorithms: ['RS256'], audience: AUTH0_CLIENT_ID });
+  };
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function send(res, status, body) {
+  const payload = typeof body === 'string' ? body : JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json' });
+  res.end(payload);
+}
+
+async function main() {
+  if (!AUTH0_DOMAIN) throw new Error('AUTH0_DOMAIN is required');
+  if (!AUTH0_CLIENT_ID) throw new Error('AUTH0_CLIENT_ID is required');
+
+  await loadJwks(AUTH0_DOMAIN);
+
+  const authenticator = createTokenAuthenticator(makeVerifyFn());
+
+  let webhookHandler = null;
+  if (STRIPE_SECRET_KEY && STRIPE_WEBHOOK_SECRET) {
+    const whsec = STRIPE_WEBHOOK_SECRET;
+    const stripeAdapter = createStripeAdapter(new Stripe(STRIPE_SECRET_KEY), {
+      webhookSecret: whsec,
+    });
+    webhookHandler = createStripeWebhookHandler({
+      adapter: stripeAdapter,
+      baseRunsDir: BASE_RUNS_DIR,
+      resolveTenant: (customerId) => {
+        const slug = TENANT_MAP[customerId];
+        return slug ? { tenantId: slug } : null;
+      },
+      wallet: require('../orchestrator/wallet'),
+      setTier: (tenant, info) => console.log('tier_update', tenant.tenantId, info.status),
+    });
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    const method = req.method;
+
+    try {
+      if (pathname === '/health' && method === 'GET') {
+        return send(res, 200, 'ok');
+      }
+
+      if (pathname === '/webhooks/stripe' && method === 'POST') {
+        if (!webhookHandler) return send(res, 503, { error: 'webhook not configured' });
+        const rawBody = await readBody(req);
+        const result = await webhookHandler(rawBody, req.headers['stripe-signature']);
+        return send(res, result.status, result.body);
+      }
+
+      // All routes below require a valid Auth0 JWT.
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+      let tenantContext;
+      try {
+        ({ tenantContext } = authenticator.authenticate(token));
+      } catch (err) {
+        return send(res, 401, { error: err.message });
+      }
+
+      if (pathname === '/wallet' && method === 'GET') {
+        return send(res, 200, { balanceUsd: balanceOf(BASE_RUNS_DIR, tenantContext) });
+      }
+
+      if (pathname === '/wallet/topup' && method === 'POST') {
+        return send(res, 501, { error: 'topup not yet implemented' });
+      }
+
+      if (pathname === '/runs' && method === 'GET') {
+        return send(res, 501, { error: 'not yet implemented' });
+      }
+
+      if (pathname === '/runs' && method === 'POST') {
+        return send(res, 501, { error: 'not yet implemented' });
+      }
+
+      const runMatch = pathname.match(/^\/runs\/([^/]+)$/);
+      if (runMatch && method === 'GET') {
+        return send(res, 501, { error: 'not yet implemented' });
+      }
+
+      const resumeMatch = pathname.match(/^\/runs\/([^/]+)\/resume$/);
+      if (resumeMatch && method === 'POST') {
+        return send(res, 501, { error: 'not yet implemented' });
+      }
+
+      send(res, 404, { error: 'not found' });
+    } catch (err) {
+      console.error('request error', err);
+      send(res, 500, { error: 'internal server error' });
+    }
+  });
+
+  server.listen(PORT, () => console.log('server listening on port ' + PORT));
+}
+
+main().catch(err => {
+  console.error('startup failed', err);
+  process.exit(1);
+});
