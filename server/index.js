@@ -40,7 +40,13 @@ function makeVerifyFn() {
     if (!decoded) throw new Error('malformed JWT');
     const key = jwksKeys[decoded.header.kid];
     if (!key) throw new Error('unknown kid: ' + decoded.header.kid);
-    return jwt.verify(token, key, { algorithms: ['RS256'], audience: AUTH0_CLIENT_ID });
+    const claims = jwt.verify(token, key, { algorithms: ['RS256'], audience: AUTH0_CLIENT_ID });
+    // Auth0 JWTs use `sub` (e.g. "google-oauth2|123"); downstream auth requires
+    // a filesystem-safe tenant_id slug, so synthesize one when absent.
+    if (!claims.tenant_id && claims.sub) {
+      claims.tenant_id = claims.sub.replace(/[^a-z0-9_-]/gi, '-').replace(/^-+/, '').toLowerCase();
+    }
+    return claims;
   };
 }
 
