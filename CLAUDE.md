@@ -337,3 +337,7 @@ Jest 29.7.0. All tests in `orchestrator/test/`.
 | `schemas/signals.js` | Action enums for agent coordination |
 | `config/pricing.js` | Token rates per provider |
 | `cli/index.js` | CLI entry point; parseArgs(), loadRunState(), writeRunState() |
+
+<!-- stripe-projects-cli managed:claude-md:start -->
+look at AGENTS.md for your rules
+<!-- stripe-projects-cli managed:claude-md:end -->
