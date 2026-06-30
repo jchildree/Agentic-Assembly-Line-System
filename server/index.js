@@ -60,12 +60,16 @@ function send(res, status, body) {
 }
 
 async function main() {
-  if (!AUTH0_DOMAIN) throw new Error('AUTH0_DOMAIN is required');
-  if (!AUTH0_CLIENT_ID) throw new Error('AUTH0_CLIENT_ID is required');
+  const auth0Configured = !!(AUTH0_DOMAIN && AUTH0_CLIENT_ID);
+  if (auth0Configured) {
+    await loadJwks(AUTH0_DOMAIN);
+  } else {
+    console.warn('[server] AUTH0_DOMAIN/AUTH0_CLIENT_ID not set -- auth routes will return 503');
+  }
 
-  await loadJwks(AUTH0_DOMAIN);
-
-  const authenticator = createTokenAuthenticator(makeVerifyFn());
+  const authenticator = auth0Configured
+    ? createTokenAuthenticator(makeVerifyFn())
+    : { authenticate: () => { throw new Error('Auth0 not configured'); } };
 
   let webhookHandler = null;
   if (STRIPE_SECRET_KEY && STRIPE_WEBHOOK_SECRET) {
