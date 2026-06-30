@@ -100,7 +100,7 @@ export default function WalletDashboard({ visible, projectSlug, onSlugChange, ca
         </div>
       )}
 
-      {live && backend && <LiveRuns backend={backend} onChange={refresh} />}
+      {live && backend && hasToken && <LiveRuns backend={backend} onChange={refresh} />}
 
       <div className="wallet-topbar">
         <span className="wallet-balance">Wallet: {formatBalance(balanceUsd)}</span>

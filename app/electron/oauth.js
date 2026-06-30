@@ -70,8 +70,10 @@ function createOAuthFlow({ fetch, openBrowser, awaitRedirect, keychain, config, 
   const genState = makeState || (() => base64url(crypto.randomBytes(16)));
 
   function shape(tokens) {
-    // shapeRendererToken throws if there is no access_token -> fail closed.
-    return shapeRendererToken({ jwt: tokens.access_token, expiresAt: now() + (Number(tokens.expires_in) || 0) * 1000 });
+    // id_token is a signed RS256 JWT with aud=CLIENT_ID; access_token without a
+    // registered API audience is opaque and cannot be verified server-side.
+    const jwt = tokens.id_token || tokens.access_token;
+    return shapeRendererToken({ jwt, expiresAt: now() + (Number(tokens.expires_in) || 0) * 1000 });
   }
 
   async function login(account) {
