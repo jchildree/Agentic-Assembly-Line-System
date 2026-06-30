@@ -1,5 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+let cachedAuth0Token = null;
+
 contextBridge.exposeInMainWorld('aal', {
   startRun:  (config) => ipcRenderer.send('run:start', config),
   stopRun:   () => ipcRenderer.send('run:stop'),
@@ -25,7 +27,26 @@ contextBridge.exposeInMainWorld('aal', {
   },
   auth: {
     check: () => ipcRenderer.invoke('auth:check'),
-    login: () => ipcRenderer.invoke('auth:login')
+    login: () => ipcRenderer.invoke('auth:login'),
+    auth0Login: async () => {
+      const result = await ipcRenderer.invoke('auth0:login');
+      if (result && result.ok) {
+        const shaped = await ipcRenderer.invoke('auth:getToken');
+        if (shaped && shaped.jwt) cachedAuth0Token = shaped.jwt;
+      }
+      return result;
+    },
+    auth0Logout: async () => {
+      const result = await ipcRenderer.invoke('auth0:logout');
+      cachedAuth0Token = null;
+      return result;
+    },
+    loadToken: async () => {
+      const shaped = await ipcRenderer.invoke('auth:getToken');
+      if (shaped && shaped.jwt) cachedAuth0Token = shaped.jwt;
+      return !!cachedAuth0Token;
+    },
+    getToken: () => cachedAuth0Token || '',
   },
   ledger: {
     read: () => ipcRenderer.invoke('ledger:read')

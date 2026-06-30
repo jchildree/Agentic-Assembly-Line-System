@@ -45,10 +45,23 @@
   "resources": {
     "auth0": {
       "configuration": {
-        "name": "Agentic Assembly Line"
+        "name": "Ourobores Desktop",
+        "app_type": "native",
+        "callbacks": [
+          "http://localhost:8085/callback"
+        ],
+        "allowed_logout_urls": [
+          "http://localhost:8085"
+        ],
+        "grant_types": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "token_endpoint_auth_method": "none",
+        "oidc_conformant": true
       },
       "createdAt": "2026-06-30T01:41:35.454Z",
-      "lastRevealedAt": "2026-06-30T01:41:35.831Z",
+      "lastRevealedAt": "2026-06-30T06:34:05.064Z",
       "lastStatus": "complete",
       "name": "auth0",
       "providerId": "prvdr_61UVctyxfLOj4FpVw5Bmi",

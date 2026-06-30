@@ -1,8 +1,34 @@
 const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } = require('electron');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
 const chokidar = require('chokidar');
+const { createOAuthFlow } = require('./electron/oauth');
+const { createKeychain } = require('./electron/keychain');
+const { CHANNEL: AUTH_TOKEN_CHANNEL } = require('./electron/tokenIpc');
+
+const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || 'aal.us.auth0.com';
+const AUTH0_CLIENT_ID = process.env.AUTH0_CLIENT_ID || 'MrXOnnkHOmbrpXLpj7VU2qPRAyo63VSR';
+const OAUTH_CALLBACK_PORT = 8085;
+
+function makeAwaitRedirect(port) {
+  return (_state) => new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const url = new URL(req.url, `http://localhost:${port}`);
+      if (url.pathname !== '/callback') { res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('<h2>Login complete. You may close this tab.</h2>');
+      server.close();
+      const error = url.searchParams.get('error');
+      if (error) { reject(new Error(url.searchParams.get('error_description') || error)); return; }
+      resolve({ code: url.searchParams.get('code'), state: url.searchParams.get('state') });
+    });
+    server.listen(port, '127.0.0.1');
+    server.on('error', reject);
+    setTimeout(() => { server.close(); reject(new Error('auth timeout after 120s')); }, 120_000);
+  });
+}
 
 const DEV_URL = 'http://localhost:5173';
 const isDev = process.env.NODE_ENV === 'development';
@@ -82,6 +108,72 @@ app.whenReady().then(() => {
   let runProcess = null;
   let activeWatcher = null;
   loadKeyCache();
+
+  const keytarShim = {
+    setPassword(service, account, password) {
+      let stored = {};
+      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+      stored[`${service}:${account}`] = safeStorage.encryptString(password).toString('base64');
+      fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
+    },
+    getPassword(service, account) {
+      let stored = {};
+      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch { return null; }
+      const enc = stored[`${service}:${account}`];
+      if (!enc) return null;
+      try { return safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return null; }
+    },
+    deletePassword(service, account) {
+      let stored = {};
+      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
+      delete stored[`${service}:${account}`];
+      fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
+    },
+  };
+
+  const keychain = createKeychain(keytarShim);
+  const oauthFlow = createOAuthFlow({
+    fetch,
+    openBrowser: (url) => shell.openExternal(url),
+    awaitRedirect: makeAwaitRedirect(OAUTH_CALLBACK_PORT),
+    keychain,
+    config: {
+      authEndpoint: `https://${AUTH0_DOMAIN}/authorize`,
+      tokenEndpoint: `https://${AUTH0_DOMAIN}/oauth/token`,
+      clientId: AUTH0_CLIENT_ID,
+      redirectUri: `http://localhost:${OAUTH_CALLBACK_PORT}/callback`,
+      scope: 'openid profile email offline_access',
+    },
+  });
+  let lastShapedToken = null;
+
+  ipcMain.handle('auth0:login', async () => {
+    try {
+      lastShapedToken = await oauthFlow.login('default');
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('auth0:logout', async () => {
+    lastShapedToken = null;
+    try { await keychain.clearRefreshToken('default'); } catch {}
+    return { ok: true };
+  });
+
+  ipcMain.handle(AUTH_TOKEN_CHANNEL, async () => {
+    if (lastShapedToken && lastShapedToken.expiresAt > Date.now() + 60_000) {
+      return lastShapedToken;
+    }
+    try {
+      lastShapedToken = await oauthFlow.refresh('default');
+      return lastShapedToken;
+    } catch {
+      lastShapedToken = null;
+      return null;
+    }
+  });
 
   ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions, aiSettings }) => {
     if (runProcess) return;
