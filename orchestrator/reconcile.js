@@ -6,9 +6,7 @@
 // is validated against reality (plan "Wallet Ledger Shape"). Pure: operates on
 // supplied rows + an invoice map, reads no files.
 
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
+const { round2 } = require('./money-math');
 
 function reconcileByProvider(ledgerRows, providerInvoices = {}, { toleranceUsd = 0.01 } = {}) {
   if (!Array.isArray(ledgerRows)) {

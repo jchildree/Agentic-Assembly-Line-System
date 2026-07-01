@@ -5,13 +5,7 @@
 // tier prices / infra figures are unset (plan "Numbers To Set Before Launch"),
 // so these gate whatever values launch picks rather than hard-code them.
 
-function isFiniteNumber(n) {
-  return typeof n === 'number' && Number.isFinite(n);
-}
-
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
+const { round2, isFiniteNumber } = require('./money-math');
 
 // Below this monthly sub price every new user loses money: infra scales WITH
 // growth instead of being covered by it. targetMargin is a fraction in (0,1].

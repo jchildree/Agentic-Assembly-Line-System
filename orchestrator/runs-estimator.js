@@ -10,15 +10,7 @@
 
 const { balanceOf } = require('./wallet');
 const { readTenantLedger } = require('./tenant-ledger');
-
-// Round money to cents to avoid floating-point drift on compare/return.
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-
-function isFiniteNumber(n) {
-  return typeof n === 'number' && Number.isFinite(n);
-}
+const { round2, isFiniteNumber } = require('./money-math');
 
 function avgRunCost(baseRunsDir, tenantContext, fleetDefaultRunCost) {
   if (!isFiniteNumber(fleetDefaultRunCost) || fleetDefaultRunCost < 0) {

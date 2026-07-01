@@ -16,10 +16,6 @@ const { balanceOf } = require('./wallet');
 const { runsRemaining, avgRunCost } = require('./runs-estimator');
 const { readSnapshot } = require('./snapshot');
 
-function scopedRunsDir(baseRunsDir, tenantId) {
-  return path.join(baseRunsDir, tenantId);
-}
-
 // Read a run's state preferring the snapshot (written on pause/loopback/final),
 // falling back to the cost-report's finalState for a run that completed cleanly
 // to OWNER_UAT -- which writes no snapshot. Without this fallback getRun reports
@@ -88,7 +84,7 @@ function createServices({
   }
 
   function listRuns(tenantContext) {
-    const dir = scopedRunsDir(runsDir, tenantContext.tenantId);
+    const dir = path.join(runsDir, tenantContext.tenantId);
     if (!fs.existsSync(dir)) return { runs: [] };
     const runs = fs
       .readdirSync(dir, { withFileTypes: true })
@@ -98,7 +94,7 @@ function createServices({
   }
 
   function getRun(tenantContext, runId) {
-    const dir = scopedRunsDir(runsDir, tenantContext.tenantId);
+    const dir = path.join(runsDir, tenantContext.tenantId);
     const run = readRunState(dir, runId);
     if (!run) return { runId, state: null, found: false };
     return { ...run, found: true };

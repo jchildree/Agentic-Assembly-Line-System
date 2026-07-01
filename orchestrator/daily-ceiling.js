@@ -8,15 +8,7 @@
 // (nowIso) -- this module never reads the system clock, keeping it deterministic.
 
 const { readTenantLedger } = require('./tenant-ledger');
-
-// Round money to cents to avoid floating-point drift on compare/return.
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-
-function isFiniteNumber(n) {
-  return typeof n === 'number' && Number.isFinite(n);
-}
+const { round2, isFiniteNumber } = require('./money-math');
 
 // Same UTC calendar day == matching YYYY-MM-DD prefix (first 10 chars).
 function utcDay(iso) {
