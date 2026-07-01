@@ -9,6 +9,7 @@ const { createStripeAdapter } = require('../adapters/stripe');
 const { createStripeWebhookHandler } = require('../orchestrator/stripe-webhook-endpoint');
 const { createTokenAuthenticator } = require('../orchestrator/auth');
 const { balanceOf } = require('../orchestrator/wallet');
+const { listRunsFromDir } = require('./list-runs');
 
 const PORT = process.env.PORT || 3000;
 const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || '';
@@ -141,7 +142,8 @@ async function main() {
       }
 
       if (pathname === '/runs' && method === 'GET') {
-        return send(res, 501, { error: 'not yet implemented' });
+        // ponytail: flat runs dir, single-tenant assumption; no per-tenant scoping until schema change
+        return send(res, 200, { runs: listRunsFromDir(BASE_RUNS_DIR) });
       }
 
       if (pathname === '/runs' && method === 'POST') {
