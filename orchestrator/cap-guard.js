@@ -8,14 +8,7 @@
 // after a top-up. This module is pure: no orchestrator wiring, no file I/O, no
 // persistence -- those are a later integration step.
 
-// Round money to cents to avoid floating-point drift on compare/return.
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-
-function isFiniteNumber(n) {
-  return typeof n === 'number' && Number.isFinite(n);
-}
+const { round2, isFiniteNumber } = require('./money-math');
 
 // Estimate the cost of the next phase from this phase's history across prior
 // runs. A finite number >= 0 is a valid sample; anything else is ignored. With

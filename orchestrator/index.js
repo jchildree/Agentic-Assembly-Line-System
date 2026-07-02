@@ -1,6 +1,6 @@
 const path = require('path');
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
-const { CostGate }     = require('./cost-gate');
+const { CostTracker }  = require('./cost-tracker');
 const { saveFailure, saveCheckpoint, loadSnapshot, markFinalState } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
@@ -41,7 +41,8 @@ async function executeRun({
   const runsDir = tenantContext && tenantContext.tenantId
     ? path.join(baseRunsDir, tenantContext.tenantId)
     : baseRunsDir;
-  const cost      = new CostGate(capUsd, resumeFrom ? resumeFrom.totalCostUsd : 0);
+  const cost = new CostTracker(capUsd);
+  if (resumeFrom && resumeFrom.totalCostUsd > 0) cost.addRaw('_preabort', resumeFrom.totalCostUsd);
   const telemetry = createTelemetry({ runsDir, logsDir });
 
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
@@ -215,7 +216,7 @@ async function executeRun({
         break;
       }
 
-      const agentCostUsd = cost.record(agentId, result.costEstimate);
+      const agentCostUsd = cost.add(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
           agentId,

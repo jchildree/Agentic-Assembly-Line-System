@@ -3,9 +3,7 @@
 // ADR-022/Q14 minimum top-up gate. Pure validator applied BEFORE the Stripe
 // createTopUp call; it makes no Stripe call and no wallet change.
 
-function isFiniteNumber(n) {
-  return typeof n === 'number' && Number.isFinite(n);
-}
+const { isFiniteNumber } = require('./money-math');
 
 function validateTopUp({ amountUsd, minTopUpUsd } = {}) {
   if (!isFiniteNumber(amountUsd) || amountUsd <= 0) {
