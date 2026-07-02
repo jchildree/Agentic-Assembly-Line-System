@@ -16,7 +16,7 @@ triggers:
 cache_key: "systematic-debugging-2.0"
 dependencies: []
 disable-model-invocation: true
-description: Use when encountering environment, config, infrastructure, CI, or build issues -- not application-layer bugs (use diagnose for those). Requires root cause investigation before any fix.
+description: Use when encountering environment, config, infrastructure, CI, or build issues -- not application-layer bugs (use investigate for those). Requires root cause investigation before any fix.
 ---
 
 # Systematic Debugging
@@ -28,7 +28,7 @@ See `.claude/skills/_shared/RESILIENCE.md`. Item = one investigation phase, prog
 
 ## Overview
 
-**Scope: Use for environment, config, or infrastructure issues.** For application-layer bugs, use /diagnose instead.
+**Scope: Use for environment, config, or infrastructure issues.** For application-layer bugs, use /investigate instead.
 
 Random fixes waste time and create new bugs. Quick patches mask underlying issues.
 
