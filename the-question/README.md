@@ -16,8 +16,8 @@ claude --plugin-dir ./the-question
 |---|---|---|
 | `interrogate-spec` | `grill-me` | Built |
 | `investigate` | `diagnose` | Built |
-| `investigative-report` | `writing-fragments`, `writing-shape`, `writing-beats`, `edit-article` | Roadmap — not yet designed |
-| `faceless` | `caveman` + 6 satellite skills | Roadmap — not yet designed |
+| `investigative-report` | `writing-fragments`, `writing-shape`, `writing-beats`, `edit-article` | Built (emission contract pending -- #39) |
+| `faceless` / `faceless-commit` / `faceless-review` | `caveman`, `caveman-commit`, `caveman-review` | Built (retirement pending testing -- #40, #41) |
 
 `QUESTION.md` is the shared voice doc every skill reads. `BOARD.md` is
 the shared investigation-board memory layer that `investigate` and
