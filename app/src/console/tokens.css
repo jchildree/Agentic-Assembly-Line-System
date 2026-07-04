@@ -1,0 +1,56 @@
+:root {
+  --oc-bg: #05060A;
+  --oc-bg-header: #070810;
+  --oc-bg-rail: #080910;
+  --oc-bg-card: #0A0C16;
+  --oc-bg-input: #0B0D18;
+  --oc-bg-active: #12141F;
+
+  --oc-border: #15152A;
+  --oc-border-card: #16182A;
+  --oc-border-card2: #1A1C2E;
+  --oc-border-ctl: #23263A;
+
+  --oc-text: #E8E8F0;
+  --oc-text-2: #B9B9CC;
+  --oc-muted: #8A8AB0;
+  --oc-faint: #6B6B8A;
+  --oc-label: #5A5A78;
+
+  --oc-input: #00D4FF;
+  --oc-build: #39B549;
+  --oc-qa: #9B6BE7;
+  --oc-uat: #FFB300;
+  --oc-owner: #1E9AFF;
+  --oc-orch: #8A8AB0;
+  --oc-error: #FF6060;
+
+  --oc-brand-grad: linear-gradient(135deg, #39B549, #00D4FF);
+  --oc-wordmark-grad: linear-gradient(135deg, #39B549, #00D4FF 55%, #1E9AFF);
+
+  --oc-font-mono: 'Share Tech Mono', ui-monospace, monospace;
+  --oc-font-display: 'Orbitron', sans-serif;
+}
+
+@keyframes oc-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes oc-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+
+@keyframes oc-halopulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: .5; }
+  50% { transform: translate(-50%, -50%) scale(1.07); opacity: .85; }
+}
+
+@keyframes oc-vaultpulse {
+  0%, 100% { opacity: .25; }
+  50% { opacity: .6; }
+}
+
+@keyframes oc-dashflow {
+  to { stroke-dashoffset: -28; }
+}

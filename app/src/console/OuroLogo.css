@@ -1,0 +1,15 @@
+.ouro-logo {
+  position: relative;
+  filter: drop-shadow(0 0 7px rgba(57, 181, 73, .45));
+}
+
+.ouro-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ouro-logo-ring {
+  animation: oc-spin 9s linear infinite;
+}
