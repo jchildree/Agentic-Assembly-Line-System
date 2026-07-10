@@ -1,0 +1,237 @@
+.oc-projrail {
+  width: 230px;
+  min-width: 230px;
+  background: var(--oc-bg-rail);
+  border-right: 1px solid var(--oc-border);
+  display: flex;
+  flex-direction: column;
+}
+
+.oc-projrail-head {
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--oc-border);
+}
+
+.oc-projrail-wordmark {
+  font-family: var(--oc-font-display);
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 3px;
+  background: var(--oc-wordmark-grad, var(--oc-brand-grad));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.oc-projrail-subline {
+  font-size: 8.5px;
+  color: var(--oc-label);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+.oc-projrail-sectionrow {
+  padding: 14px 14px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.oc-projrail-sectionlabel {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--oc-label);
+}
+
+.oc-projrail-plus {
+  font-size: 14px;
+  color: var(--oc-label);
+  cursor: pointer;
+}
+
+.oc-projrail-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.oc-projrail-form {
+  padding: 10px;
+  border: 1px solid var(--oc-border-card);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.oc-projrail-row {
+  display: flex;
+  gap: 6px;
+}
+
+.oc-projrail-row .oc-projrail-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.oc-projrail-input {
+  background: var(--oc-bg-input);
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 7px;
+  color: var(--oc-text);
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 9px;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.oc-projrail-btn {
+  background: var(--oc-bg-input);
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 7px;
+  color: var(--oc-muted);
+  font: inherit;
+  font-size: 11px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.oc-projrail-btn-run {
+  border-color: #2A6B33;
+  background: #0E1A12;
+  color: #39B549;
+}
+
+.oc-projrail-btn-stop {
+  border-color: #5A2020;
+  background: #1A0E0E;
+  color: var(--oc-error);
+}
+
+.oc-projrail-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--oc-muted);
+  cursor: pointer;
+}
+
+.oc-projrail-card {
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--oc-border-card);
+  cursor: pointer;
+  position: relative;
+}
+
+.oc-projrail-card.is-active {
+  background: var(--oc-bg-card);
+  border: 1px solid var(--oc-border-card2);
+}
+
+.oc-projrail-card-bar {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: #39B549;
+  box-shadow: 0 0 6px #39B549;
+}
+
+.oc-projrail-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.oc-projrail-card-title {
+  font-size: 13px;
+  color: var(--oc-text);
+}
+
+.oc-projrail-card-title.muted {
+  color: var(--oc-text-2);
+}
+
+.oc-projrail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #39B549;
+  animation: oc-blink 1.4s infinite;
+}
+
+.oc-projrail-chip {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--oc-uat);
+  border: 1px solid #3A2E10;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+.oc-projrail-card-sub {
+  font-size: 9px;
+  color: var(--oc-faint);
+  margin-top: 4px;
+}
+
+.oc-projrail-card .oc-projrail-btn-run {
+  margin-top: 8px;
+}
+
+.oc-projrail-foot {
+  padding: 14px;
+  border-top: 1px solid var(--oc-border);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.oc-projrail-runrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--oc-faint);
+  letter-spacing: 1px;
+}
+
+.oc-projrail-runid {
+  color: var(--oc-muted);
+}
+
+.oc-projrail-caprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  margin-bottom: 4px;
+  color: var(--oc-faint);
+}
+
+.oc-projrail-capval {
+  color: #39B549;
+}
+
+.oc-projrail-captrack {
+  height: 4px;
+  border-radius: 3px;
+  background: #12141F;
+  overflow: hidden;
+}
+
+.oc-projrail-capfill {
+  height: 100%;
+  background: var(--oc-brand-grad);
+  border-radius: 3px;
+}

@@ -1,0 +1,51 @@
+.oc-entrybar {
+  height: 58px;
+  min-height: 58px;
+  border-top: 1px solid var(--oc-border);
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 12px;
+  background: var(--oc-bg-header);
+}
+
+.oc-entrybar-label {
+  font-size: 9px;
+  color: var(--oc-label);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.oc-entrybar-agent {
+  font-size: 11px;
+  padding: 4px 10px;
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 7px;
+  background: var(--oc-bg-input);
+  white-space: nowrap;
+}
+
+.oc-entrybar-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--oc-bg-input);
+  border: 1px solid #1E2135;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--oc-text);
+  font-family: var(--oc-font-mono);
+  font-size: 12px;
+  outline: none;
+}
+
+.oc-entrybar-send {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--oc-brand-grad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #04120A;
+}

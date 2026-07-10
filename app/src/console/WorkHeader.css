@@ -1,0 +1,86 @@
+.oc-workheader {
+  height: 62px;
+  min-height: 62px;
+  border-bottom: 1px solid var(--oc-border);
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  gap: 16px;
+  background: var(--oc-bg-header);
+}
+
+.oc-workheader-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oc-workheader-title {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--oc-text);
+  letter-spacing: .5px;
+}
+
+.oc-workheader-sub {
+  font-size: 11px;
+  color: var(--oc-faint);
+  letter-spacing: 1px;
+}
+
+.oc-workheader-spacer {
+  flex: 1;
+}
+
+.oc-workheader-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 999px;
+  background: var(--oc-bg-input);
+}
+
+.oc-workheader-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  animation: oc-blink 1.3s infinite;
+}
+
+.oc-workheader-pill-text {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.oc-workheader-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.oc-workheader-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--oc-border-ctl);
+  background: var(--oc-bg-input);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--oc-muted);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 0;
+}
+
+.oc-workheader-btn-play {
+  width: 34px;
+  border-color: #2A6B33;
+  background: #0E1A12;
+  color: #39B549;
+  font-size: 10px;
+}

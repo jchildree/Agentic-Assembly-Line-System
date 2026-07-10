@@ -1,0 +1,109 @@
+import React, { useEffect, useState } from 'react';
+import IconRail from './IconRail.jsx';
+import ProjectsRail from './ProjectsRail.jsx';
+import WorkHeader from './WorkHeader.jsx';
+import EntryBar from './EntryBar.jsx';
+import {
+  effectiveIdx, inspectorSelection, capPct,
+  playNextIdx, playPrevIdx,
+} from '../viewmodel/console.js';
+import './ConsoleShell.css';
+
+export default function ConsoleShell({
+  activeStage, running, logs, projectSlug, capUsd, workDir, resumeId, autoAccept,
+  projectHistory, treeEntries, treeReady, pausedRunId, pauseReason, exitCode,
+  waitingInput, onStart, onStop, onResume, onSendInput, onOpenSettings, onPickFolder,
+  setProjectSlug, setCapUsd, setWorkDir, setResumeId, setAutoAccept,
+}) {
+  const [module, setModule] = useState('canvas');
+  const [manualIdx, setManualIdx] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  const [chatValue, setChatValue] = useState('');
+
+  const idx = effectiveIdx(activeStage, manualIdx);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const t = setInterval(() => {
+      setManualIdx(i => playNextIdx(effectiveIdx(activeStage, i)));
+    }, 2400);
+    return () => clearInterval(t);
+  }, [playing, activeStage]);
+
+  const agentId = inspectorSelection(selected, idx);
+
+  const handleSend = () => {
+    const text = chatValue.trim();
+    if (!text) return;
+    onSendInput(text);
+    setChatValue('');
+  };
+
+  return (
+    <div className="oc-shell">
+      <IconRail
+        module={module}
+        onSelectModule={setModule}
+        onOpenSettings={onOpenSettings}
+      />
+      <ProjectsRail
+        running={running}
+        projectSlug={projectSlug}
+        capUsd={capUsd}
+        workDir={workDir}
+        resumeId={resumeId}
+        autoAccept={autoAccept}
+        projectHistory={projectHistory}
+        activeLabel={pauseReason || activeStage || ''}
+        exitCode={exitCode}
+        pausedRunId={pausedRunId}
+        capPctValue={capPct(0, capUsd)}
+        onStart={onStart}
+        onStop={onStop}
+        onResume={onResume}
+        onPickFolder={onPickFolder}
+        setProjectSlug={setProjectSlug}
+        setCapUsd={setCapUsd}
+        setWorkDir={setWorkDir}
+        setResumeId={setResumeId}
+        setAutoAccept={setAutoAccept}
+      />
+      <div className="oc-shell-center">
+        <WorkHeader
+          module={module}
+          idx={idx}
+          playing={playing}
+          onPrev={() => setManualIdx(playPrevIdx(idx))}
+          onPlay={() => setPlaying(p => !p)}
+          onNext={() => setManualIdx(playNextIdx(idx))}
+        />
+        <div className="oc-shell-body">
+          {module === 'canvas' ? (
+            <div className="oc-shell-logstream">
+              {(logs || []).map((line, i) => (
+                <div
+                  key={i}
+                  className={'oc-shell-logline' + (line.stream === 'stderr' ? ' is-stderr' : '')}
+                >
+                  {line.text}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="oc-shell-hint">{module} module coming online</div>
+          )}
+        </div>
+        <EntryBar
+          agentId={agentId}
+          value={chatValue}
+          onChange={setChatValue}
+          onSend={handleSend}
+        />
+      </div>
+      {module === 'canvas' && (
+        <aside className="oc-inspector-placeholder">INSPECTOR</aside>
+      )}
+    </div>
+  );
+}

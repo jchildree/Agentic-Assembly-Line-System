@@ -1,0 +1,75 @@
+.oc-iconrail {
+  width: 74px;
+  min-width: 74px;
+  background: var(--oc-bg-rail);
+  border-right: 1px solid var(--oc-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  gap: 6px;
+  z-index: 5;
+}
+
+.oc-iconrail-logo {
+  margin-bottom: 6px;
+  filter: drop-shadow(0 0 7px rgba(57, 181, 73, .45));
+}
+
+.oc-iconrail-item {
+  width: 58px;
+  padding: 8px 0;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  position: relative;
+}
+
+.oc-iconrail-item.is-active {
+  background: #12141F;
+  border: 1px solid #262640;
+}
+
+.oc-iconrail-bar {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 26px;
+  border-radius: 2px;
+  background: #39B549;
+  box-shadow: 0 0 8px #39B549;
+}
+
+.oc-iconrail-glyph {
+  font-size: 17px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.oc-iconrail-label {
+  font-size: 8px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 1;
+}
+
+.oc-iconrail-spacer {
+  flex: 1;
+  margin-top: auto;
+}
+
+.oc-iconrail-config {
+  color: #7E7E9E;
+}
+
+.oc-iconrail-config .oc-iconrail-glyph,
+.oc-iconrail-config .oc-iconrail-label {
+  color: #7E7E9E;
+}

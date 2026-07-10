@@ -1,0 +1,63 @@
+.oc-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: row;
+  background: var(--oc-bg);
+  color: var(--oc-text);
+  font-family: var(--oc-font-mono);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.oc-shell-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oc-shell-body {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+
+.oc-shell-logstream {
+  padding: 14px 18px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.oc-shell-logline {
+  color: var(--oc-muted);
+}
+
+.oc-shell-logline.is-stderr {
+  color: var(--oc-error);
+}
+
+.oc-shell-hint {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--oc-faint);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.oc-inspector-placeholder {
+  width: 340px;
+  min-width: 340px;
+  border-left: 1px solid var(--oc-border);
+  background: var(--oc-bg-rail);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--oc-faint);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
