@@ -3,6 +3,7 @@ import IconRail from './IconRail.jsx';
 import ProjectsRail from './ProjectsRail.jsx';
 import WorkHeader from './WorkHeader.jsx';
 import EntryBar from './EntryBar.jsx';
+import CanvasModule from './CanvasModule.jsx';
 import {
   effectiveIdx, inspectorSelection, capPct,
   playNextIdx, playPrevIdx,
@@ -80,16 +81,12 @@ export default function ConsoleShell({
         />
         <div className="oc-shell-body">
           {module === 'canvas' ? (
-            <div className="oc-shell-logstream">
-              {(logs || []).map((line, i) => (
-                <div
-                  key={i}
-                  className={'oc-shell-logline' + (line.stream === 'stderr' ? ' is-stderr' : '')}
-                >
-                  {line.text}
-                </div>
-              ))}
-            </div>
+            <CanvasModule
+              idx={idx}
+              selected={selected}
+              onSelect={setSelected}
+              onScrub={(i) => setManualIdx(i)}
+            />
           ) : (
             <div className="oc-shell-hint">{module} module coming online</div>
           )}

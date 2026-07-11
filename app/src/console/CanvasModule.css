@@ -1,0 +1,209 @@
+.oc-canvas-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #0A0C16 0%, #06070E 70%);
+  overflow: hidden;
+}
+
+.oc-canvas-watermark {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  font-size: 9px;
+  color: #3E4056;
+  letter-spacing: 2px;
+}
+
+.oc-canvas-frame {
+  position: relative;
+  width: 720px;
+  height: 640px;
+  margin: auto;
+}
+
+.oc-canvas-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.oc-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  cursor: pointer;
+}
+
+.oc-node-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  animation: oc-halopulse 1.8s ease-in-out infinite alternate;
+}
+
+.oc-node-card {
+  position: relative;
+  width: 140px;
+  background: #0C0D18;
+  border: 1px solid #3A3A55;
+  border-radius: 14px;
+  padding: 9px 11px;
+  box-sizing: border-box;
+}
+
+.oc-node-check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #04120A;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oc-node-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oc-node-swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+
+.oc-node-kicker {
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.oc-node-name {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--oc-text);
+  margin-top: 5px;
+}
+
+.oc-node-provider {
+  font-size: 9px;
+  color: var(--oc-faint);
+  margin-top: 3px;
+}
+
+.oc-vault {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 150px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.oc-vault-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 186px;
+  height: 186px;
+  border-radius: 50%;
+  border: 1px solid #1C3A2A;
+  animation: oc-vaultpulse 3s ease-in-out infinite alternate;
+}
+
+.oc-vault-card {
+  position: relative;
+  border: 1.5px solid transparent;
+  background: linear-gradient(#0A0E16, #0A0E16) padding-box, var(--oc-brand-grad) border-box;
+  border-radius: 14px;
+  padding: 13px 14px;
+  text-align: center;
+  box-shadow: 0 0 34px rgba(57, 181, 73, .18);
+}
+
+.oc-vault-kicker {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: #4FB87A;
+  margin-bottom: 4px;
+}
+
+.oc-vault-title {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: var(--oc-text);
+}
+
+.oc-vault-chips {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.oc-vault-chip {
+  font-size: 7.5px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #0E1B14;
+  border: 1px solid #113322;
+}
+
+.oc-vault-chip.is-qa {
+  background: #161022;
+  border-color: #2A1E45;
+}
+
+.oc-scrubber {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #0A0C16;
+  border: 1px solid #1C1F32;
+  border-radius: 11px;
+  z-index: 4;
+}
+
+.oc-scrub-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.oc-scrub-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.oc-scrub-label {
+  font-size: 8.5px;
+  letter-spacing: .5px;
+}
+
+.oc-scrub-line {
+  width: 16px;
+  height: 1px;
+  background: #23233A;
+  margin-bottom: 14px;
+}
