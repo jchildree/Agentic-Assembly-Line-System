@@ -77,6 +77,17 @@
   padding: 0;
 }
 
+.oc-workheader-btn-live {
+  width: auto;
+  padding: 0 10px;
+  border-color: #2A6B33;
+  background: transparent;
+  color: #39B549;
+  font-size: 9px;
+  letter-spacing: 1px;
+  border-radius: 999px;
+}
+
 .oc-workheader-btn-play {
   width: 34px;
   border-color: #2A6B33;

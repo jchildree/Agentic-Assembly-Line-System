@@ -1,9 +1,13 @@
 import React from 'react';
 import { AG, DEFAULT_LOG_TAIL } from './consoleData.js';
+import { logTailFromLogs } from '../viewmodel/console.js';
 import './Inspector.css';
 
-export default function Inspector({ agentId }) {
+export default function Inspector({ agentId, logs }) {
   const ag = AG[agentId] || AG.build;
+  const tail = (logs && logs.length)
+    ? logTailFromLogs(logs.map(l => l.text), 5)
+    : DEFAULT_LOG_TAIL;
   return (
     <aside className="oc-inspector">
       <div className="oc-insp-header">
@@ -30,7 +34,7 @@ export default function Inspector({ agentId }) {
         <section>
           <div className="oc-insp-label">LIVE LOG</div>
           <div className="oc-insp-log">
-            {DEFAULT_LOG_TAIL.map((ln, i) => (
+            {tail.map((ln, i) => (
               <div key={i} className="oc-insp-log-line" style={{ color: ln.color }}>{ln.text}</div>
             ))}
           </div>

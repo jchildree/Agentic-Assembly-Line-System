@@ -79,6 +79,20 @@ export default function ProjectsRail({
           </div>
         )}
 
+        {!running && exitCode != null && (
+          <div className="oc-projrail-card">
+            <div className="oc-projrail-card-top">
+              <span className="oc-projrail-card-title">{projectSlug || 'run'}</span>
+              <span
+                className="oc-projrail-chip"
+                style={{ color: exitCode === 0 ? '#39B549' : '#FF6060', borderColor: exitCode === 0 ? '#2A6B33' : '#7A2A2A' }}
+              >
+                {exitCode === 0 ? 'DONE' : 'ABORTED (exit ' + exitCode + ')'}
+              </span>
+            </div>
+          </div>
+        )}
+
         {pausedRunId && (
           <div className="oc-projrail-card">
             <div className="oc-projrail-card-top">

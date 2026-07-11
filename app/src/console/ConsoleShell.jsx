@@ -11,7 +11,7 @@ import ListModule from './ListModule.jsx';
 import Inspector from './Inspector.jsx';
 import { OTHER_MAP } from './consoleData.js';
 import {
-  effectiveIdx, inspectorSelection, capPct,
+  effectiveIdx, inspectorSelection, capPct, LABELS,
   playNextIdx, playPrevIdx, fileRowsFromTree, logTailFromLogs,
 } from '../viewmodel/console.js';
 import './ConsoleShell.css';
@@ -62,7 +62,7 @@ export default function ConsoleShell({
         resumeId={resumeId}
         autoAccept={autoAccept}
         projectHistory={projectHistory}
-        activeLabel={pauseReason || activeStage || ''}
+        activeLabel={pauseReason || LABELS[idx] || ''}
         exitCode={exitCode}
         pausedRunId={pausedRunId}
         capPctValue={capPct(0, capUsd)}
@@ -84,6 +84,8 @@ export default function ConsoleShell({
           onPrev={() => setManualIdx(playPrevIdx(idx))}
           onPlay={() => setPlaying(p => !p)}
           onNext={() => setManualIdx(playNextIdx(idx))}
+          showLive={manualIdx !== null && running}
+          onLive={() => { setManualIdx(null); setPlaying(false); }}
         />
         <div className="oc-shell-body">
           {module === 'canvas' ? (
@@ -98,7 +100,7 @@ export default function ConsoleShell({
           ) : module === 'bots' ? (
             <BotsModule />
           ) : module === 'costs' ? (
-            <CostsModule capUsd={capUsd} />
+            <CostsModule capUsd={capUsd} running={running} />
           ) : module === 'chats' ? (
             <ListModule
               hint={OTHER_MAP.chats.hint}
@@ -126,7 +128,7 @@ export default function ConsoleShell({
           onSend={handleSend}
         />
       </div>
-      {module === 'canvas' && <Inspector agentId={agentId} />}
+      {module === 'canvas' && <Inspector agentId={agentId} logs={logs} />}
     </div>
   );
 }

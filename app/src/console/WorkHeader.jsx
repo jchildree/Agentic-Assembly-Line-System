@@ -7,7 +7,7 @@ const GLYPH_PREV = '◀';
 const GLYPH_NEXT = '▶';
 const GLYPH_PAUSE = '❚❚';
 
-export default function WorkHeader({ module, idx, playing, onPrev, onPlay, onNext }) {
+export default function WorkHeader({ module, idx, playing, onPrev, onPlay, onNext, showLive, onLive }) {
   const [title, sub] = MODULE_TITLES[module] || [module, ''];
   const color = stateColor(idx);
   return (
@@ -27,6 +27,9 @@ export default function WorkHeader({ module, idx, playing, onPrev, onPlay, onNex
         </span>
       </div>
       <div className="oc-workheader-controls">
+        {showLive && (
+          <button className="oc-workheader-btn oc-workheader-btn-live" onClick={onLive}>LIVE</button>
+        )}
         <button className="oc-workheader-btn" onClick={onPrev}>{GLYPH_PREV}</button>
         <button className="oc-workheader-btn oc-workheader-btn-play" onClick={onPlay}>
           {playing ? GLYPH_PAUSE : GLYPH_NEXT}
