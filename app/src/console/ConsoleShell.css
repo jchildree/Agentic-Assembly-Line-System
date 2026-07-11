@@ -48,16 +48,3 @@
   font-size: 12px;
   letter-spacing: 1px;
 }
-
-.oc-inspector-placeholder {
-  width: 340px;
-  min-width: 340px;
-  border-left: 1px solid var(--oc-border);
-  background: var(--oc-bg-rail);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--oc-faint);
-  font-size: 10px;
-  letter-spacing: 2px;
-}

@@ -4,6 +4,7 @@ import ProjectsRail from './ProjectsRail.jsx';
 import WorkHeader from './WorkHeader.jsx';
 import EntryBar from './EntryBar.jsx';
 import CanvasModule from './CanvasModule.jsx';
+import Inspector from './Inspector.jsx';
 import {
   effectiveIdx, inspectorSelection, capPct,
   playNextIdx, playPrevIdx,
@@ -98,9 +99,7 @@ export default function ConsoleShell({
           onSend={handleSend}
         />
       </div>
-      {module === 'canvas' && (
-        <aside className="oc-inspector-placeholder">INSPECTOR</aside>
-      )}
+      {module === 'canvas' && <Inspector agentId={agentId} />}
     </div>
   );
 }
