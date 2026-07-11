@@ -7,10 +7,12 @@ import CanvasModule from './CanvasModule.jsx';
 import MemoryModule from './MemoryModule.jsx';
 import BotsModule from './BotsModule.jsx';
 import CostsModule from './CostsModule.jsx';
+import ListModule from './ListModule.jsx';
 import Inspector from './Inspector.jsx';
+import { OTHER_MAP } from './consoleData.js';
 import {
   effectiveIdx, inspectorSelection, capPct,
-  playNextIdx, playPrevIdx,
+  playNextIdx, playPrevIdx, fileRowsFromTree, logTailFromLogs,
 } from '../viewmodel/console.js';
 import './ConsoleShell.css';
 
@@ -97,6 +99,22 @@ export default function ConsoleShell({
             <BotsModule />
           ) : module === 'costs' ? (
             <CostsModule capUsd={capUsd} />
+          ) : module === 'chats' ? (
+            <ListModule
+              hint={OTHER_MAP.chats.hint}
+              rows={[
+                ...OTHER_MAP.chats.rows,
+                ...((logs && logs.length)
+                  ? logTailFromLogs((logs || []).map(l => l.text), 5)
+                      .map(t => ({ label: t.text, meta: 'live', color: t.color }))
+                  : []),
+              ]}
+            />
+          ) : module === 'files' ? (
+            <ListModule
+              hint={OTHER_MAP.files.hint}
+              rows={treeReady ? fileRowsFromTree(treeEntries) : OTHER_MAP.files.rows}
+            />
           ) : (
             <div className="oc-shell-hint">{module} module coming online</div>
           )}
