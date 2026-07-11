@@ -1,0 +1,75 @@
+.oc-bots {
+  position: absolute;
+  inset: 0;
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.oc-bots-hint {
+  font-size: 9px;
+  color: var(--oc-label);
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+
+.oc-bots-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.oc-bots-card {
+  border: 1px solid var(--oc-border-card2);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--oc-bg-card);
+}
+
+.oc-bots-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.oc-bots-lane {
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.oc-bots-pill {
+  font-size: 8px;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.oc-bots-name {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--oc-text);
+  margin-top: 8px;
+}
+
+.oc-bots-model {
+  font-size: 10px;
+  color: var(--oc-muted);
+  margin-top: 3px;
+}
+
+.oc-bots-divider {
+  height: 1px;
+  background: var(--oc-border-card);
+  margin: 12px 0;
+}
+
+.oc-bots-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: var(--oc-faint);
+  margin-bottom: 5px;
+}
+
+.oc-bots-row-last { margin-bottom: 0; }
+
+.oc-bots-val { color: var(--oc-text-2); }

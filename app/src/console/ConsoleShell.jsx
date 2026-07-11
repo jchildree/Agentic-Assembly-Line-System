@@ -4,6 +4,9 @@ import ProjectsRail from './ProjectsRail.jsx';
 import WorkHeader from './WorkHeader.jsx';
 import EntryBar from './EntryBar.jsx';
 import CanvasModule from './CanvasModule.jsx';
+import MemoryModule from './MemoryModule.jsx';
+import BotsModule from './BotsModule.jsx';
+import CostsModule from './CostsModule.jsx';
 import Inspector from './Inspector.jsx';
 import {
   effectiveIdx, inspectorSelection, capPct,
@@ -88,6 +91,12 @@ export default function ConsoleShell({
               onSelect={setSelected}
               onScrub={(i) => setManualIdx(i)}
             />
+          ) : module === 'memories' ? (
+            <MemoryModule />
+          ) : module === 'bots' ? (
+            <BotsModule />
+          ) : module === 'costs' ? (
+            <CostsModule capUsd={capUsd} />
           ) : (
             <div className="oc-shell-hint">{module} module coming online</div>
           )}

@@ -1,0 +1,113 @@
+.oc-costs {
+  position: absolute;
+  inset: 0;
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.oc-costs-hint {
+  font-size: 9px;
+  color: var(--oc-label);
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+
+.oc-costs-label {
+  font-size: 9px;
+  color: var(--oc-faint);
+  letter-spacing: 1px;
+}
+
+.oc-costs-wallet {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  border: 1px solid var(--oc-border-card2);
+  border-radius: 11px;
+  padding: 14px 16px;
+  background: var(--oc-bg-card);
+  margin-bottom: 18px;
+}
+
+.oc-costs-wallet-val {
+  font-family: var(--oc-font-display);
+  font-size: 16px;
+  color: var(--oc-text);
+  margin-top: 5px;
+}
+
+.oc-costs-topup {
+  margin-left: auto;
+  font-family: var(--oc-font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--oc-border-ctl);
+  background: var(--oc-bg-active);
+  color: var(--oc-muted);
+}
+
+.oc-costs-topup:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.oc-costs-stats {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.oc-costs-stat {
+  flex: 1;
+  border: 1px solid var(--oc-border-card2);
+  border-radius: 11px;
+  padding: 16px;
+  background: var(--oc-bg-card);
+}
+
+.oc-costs-stat-total { border-color: #1A3A24; }
+
+.oc-costs-stat-val {
+  font-family: var(--oc-font-display);
+  font-size: 22px;
+  color: var(--oc-text);
+  margin-top: 6px;
+}
+
+.oc-costs-green { color: var(--oc-build); }
+.oc-costs-cyan { color: var(--oc-input); }
+
+.oc-costs-lanes {
+  border: 1px solid var(--oc-border-card2);
+  border-radius: 11px;
+  padding: 16px;
+  background: var(--oc-bg-card);
+}
+
+.oc-costs-lanes-title { margin-bottom: 14px; }
+
+.oc-costs-lane { margin-bottom: 13px; }
+.oc-costs-lane:last-child { margin-bottom: 0; }
+
+.oc-costs-lane-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+
+.oc-costs-lane-name { color: var(--oc-text-2); }
+
+.oc-costs-bar-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--oc-bg-active);
+  overflow: hidden;
+}
+
+.oc-costs-bar {
+  height: 100%;
+  border-radius: 3px;
+}

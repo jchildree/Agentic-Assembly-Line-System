@@ -1,0 +1,84 @@
+.oc-mem {
+  position: absolute;
+  inset: 0;
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.oc-mem-hint {
+  font-size: 9px;
+  color: var(--oc-label);
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+}
+
+.oc-mem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.oc-mem-card {
+  border: 1px solid var(--oc-border-card2);
+  border-radius: 11px;
+  padding: 14px;
+  background: var(--oc-bg-card);
+}
+
+.oc-mem-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.oc-mem-path { font-size: 12px; }
+
+.oc-mem-count {
+  font-size: 8px;
+  color: var(--oc-faint);
+}
+
+.oc-mem-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.oc-mem-chip {
+  font-size: 8px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #0E1420;
+  color: var(--oc-faint);
+  border: 1px solid #1E2135;
+}
+
+.oc-mem-chip-write { color: var(--oc-muted); }
+
+.oc-mem-latest {
+  font-size: 9px;
+  color: #55576E;
+  margin-top: 9px;
+}
+
+.oc-mem-acl {
+  margin-top: 16px;
+  border: 1px solid #2A1420;
+  border-radius: 11px;
+  padding: 14px;
+  background: #120A10;
+}
+
+.oc-mem-acl-title {
+  font-size: 10px;
+  color: var(--oc-error);
+  letter-spacing: 1px;
+}
+
+.oc-mem-acl-body {
+  font-size: 9px;
+  color: var(--oc-muted);
+  margin-top: 8px;
+}
+
+.oc-mem-acl-blocked { color: var(--oc-error); }
