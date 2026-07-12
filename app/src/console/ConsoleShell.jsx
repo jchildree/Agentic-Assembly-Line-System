@@ -9,12 +9,15 @@ import BotsModule from './BotsModule.jsx';
 import CostsModule from './CostsModule.jsx';
 import ListModule from './ListModule.jsx';
 import Inspector from './Inspector.jsx';
-import { OTHER_MAP } from './consoleData.js';
 import {
   effectiveIdx, inspectorSelection, capPct, LABELS,
   playNextIdx, playPrevIdx, fileRowsFromTree, logTailFromLogs,
 } from '../viewmodel/console.js';
 import './ConsoleShell.css';
+
+const CHATS_HINT = 'AGENT THREADS · live run output tail';
+const FILES_HINT = 'WORK DIRECTORY · chokidar live tree';
+const EMPTY_COLOR = '#6B6B8A';
 
 export default function ConsoleShell({
   activeStage, running, logs, projectSlug, capUsd, workDir, resumeId, autoAccept,
@@ -103,19 +106,18 @@ export default function ConsoleShell({
             <CostsModule capUsd={capUsd} entries={ledgerEntries} />
           ) : module === 'chats' ? (
             <ListModule
-              hint={OTHER_MAP.chats.hint}
-              rows={[
-                ...OTHER_MAP.chats.rows,
-                ...((logs && logs.length)
-                  ? logTailFromLogs((logs || []).map(l => l.text), 5)
-                      .map(t => ({ label: t.text, meta: 'live', color: t.color }))
-                  : []),
-              ]}
+              hint={CHATS_HINT}
+              rows={(logs && logs.length)
+                ? logTailFromLogs(logs.map(l => l.text), 20)
+                    .map(t => ({ label: t.text, meta: 'live', color: t.color }))
+                : [{ label: 'No run output yet. Start a run to stream agent activity.', meta: '', color: EMPTY_COLOR }]}
             />
           ) : module === 'files' ? (
             <ListModule
-              hint={OTHER_MAP.files.hint}
-              rows={treeReady ? fileRowsFromTree(treeEntries) : OTHER_MAP.files.rows}
+              hint={FILES_HINT}
+              rows={treeReady
+                ? fileRowsFromTree(treeEntries)
+                : [{ label: workDir ? 'Indexing work directory...' : 'Pick a work directory to see the live tree', meta: '', color: EMPTY_COLOR }]}
             />
           ) : (
             <div className="oc-shell-hint">{module} module coming online</div>
@@ -128,7 +130,7 @@ export default function ConsoleShell({
           onSend={handleSend}
         />
       </div>
-      {module === 'canvas' && <Inspector agentId={agentId} logs={logs} />}
+      {module === 'canvas' && <Inspector agentId={agentId} logs={logs} idx={idx} running={running} />}
     </div>
   );
 }
