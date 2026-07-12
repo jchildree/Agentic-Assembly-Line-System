@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// caveman — UserPromptSubmit hook to track which caveman mode is active
+// caveman -- UserPromptSubmit hook to track which caveman mode is active
 // Inspects user input for /caveman commands and writes mode to flag file
 
 const fs = require('fs');
@@ -8,7 +8,7 @@ const os = require('os');
 const { execFileSync } = require('child_process');
 const { getDefaultMode, safeWriteFlag, readFlag, VALID_MODES } = require('./caveman-config');
 
-// Modes handled by their own slash commands (/caveman-commit, etc.) — not
+// Modes handled by their own slash commands (/caveman-commit, etc.) -- not
 // selectable via /caveman <arg>.
 const INDEPENDENT_MODES = new Set(['commit', 'review', 'compress']);
 
@@ -24,9 +24,9 @@ process.stdin.on('end', () => {
 
     // Natural language activation (e.g. "activate caveman", "turn on caveman mode",
     // "talk like caveman"). README tells users they can say these, but the hook
-    // only matched /caveman commands — flag file and statusline stayed out of sync.
-    if (/\b(activate|enable|turn on|start|talk like)\b.*\bcaveman\b/i.test(prompt) ||
-        /\bcaveman\b.*\b(mode|activate|enable|turn on|start)\b/i.test(prompt)) {
+    // only matched /caveman commands -- flag file and statusline stayed out of sync.
+    if (/\b(activate|enable|turn on|start|talk like|talk|use)\b.*\b(caveman|faceless)\b/i.test(prompt) ||
+        /\b(caveman|faceless)\b.*\b(mode|activate|enable|turn on|start)\b/i.test(prompt)) {
       if (!/\b(stop|disable|turn off|deactivate)\b/i.test(prompt)) {
         const mode = getDefaultMode();
         if (mode !== 'off') {
@@ -35,7 +35,7 @@ process.stdin.on('end', () => {
       }
     }
 
-    // /caveman-stats [--share] — block the prompt and inject stats output as
+    // /caveman-stats [--share] -- block the prompt and inject stats output as
     // the hook's reason. The script reads the active session log, so we pass
     // transcript_path through when Claude Code provides it.
     const statsMatch = /^\/caveman(?::caveman)?-stats(?:\s+(.*))?$/.exec(prompt);
@@ -77,18 +77,18 @@ process.stdin.on('end', () => {
       } else if (cmd === '/caveman-compress' || cmd === '/caveman:caveman-compress') {
         mode = 'compress';
       } else if (cmd === '/caveman' || cmd === '/caveman:caveman') {
-        // Bare /caveman → activate at configured default
+        // Bare /caveman -> activate at configured default
         if (!arg) {
           mode = getDefaultMode();
         } else if (arg === 'off' || arg === 'stop' || arg === 'disable') {
           mode = 'off';
         } else if (arg === 'wenyan-full') {
-          // Canonical alias — config stores as 'wenyan'
+          // Canonical alias -- config stores as 'wenyan'
           mode = 'wenyan';
         } else if (VALID_MODES.includes(arg) && !INDEPENDENT_MODES.has(arg)) {
           mode = arg;
         }
-        // Unknown arg → mode stays null, flag untouched (no silent overwrite)
+        // Unknown arg -> mode stays null, flag untouched (no silent overwrite)
       }
 
       if (mode && mode !== 'off') {
@@ -98,9 +98,30 @@ process.stdin.on('end', () => {
       }
     }
 
-    // Detect deactivation — natural language and slash commands
-    if (/\b(stop|disable|deactivate|turn off)\b.*\bcaveman\b/i.test(prompt) ||
-        /\bcaveman\b.*\b(stop|disable|deactivate|turn off)\b/i.test(prompt) ||
+    // /faceless [lite|full|ultra|off] -- treated identically to /caveman [arg]
+    if (prompt.startsWith('/faceless')) {
+      const parts = prompt.split(/\s+/);
+      const arg = parts[1] || '';
+      let mode = null;
+
+      if (!arg) {
+        mode = getDefaultMode();
+      } else if (arg === 'off' || arg === 'stop' || arg === 'disable') {
+        mode = 'off';
+      } else if (VALID_MODES.includes(arg) && !INDEPENDENT_MODES.has(arg)) {
+        mode = arg;
+      }
+
+      if (mode && mode !== 'off') {
+        safeWriteFlag(flagPath, mode);
+      } else if (mode === 'off') {
+        try { fs.unlinkSync(flagPath); } catch (e) {}
+      }
+    }
+
+    // Detect deactivation -- natural language and slash commands
+    if (/\b(stop|disable|deactivate|turn off)\b.*\b(caveman|faceless)\b/i.test(prompt) ||
+        /\b(caveman|faceless)\b.*\b(stop|disable|deactivate|turn off)\b/i.test(prompt) ||
         /\bnormal mode\b/i.test(prompt)) {
       try { fs.unlinkSync(flagPath); } catch (e) {}
     }
@@ -108,14 +129,13 @@ process.stdin.on('end', () => {
     // Per-turn reinforcement: emit a structured reminder when caveman is active.
     // The SessionStart hook injects the full ruleset once, but models lose it
     // when other plugins inject competing style instructions every turn.
-    // This keeps caveman visible in the model's attention on every user message.
     //
-    // Skip independent modes (commit, review, compress) — they have their own
+    // Skip independent modes (commit, review, compress) -- they have their own
     // skill behavior and the base caveman rules would conflict.
     // readFlag enforces symlink-safe read + size cap + VALID_MODES whitelist.
     // If the flag is missing, corrupted, oversized, or a symlink pointing at
     // something like ~/.ssh/id_rsa, readFlag returns null and we emit nothing
-    // — never inject untrusted bytes into model context.
+    // -- never inject untrusted bytes into model context.
     const activeMode = readFlag(flagPath);
     if (activeMode && !INDEPENDENT_MODES.has(activeMode)) {
       process.stdout.write(JSON.stringify({
