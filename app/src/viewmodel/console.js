@@ -125,3 +125,21 @@ export function playNextIdx(idx) {
 export function playPrevIdx(idx) {
   return (idx + 5) % 6;
 }
+
+export function agentLiveStatus(agentId, idx, running) {
+  if (agentId === 'vault') return 'ACL-GATED';
+  if (agentId === 'orchestrator') return running ? 'DISPATCHING' : 'IDLE';
+  const flags = nodeFlags(idx)[agentId];
+  if (!flags) return 'IDLE';
+  if (flags.done) return 'DONE';
+  if (flags.active) return running ? 'RUNNING' : 'SCRUB';
+  return 'IDLE';
+}
+
+export function botCards(defs, idx, running, laneTotals = {}) {
+  return defs.map(d => ({
+    ...d,
+    status: agentLiveStatus(d.key, idx, running),
+    cost: '$' + (Number(laneTotals[d.key]) || 0).toFixed(4),
+  }));
+}

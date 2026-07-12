@@ -3,6 +3,7 @@ import {
   stageIndexFromState, effectiveIdx, stateColor, nodeFlags, scrubStops,
   inspectorSelection, railItems, capPct, laneBars, costStats,
   logTailFromLogs, fileRowsFromTree, playNextIdx, playPrevIdx,
+  agentLiveStatus, botCards,
 } from './console.js';
 
 describe('stageIndexFromState', () => {
@@ -193,6 +194,39 @@ describe('play stepping', () => {
     expect(playNextIdx(1)).toBe(2);
     expect(playPrevIdx(0)).toBe(5);
     expect(playPrevIdx(3)).toBe(2);
+  });
+});
+
+describe('agentLiveStatus', () => {
+  test('marks the active lane', () => {
+    expect(agentLiveStatus('build', 1, true)).toBe('RUNNING');
+  });
+  test('marks completed lanes DONE', () => {
+    expect(agentLiveStatus('input', 1, true)).toBe('DONE');
+  });
+  test('marks future lanes IDLE', () => {
+    expect(agentLiveStatus('qa', 1, true)).toBe('IDLE');
+  });
+  test('active but not running reads SCRUB', () => {
+    expect(agentLiveStatus('build', 1, false)).toBe('SCRUB');
+  });
+  test('orchestrator dispatches while running', () => {
+    expect(agentLiveStatus('orchestrator', 1, true)).toBe('DISPATCHING');
+    expect(agentLiveStatus('orchestrator', 1, false)).toBe('IDLE');
+  });
+  test('vault is always ACL-gated', () => {
+    expect(agentLiveStatus('vault', 0, false)).toBe('ACL-GATED');
+  });
+});
+
+describe('botCards', () => {
+  const defs = [{ key: 'input', lane: 'INPUT LANE' }, { key: 'build', lane: 'BUILD LANE' }];
+  test('binds status and lane cost from live data', () => {
+    const cards = botCards(defs, 1, true, { build: 0.0123 });
+    expect(cards[0].status).toBe('DONE');
+    expect(cards[1].status).toBe('RUNNING');
+    expect(cards[1].cost).toBe('$0.0123');
+    expect(cards[0].cost).toBe('$0.0000');
   });
 });
 
