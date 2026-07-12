@@ -34,7 +34,7 @@ All Architectural Decision Records for the Agentic Assembly Line project.
 
 ## Active ADRs (PROPOSED)
 
-None -- all ADRs ratified as of 2026-06-18. New proposals are added here before Owner ratification.
+- [[ADR-026 Console Recovery State Binding]] -- App.jsx lifted state is the authoritative console store, viewmodel pure functions as selector layer, no Zustand, props-only data flow (PROPOSED 2026-07-11)
 
 ## Draft ADRs (not yet ratified)
 
