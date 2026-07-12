@@ -18,7 +18,7 @@ import './ConsoleShell.css';
 
 export default function ConsoleShell({
   activeStage, running, logs, projectSlug, capUsd, workDir, resumeId, autoAccept,
-  projectHistory, treeEntries, treeReady, pausedRunId, pauseReason, exitCode,
+  projectHistory, treeEntries, treeReady, ledgerEntries, pausedRunId, pauseReason, exitCode,
   waitingInput, onStart, onStop, onResume, onSendInput, onOpenSettings, onPickFolder,
   setProjectSlug, setCapUsd, setWorkDir, setResumeId, setAutoAccept,
 }) {
@@ -100,7 +100,7 @@ export default function ConsoleShell({
           ) : module === 'bots' ? (
             <BotsModule />
           ) : module === 'costs' ? (
-            <CostsModule capUsd={capUsd} running={running} />
+            <CostsModule capUsd={capUsd} entries={ledgerEntries} />
           ) : module === 'chats' ? (
             <ListModule
               hint={OTHER_MAP.chats.hint}

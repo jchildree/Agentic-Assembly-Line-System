@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { COST_LANES } from './consoleData.js';
 import { walletFromLedger, formatBalance } from '../viewmodel/dashboard.js';
 import { costStats, laneBars, LANE_COLORS } from '../viewmodel/console.js';
@@ -7,20 +7,7 @@ import './CostsModule.css';
 const DOT = '·';
 const SEED_USD = 5;
 
-export default function CostsModule({ capUsd, running }) {
-  const [entries, setEntries] = useState([]);
-
-  useEffect(() => {
-    if (running) return undefined;
-    let live = true;
-    if (window.aal?.ledger?.read) {
-      Promise.resolve(window.aal.ledger.read())
-        .then(list => { if (live) setEntries(list || []); })
-        .catch(() => {});
-    }
-    return () => { live = false; };
-  }, [running]);
-
+export default function CostsModule({ capUsd, entries = [] }) {
   const wallet = walletFromLedger(SEED_USD, entries);
   const stats = costStats(entries);
   const bars = laneBars(stats.laneTotals);

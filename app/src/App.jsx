@@ -29,6 +29,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [treeEntries, setTreeEntries]   = useState([]);
   const [treeReady, setTreeReady]       = useState(false);
+  const [ledgerEntries, setLedgerEntries] = useState([]);
   const [pausedRunId, setPausedRunId]   = useState(null);
   const [pauseReason, setPauseReason]   = useState('');
   const [projectHistory, setProjectHistory] = useState(() => {
@@ -123,6 +124,17 @@ export default function App() {
     localStorage.setItem('aal.accent', accent);
   }, [theme, accent]);
 
+  useEffect(() => {
+    if (running) return undefined;
+    let live = true;
+    if (window.aal?.ledger?.read) {
+      Promise.resolve(window.aal.ledger.read())
+        .then(list => { if (live) setLedgerEntries(list || []); })
+        .catch(() => {});
+    }
+    return () => { live = false; };
+  }, [running]);
+
   function handleResume() {
     if (!pausedRunId) return;
     setResumeId(pausedRunId);
@@ -213,6 +225,7 @@ export default function App() {
         projectHistory={projectHistory}
         treeEntries={treeEntries}
         treeReady={treeReady}
+        ledgerEntries={ledgerEntries}
         pausedRunId={pausedRunId}
         pauseReason={pauseReason}
         exitCode={exitCode}
