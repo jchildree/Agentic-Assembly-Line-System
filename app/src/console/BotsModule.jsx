@@ -1,15 +1,18 @@
 import React from 'react';
 import { BOT_CARDS } from './consoleData.js';
+import { botCards, costStats } from '../viewmodel/console.js';
 import './BotsModule.css';
 
 const DOT = '·';
 
-export default function BotsModule() {
+export default function BotsModule({ idx, running, entries = [] }) {
+  const { laneTotals } = costStats(entries);
+  const cards = botCards(BOT_CARDS, idx, running, laneTotals);
   return (
     <div className="oc-bots">
       <div className="oc-bots-hint">MULTI-PROVIDER FEDERATION {DOT} ADR-001 {DOT} ONE LANE, ONE PROVIDER</div>
       <div className="oc-bots-grid">
-        {BOT_CARDS.map(b => (
+        {cards.map(b => (
           <div className="oc-bots-card" key={b.lane} style={{ borderColor: b.border }}>
             <div className="oc-bots-card-top">
               <span className="oc-bots-lane" style={{ color: b.color }}>{b.lane}</span>

@@ -1,5 +1,4 @@
 import React from 'react';
-import { COST_LANES } from './consoleData.js';
 import { walletFromLedger, formatBalance } from '../viewmodel/dashboard.js';
 import { costStats, laneBars, LANE_COLORS } from '../viewmodel/console.js';
 import './CostsModule.css';
@@ -66,17 +65,9 @@ export default function CostsModule({ capUsd, entries = [] }) {
               </div>
             </div>
           );
-        }) : COST_LANES.map(l => (
-          <div className="oc-costs-lane" key={l.name}>
-            <div className="oc-costs-lane-top">
-              <span className="oc-costs-lane-name">{l.name} {DOT} {l.prov}</span>
-              <span style={{ color: l.color }}>${l.usd}</span>
-            </div>
-            <div className="oc-costs-bar-track">
-              <div className="oc-costs-bar" style={{ width: l.bar, background: l.color }} />
-            </div>
-          </div>
-        ))}
+        }) : (
+          <div className="oc-costs-hint">No spend recorded yet {DOT} lanes appear after the first agent invocation</div>
+        )}
       </div>
     </div>
   );

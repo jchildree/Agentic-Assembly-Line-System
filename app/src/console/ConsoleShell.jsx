@@ -98,7 +98,7 @@ export default function ConsoleShell({
           ) : module === 'memories' ? (
             <MemoryModule />
           ) : module === 'bots' ? (
-            <BotsModule />
+            <BotsModule idx={idx} running={running} entries={ledgerEntries} />
           ) : module === 'costs' ? (
             <CostsModule capUsd={capUsd} entries={ledgerEntries} />
           ) : module === 'chats' ? (

@@ -74,15 +74,9 @@ export const VAULT_ZONES = [
 ];
 
 export const BOT_CARDS = [
-  { lane: 'INPUT LANE', name: 'Gemini', model: 'gemini · perMIn $0.075', color: '#00D4FF', border: '#14384A', pillBg: '#08161C', status: 'TBD ADR-001A', rin: '$0.075', rout: '$0.300', cost: '$0.0022' },
-  { lane: 'BUILD LANE', name: 'Claude', model: 'claude · Claude Code', color: '#39B549', border: '#1B3A22', pillBg: '#0A1810', status: 'ACTIVE', rin: '$0.003', rout: '$0.015', cost: '$0.0000' },
-  { lane: 'QA LANE', name: 'OpenAI', model: 'gpt · curmudgeon', color: '#9B6BE7', border: '#2A1E45', pillBg: '#140C24', status: 'IDLE', rin: '$0.005', rout: '$0.015', cost: '$0.0000' }
-];
-
-export const COST_LANES = [
-  { name: 'Input AI', prov: 'Gemini', usd: '0.0022', color: '#00D4FF', bar: '100%' },
-  { name: 'Build AI', prov: 'Claude', usd: '0.0000', color: '#39B549', bar: '2%' },
-  { name: 'QA AI', prov: 'OpenAI', usd: '0.0000', color: '#9B6BE7', bar: '2%' }
+  { key: 'input', lane: 'INPUT LANE', name: 'Gemini', model: 'gemini · perMIn $0.075', color: '#00D4FF', border: '#14384A', pillBg: '#08161C', rin: '$0.075', rout: '$0.300' },
+  { key: 'build', lane: 'BUILD LANE', name: 'Claude', model: 'claude · Claude Code', color: '#39B549', border: '#1B3A22', pillBg: '#0A1810', rin: '$0.003', rout: '$0.015' },
+  { key: 'qa', lane: 'QA LANE', name: 'OpenAI', model: 'gpt · curmudgeon', color: '#9B6BE7', border: '#2A1E45', pillBg: '#140C24', rin: '$0.005', rout: '$0.015' }
 ];
 
 export const OTHER_MAP = {
