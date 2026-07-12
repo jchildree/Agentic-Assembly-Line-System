@@ -20,3 +20,12 @@ inline hardcodes). Disposition per export:
 MemoryModule vault-zone note counts have NO live IPC source. Adding a new IPC channel
 is out of scope for this recovery. The fake counts and timestamps get removed and
 replaced by static ACL reference data (spec deviation 5).
+
+## Task 8: api/ Client Verdict (dead-dashboard delete)
+
+Grep evidence (app/src, jsx+js, excluding api/ self-references):
+
+- `liveBackend.js`: sole consumer was `WalletDashboard.jsx` (deleted). DELETED along with `liveBackend.test.js`.
+- `mockBackend.js`, `backendClient.js`, `gatewayClient.js`: NO jsx consumer anywhere (Onboarding.jsx and
+  Settings.jsx do not import them). Kept per task scope, but they are currently orphaned modules
+  referenced only by their own tests -- candidates for a future cleanup pass.
