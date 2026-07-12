@@ -65,12 +65,12 @@ export const MODULE_TITLES = {
 };
 
 export const VAULT_ZONES = [
-  { path: 'memory/input/', color: '#00D4FF', write: 'input+build', read: 'all', count: 12, latest: 'requirements-ngon.md · 3m ago' },
-  { path: 'memory/build/', color: '#39B549', write: 'build', read: 'input+build+qa', count: 8, latest: 'scaffold-notes.md · 1m ago' },
-  { path: 'memory/qa/', color: '#9B6BE7', write: 'qa only 🔒', read: 'qa only', count: 5, latest: 'review-log.md · private' },
-  { path: 'NGON Update/memory/input/', color: '#00D4FF', write: 'input', read: 'all', count: 4, latest: 'adr-draft-003.md · 5m ago' },
-  { path: 'NGON Update/handover/', color: '#8A8AB0', write: 'orchestrator', read: 'all', count: 3, latest: 'PHASE-03-INPUT-TO-BUILD.md' },
-  { path: 'NGON Update/docs/', color: '#FFB300', write: 'input+qa', read: 'all', count: 9, latest: 'phase-registry.md · synced' }
+  { path: 'memory/input/', color: '#00D4FF', write: 'input+build', read: 'all' },
+  { path: 'memory/build/', color: '#39B549', write: 'build', read: 'input+build+qa' },
+  { path: 'memory/qa/', color: '#9B6BE7', write: 'qa only 🔒', read: 'qa only' },
+  { path: '{slug}/memory/input/', color: '#00D4FF', write: 'input', read: 'all' },
+  { path: '{slug}/handover/', color: '#8A8AB0', write: 'orchestrator', read: 'all' },
+  { path: '{slug}/docs/', color: '#FFB300', write: 'input+qa', read: 'all' }
 ];
 
 export const BOT_CARDS = [
