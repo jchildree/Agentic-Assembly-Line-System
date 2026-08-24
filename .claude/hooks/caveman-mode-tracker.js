@@ -98,6 +98,21 @@ process.stdin.on('end', () => {
       }
     }
 
+    if (prompt.startsWith('/faceless')) {
+      safeWriteFlag(flagPath, 'full');
+    }
+
+    const FACELESS_ON = [
+      /\bfaceless\s+mode\b/i,
+      /\btalk\s+faceless\b/i,
+      /\buse\s+caveman\b/i,
+      /\bbe\s+brief\b/i,
+      /\bless\s+tokens\b/i,
+    ];
+    if (!readFlag(flagPath) && FACELESS_ON.some(r => r.test(prompt))) {
+      safeWriteFlag(flagPath, 'full');
+    }
+
     // Detect deactivation — natural language and slash commands
     if (/\b(stop|disable|deactivate|turn off)\b.*\bcaveman\b/i.test(prompt) ||
         /\bcaveman\b.*\b(stop|disable|deactivate|turn off)\b/i.test(prompt) ||
