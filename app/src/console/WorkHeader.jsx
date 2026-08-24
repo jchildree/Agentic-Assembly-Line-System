@@ -3,11 +3,7 @@ import { MODULE_TITLES } from './consoleData.js';
 import { STATE_NAMES, stateColor } from '../viewmodel/console.js';
 import './WorkHeader.css';
 
-const GLYPH_PREV = '◀';
-const GLYPH_NEXT = '▶';
-const GLYPH_PAUSE = '❚❚';
-
-export default function WorkHeader({ module, idx, playing, onPrev, onPlay, onNext, showLive, onLive }) {
+export default function WorkHeader({ module, idx, showLive, onLive }) {
   const [title, sub] = MODULE_TITLES[module] || [module, ''];
   const color = stateColor(idx);
   return (
@@ -26,16 +22,11 @@ export default function WorkHeader({ module, idx, playing, onPrev, onPlay, onNex
           {STATE_NAMES[idx]}
         </span>
       </div>
-      <div className="oc-workheader-controls">
-        {showLive && (
+      {showLive && (
+        <div className="oc-workheader-controls">
           <button className="oc-workheader-btn oc-workheader-btn-live" onClick={onLive}>LIVE</button>
-        )}
-        <button className="oc-workheader-btn" onClick={onPrev}>{GLYPH_PREV}</button>
-        <button className="oc-workheader-btn oc-workheader-btn-play" onClick={onPlay}>
-          {playing ? GLYPH_PAUSE : GLYPH_NEXT}
-        </button>
-        <button className="oc-workheader-btn" onClick={onNext}>{GLYPH_NEXT}</button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

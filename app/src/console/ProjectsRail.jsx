@@ -1,73 +1,46 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './ProjectsRail.css';
 
 export default function ProjectsRail({
-  running, projectSlug, capUsd, workDir, resumeId, autoAccept,
-  projectHistory, activeLabel, exitCode, pausedRunId, capPctValue,
-  onStart, onStop, onResume, onPickFolder,
-  setProjectSlug, setCapUsd, setWorkDir, setResumeId, setAutoAccept,
+  running, projectSlug, activeLabel, exitCode, pausedRunId, capPctValue, capUsd,
+  projectHistory, onNewProject, onResume, onStop, onSelectHistory,
 }) {
-  const [showForm, setShowForm] = useState(false);
-  const history = (projectHistory || []).map(h => (typeof h === 'string' ? h : h.slug));
+  const history = (projectHistory || []).map(h => (typeof h === 'string' ? { slug: h, workDir: '', lastRun: '' } : h));
+  const [expandedSlug, setExpandedSlug] = React.useState(null);
+  const [goalText, setGoalText] = React.useState('');
+
+  function handleHistoryClick(slug) {
+    setExpandedSlug(prev => prev === slug ? null : slug);
+    setGoalText('');
+  }
+
+  function handleHistoryResume(entry) {
+    onSelectHistory(entry, 'resume');
+    setExpandedSlug(null);
+  }
+
+  function handleHistoryNewGoal(entry) {
+    onSelectHistory(entry, 'new-goal', goalText);
+    setExpandedSlug(null);
+    setGoalText('');
+  }
 
   return (
     <div className="oc-projrail">
       <div className="oc-projrail-head">
-        <div className="oc-projrail-wordmark">OURO</div>
+        <div className="oc-projrail-wordmark">OUROBORES</div>
         <div className="oc-projrail-subline">Agentic Assembly Line - v1.1</div>
       </div>
 
       <div className="oc-projrail-sectionrow">
         <span className="oc-projrail-sectionlabel">PROJECTS</span>
-        <span className="oc-projrail-plus" onClick={() => setShowForm(s => !s)}>+</span>
       </div>
 
-      <div className="oc-projrail-list">
-        {showForm && (
-          <div className="oc-projrail-form">
-            <input
-              className="oc-projrail-input"
-              placeholder="project slug"
-              value={projectSlug}
-              onChange={e => setProjectSlug(e.target.value)}
-            />
-            <input
-              className="oc-projrail-input"
-              placeholder="cost cap USD"
-              value={capUsd}
-              onChange={e => setCapUsd(e.target.value)}
-            />
-            <div className="oc-projrail-row">
-              <input
-                className="oc-projrail-input"
-                placeholder="work directory"
-                value={workDir}
-                onChange={e => setWorkDir(e.target.value)}
-              />
-              <button className="oc-projrail-btn" onClick={onPickFolder}>Browse</button>
-            </div>
-            <input
-              className="oc-projrail-input"
-              placeholder="resume run id (optional)"
-              value={resumeId}
-              onChange={e => setResumeId(e.target.value)}
-            />
-            <label className="oc-projrail-check">
-              <input
-                type="checkbox"
-                checked={autoAccept}
-                onChange={e => setAutoAccept(e.target.checked)}
-              />
-              auto-accept
-            </label>
-            {running ? (
-              <button className="oc-projrail-btn oc-projrail-btn-stop" onClick={onStop}>Stop</button>
-            ) : (
-              <button className="oc-projrail-btn oc-projrail-btn-run" onClick={onStart}>Run</button>
-            )}
-          </div>
-        )}
+      <button className="oc-projrail-new" onClick={onNewProject}>
+        + NEW PROJECT
+      </button>
 
+      <div className="oc-projrail-list">
         {running && (
           <div className="oc-projrail-card is-active">
             <span className="oc-projrail-card-bar" />
@@ -76,6 +49,7 @@ export default function ProjectsRail({
               <span className="oc-projrail-dot" />
             </div>
             <div className="oc-projrail-card-sub">{activeLabel}</div>
+            <button className="oc-projrail-btn oc-projrail-btn-stop" onClick={onStop}>Stop</button>
           </div>
         )}
 
@@ -103,11 +77,33 @@ export default function ProjectsRail({
           </div>
         )}
 
-        {history.map(slug => (
-          <div key={slug} className="oc-projrail-card">
-            <div className="oc-projrail-card-top">
-              <span className="oc-projrail-card-title muted">{slug}</span>
+        {history.map(entry => (
+          <div key={entry.slug} className={'oc-projrail-card oc-projrail-card-history' + (expandedSlug === entry.slug ? ' is-expanded' : '')}>
+            <div className="oc-projrail-card-top" onClick={() => handleHistoryClick(entry.slug)} style={{ cursor: 'pointer' }}>
+              <span className="oc-projrail-card-title muted">{entry.slug}</span>
+              <span className="oc-projrail-history-chevron">{expandedSlug === entry.slug ? '-' : '+'}</span>
             </div>
+            {expandedSlug === entry.slug && (
+              <div className="oc-projrail-history-actions">
+                <button className="oc-projrail-btn oc-projrail-btn-run" onClick={() => handleHistoryResume(entry)}>
+                  Resume
+                </button>
+                <div className="oc-projrail-history-divider">or</div>
+                <input
+                  className="oc-projrail-input"
+                  placeholder="What do you want to do?"
+                  value={goalText}
+                  onChange={e => setGoalText(e.target.value)}
+                />
+                <button
+                  className="oc-projrail-btn oc-projrail-btn-run"
+                  onClick={() => handleHistoryNewGoal(entry)}
+                  disabled={!goalText.trim()}
+                >
+                  Start
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
