@@ -6,37 +6,48 @@
   display: flex;
   flex-direction: column;
   font-family: var(--oc-font-mono);
+  overflow: hidden;
 }
 
 .oc-insp-header {
-  padding: 18px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--oc-border);
+  flex-shrink: 0;
+}
+
+.oc-insp-header-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .oc-insp-kicker {
-  font-size: 9px;
-  letter-spacing: 2px;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  flex-shrink: 0;
 }
 
 .oc-insp-name {
   font-family: var(--oc-font-display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 13px;
   color: var(--oc-text);
-  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .oc-insp-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .oc-insp-provider {
   font-size: 9px;
-  padding: 3px 9px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
   background: #0E1420;
   border: 1px solid var(--oc-border-ctl);
 }
@@ -45,96 +56,67 @@
   font-size: 9px;
 }
 
-.oc-insp-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 18px;
+.oc-insp-scopes {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  gap: 5px;
+  margin-top: 8px;
+  flex-wrap: wrap;
 }
 
-.oc-insp-label {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  color: var(--oc-label);
-  margin-bottom: 6px;
+.oc-insp-scope-chip {
+  font-size: 8px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
 }
 
-.oc-insp-role {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--oc-text-2);
-}
-
-.oc-insp-code {
-  font-size: 11px;
-  line-height: 1.5;
-  border-radius: 7px;
-  padding: 8px 10px;
-}
-
-.oc-insp-code-write {
+.oc-insp-scope-write {
   color: #8AB89A;
   background: #0A0F0C;
   border: 1px solid #16241A;
 }
 
-.oc-insp-code-read {
+.oc-insp-scope-read {
   color: var(--oc-muted);
   background: var(--oc-bg-input);
   border: 1px solid var(--oc-border-ctl);
 }
 
+.oc-insp-stream {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 0 0;
+}
+
+.oc-insp-stream-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--oc-label);
+  padding: 0 14px 6px;
+  flex-shrink: 0;
+}
+
 .oc-insp-log {
+  flex: 1;
+  overflow-y: auto;
   background: #060709;
-  border-radius: 7px;
-  padding: 4px 0;
+  border-top: 1px solid var(--oc-border);
+  padding: 6px 0;
 }
 
 .oc-insp-log-line {
   font-size: 10px;
-  line-height: 1.7;
+  line-height: 1.65;
   padding: 0 10px;
+  word-break: break-word;
 }
 
-.oc-insp-envelope {
-  border: 1px solid var(--oc-border-card2);
-  border-radius: 11px;
-  padding: 12px;
-  background: var(--oc-bg-card);
-}
-
-.oc-insp-envelope .oc-insp-label {
-  margin-bottom: 8px;
-}
-
-.oc-insp-filename {
-  font-size: 9.5px;
-  color: var(--oc-text-2);
-  word-break: break-all;
-  line-height: 1.5;
-}
-
-.oc-insp-chips {
-  display: flex;
-  gap: 6px;
-  margin-top: 9px;
-}
-
-.oc-insp-chip {
-  font-size: 8px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #0E1420;
-}
-
-.oc-insp-chip-schema {
-  color: #39B549;
-  border: 1px solid #1A3A24;
-}
-
-.oc-insp-chip-yaml {
-  color: #00D4FF;
-  border: 1px solid #113344;
+.oc-insp-log-empty {
+  color: var(--oc-faint);
 }
