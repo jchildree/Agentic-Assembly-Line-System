@@ -138,7 +138,41 @@ async function main() {
       }
 
       if (pathname === '/wallet/topup' && method === 'POST') {
-        return send(res, 501, { error: 'topup not yet implemented' });
+        const body = await readBody(req).then(buf => {
+          try { return JSON.parse(buf.toString() || '{}'); } catch { return {}; }
+        });
+        const amount = parseFloat(body.amountUsd);
+        if (!amount || amount < 10) {
+          return send(res, 400, { error: 'Minimum top-up is $10' });
+        }
+        if (!STRIPE_SECRET_KEY) {
+          return send(res, 503, { error: 'Stripe not configured' });
+        }
+        const stripe = Stripe(STRIPE_SECRET_KEY);
+        const tenantId = (tenantContext.tenantId || tenantContext.sub || 'unknown')
+          .replace(/[^a-z0-9_-]/gi, '-').toLowerCase();
+        const idemKey = 'topup-' + tenantId + '-' + Date.now();
+        const appBase = process.env.APP_BASE_URL || 'http://localhost:3000';
+        try {
+          const session = await stripe.checkout.sessions.create({
+            mode: 'payment',
+            payment_method_types: ['card'],
+            line_items: [{
+              price_data: {
+                currency: 'usd',
+                unit_amount: Math.round(amount * 100),
+                product_data: { name: 'AAL Wallet Top-Up' },
+              },
+              quantity: 1,
+            }],
+            success_url: appBase + '/topup/success?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url: appBase + '/topup/cancel',
+            metadata: { kind: 'topup', tenant_id: tenantId, amount_usd: String(amount) },
+          }, { idempotencyKey: idemKey });
+          return send(res, 200, { ok: true, checkoutUrl: session.url });
+        } catch (err) {
+          return send(res, 500, { error: err.message });
+        }
       }
 
       if (pathname === '/runs' && method === 'GET') {
@@ -152,7 +186,10 @@ async function main() {
 
       const runMatch = pathname.match(/^\/runs\/([^/]+)$/);
       if (runMatch && method === 'GET') {
-        return send(res, 501, { error: 'not yet implemented' });
+        const { readSnapshot } = require('../orchestrator/snapshot');
+        const snap = readSnapshot(BASE_RUNS_DIR, runMatch[1]);
+        if (!snap) return send(res, 404, { error: 'run not found' });
+        return send(res, 200, snap);
       }
 
       const resumeMatch = pathname.match(/^\/runs\/([^/]+)\/resume$/);
