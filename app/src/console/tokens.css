@@ -54,3 +54,23 @@
 @keyframes oc-dashflow {
   to { stroke-dashoffset: -28; }
 }
+
+[data-theme="light"] {
+  --oc-bg:          #F5F5FA;
+  --oc-bg-header:   #EEEEF5;
+  --oc-bg-rail:     #E8E8F2;
+  --oc-bg-card:     #FFFFFF;
+  --oc-bg-input:    #F0F0F8;
+  --oc-bg-active:   #E4E4F0;
+
+  --oc-border:      #D0D0E0;
+  --oc-border-card: #CCCCDC;
+  --oc-border-card2:#C8C8D8;
+  --oc-border-ctl:  #BABACF;
+
+  --oc-text:   #1A1A2E;
+  --oc-text-2: #3A3A5C;
+  --oc-muted:  #606080;
+  --oc-faint:  #9090A8;
+  --oc-label:  #8080A0;
+}
