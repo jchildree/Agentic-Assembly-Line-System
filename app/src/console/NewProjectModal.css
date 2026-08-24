@@ -1,0 +1,145 @@
+.npm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.npm-modal {
+  background: var(--oc-bg-card);
+  border: 1px solid var(--oc-border-card2);
+  border-radius: 14px;
+  width: 420px;
+  max-width: 90vw;
+  font-family: var(--oc-font-mono);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+}
+
+.npm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--oc-border);
+}
+
+.npm-title {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: var(--oc-text);
+}
+
+.npm-close {
+  background: none;
+  border: none;
+  color: var(--oc-muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+.npm-close:hover { color: var(--oc-text); }
+
+.npm-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.npm-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--oc-label);
+  margin-top: 4px;
+}
+
+.npm-optional {
+  color: var(--oc-faint);
+  font-size: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.npm-input {
+  background: var(--oc-bg-input);
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 7px;
+  padding: 8px 10px;
+  color: var(--oc-text);
+  font-size: 12px;
+  font-family: var(--oc-font-mono);
+  outline: none;
+  width: 100%;
+}
+
+.npm-input:focus { border-color: var(--oc-build); }
+
+.npm-row {
+  display: flex;
+  gap: 8px;
+}
+
+.npm-row .npm-input { flex: 1; }
+
+.npm-btn-sm {
+  background: var(--oc-bg-active);
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 7px;
+  color: var(--oc-text-2);
+  font-family: var(--oc-font-mono);
+  font-size: 11px;
+  padding: 0 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.npm-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--oc-text-2);
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.npm-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--oc-border);
+}
+
+.npm-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  font-family: var(--oc-font-mono);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  border: none;
+}
+
+.npm-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.npm-btn-run {
+  background: var(--oc-build);
+  color: #fff;
+}
+
+.npm-btn-run:hover:not(:disabled) { filter: brightness(1.1); }
+
+.npm-btn-stop {
+  background: var(--oc-error);
+  color: #fff;
+}

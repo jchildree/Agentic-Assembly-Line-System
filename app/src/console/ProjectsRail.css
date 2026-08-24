@@ -235,3 +235,58 @@
   background: var(--oc-brand-grad);
   border-radius: 3px;
 }
+
+.oc-projrail-new {
+  margin: 0 10px 12px;
+  width: calc(100% - 20px);
+  padding: 12px 0;
+  background: linear-gradient(135deg, #1B3A22, #0E2A30);
+  border: 1px solid #2A5A38;
+  border-radius: 9px;
+  color: var(--oc-build);
+  font-family: var(--oc-font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.oc-projrail-new:hover { filter: brightness(1.15); }
+
+.oc-projrail-card-history { cursor: default; }
+
+.oc-projrail-history-chevron {
+  font-size: 14px;
+  color: var(--oc-muted);
+  margin-left: auto;
+}
+
+.oc-projrail-history-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--oc-border);
+}
+
+.oc-projrail-history-divider {
+  text-align: center;
+  font-size: 9px;
+  color: var(--oc-faint);
+  letter-spacing: 1px;
+}
+
+.oc-projrail-input {
+  background: var(--oc-bg-input);
+  border: 1px solid var(--oc-border-ctl);
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: var(--oc-text);
+  font-size: 11px;
+  font-family: var(--oc-font-mono);
+  outline: none;
+  width: 100%;
+}
+
+.oc-projrail-input:focus { border-color: var(--oc-build); }

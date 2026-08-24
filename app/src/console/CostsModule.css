@@ -111,3 +111,35 @@
   height: 100%;
   border-radius: 3px;
 }
+
+.oc-costs-cap-val {
+  cursor: pointer;
+  border-bottom: 1px dashed var(--oc-border-ctl);
+}
+
+.oc-costs-cap-val:hover { border-color: var(--oc-build); }
+
+.oc-costs-cap-input {
+  background: var(--oc-bg-input);
+  border: 1px solid var(--oc-build);
+  border-radius: 5px;
+  padding: 3px 8px;
+  color: var(--oc-text);
+  font-size: 13px;
+  font-family: var(--oc-font-mono);
+  width: 80px;
+  outline: none;
+}
+
+.oc-costs-topup { cursor: pointer; }
+
+.oc-costs-topup:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.oc-costs-topup-status {
+  font-size: 10px;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.oc-costs-topup-status.ok { color: var(--oc-build); }
+.oc-costs-topup-status.fail { color: var(--oc-error); }

@@ -6,11 +6,34 @@ import './CostsModule.css';
 const DOT = '·';
 const SEED_USD = 5;
 
-export default function CostsModule({ capUsd, entries = [] }) {
+export default function CostsModule({ capUsd, entries = [], onCapChange }) {
   const wallet = walletFromLedger(SEED_USD, entries);
   const stats = costStats(entries);
   const bars = laneBars(stats.laneTotals);
   const laneNames = Object.keys(bars);
+
+  const [editingCap, setEditingCap] = React.useState(false);
+  const [capDraft, setCapDraft] = React.useState(capUsd);
+  const [topping, setTopping] = React.useState(false);
+  const [topupStatus, setTopupStatus] = React.useState(null);
+
+  function commitCap() {
+    const n = parseFloat(capDraft);
+    if (!isNaN(n) && n > 0) onCapChange(String(n.toFixed(2)));
+    setEditingCap(false);
+  }
+
+  async function handleTopUp() {
+    setTopping(true);
+    setTopupStatus(null);
+    const result = await window.aal.wallet.topup(5);
+    setTopping(false);
+    if (result.ok) {
+      setTopupStatus({ ok: true, msg: result.checkoutUrl ? 'Stripe checkout opened in browser.' : 'Top-up initiated.' });
+    } else {
+      setTopupStatus({ ok: false, msg: result.error || 'Top-up failed.' });
+    }
+  }
 
   return (
     <div className="oc-costs">
@@ -28,11 +51,16 @@ export default function CostsModule({ capUsd, entries = [] }) {
         <button
           type="button"
           className="oc-costs-topup"
-          disabled
-          title="Top-up moves here in a later pass"
+          onClick={handleTopUp}
+          disabled={topping}
         >
-          Top-Up
+          {topping ? '...' : 'Top-Up'}
         </button>
+        {topupStatus && (
+          <div className={'oc-costs-topup-status' + (topupStatus.ok ? ' ok' : ' fail')}>
+            {topupStatus.msg}
+          </div>
+        )}
       </div>
 
       <div className="oc-costs-stats">
@@ -42,7 +70,24 @@ export default function CostsModule({ capUsd, entries = [] }) {
         </div>
         <div className="oc-costs-stat">
           <div className="oc-costs-label">CAP</div>
-          <div className="oc-costs-stat-val">${capUsd}</div>
+          {editingCap ? (
+            <input
+              className="oc-costs-cap-input"
+              value={capDraft}
+              autoFocus
+              onChange={e => setCapDraft(e.target.value)}
+              onBlur={commitCap}
+              onKeyDown={e => { if (e.key === 'Enter') commitCap(); if (e.key === 'Escape') setEditingCap(false); }}
+            />
+          ) : (
+            <div
+              className="oc-costs-stat-val oc-costs-cap-val"
+              onClick={() => { setCapDraft(capUsd); setEditingCap(true); }}
+              title="Click to edit cap"
+            >
+              ${capUsd}
+            </div>
+          )}
         </div>
         <div className="oc-costs-stat">
           <div className="oc-costs-label">CACHE SAVED</div>
