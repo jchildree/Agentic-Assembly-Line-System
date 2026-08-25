@@ -5,6 +5,7 @@ const { createPublicKey } = require('crypto');
 const jwt = require('jsonwebtoken');
 const Stripe = require('stripe');
 
+const { exchangeCode, refreshAccessToken } = require('./auth');
 const { createStripeAdapter } = require('../adapters/stripe');
 const { createStripeWebhookHandler } = require('../orchestrator/stripe-webhook-endpoint');
 const { createTokenAuthenticator } = require('../orchestrator/auth');
@@ -121,6 +122,36 @@ async function main() {
         const rawBody = await readBody(req);
         const result = await webhookHandler(rawBody, req.headers['stripe-signature']);
         return send(res, result.status, result.body);
+      }
+
+      if (pathname === '/auth/callback' && method === 'POST') {
+        const body = await readBody(req).then(buf => {
+          try { return JSON.parse(buf.toString() || '{}'); } catch { return {}; }
+        });
+        const { code, codeVerifier } = body;
+        if (!code || !codeVerifier) {
+          return send(res, 400, { error: 'code and codeVerifier required' });
+        }
+        try {
+          const tokens = await exchangeCode(code, codeVerifier);
+          return send(res, 200, tokens);
+        } catch (err) {
+          return send(res, 502, { error: 'Auth0 exchange failed: ' + err.message });
+        }
+      }
+
+      if (pathname === '/auth/refresh' && method === 'POST') {
+        const body = await readBody(req).then(buf => {
+          try { return JSON.parse(buf.toString() || '{}'); } catch { return {}; }
+        });
+        const { refreshToken } = body;
+        if (!refreshToken) return send(res, 400, { error: 'refreshToken required' });
+        try {
+          const tokens = await refreshAccessToken(refreshToken);
+          return send(res, 200, tokens);
+        } catch (err) {
+          return send(res, 502, { error: 'Token refresh failed: ' + err.message });
+        }
       }
 
       // All routes below require a valid Auth0 JWT.
