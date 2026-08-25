@@ -105,6 +105,8 @@ function createWindow(splash) {
 app.whenReady().then(() => {
   const splash = createSplash();
   const win = createWindow(splash);
+  const { initUpdater } = require('./electron/updater');
+  initUpdater();
   let runProcess = null;
   let activeWatcher = null;
   loadKeyCache();
