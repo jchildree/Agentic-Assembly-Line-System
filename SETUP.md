@@ -137,6 +137,12 @@ The Electron app surfaces a Wallet/Run dashboard. For the local subscription tes
 | OPERATOR_SLACK_URL | Slack webhook URL for low-balance alerts |
 | SENTRY_DSN | Sentry DSN for error tracking |
 
+## Electron Packaging -- Icons
+
+Place `icon.ico` (256x256, Windows) and `icon.icns` (macOS) in `app/build/`
+before running `dist:win` or `dist:mac`. Placeholder `.gitkeep` committed;
+actual icons are not committed (binary assets).
+
 [[README]]
 
 [[CONTEXT]]

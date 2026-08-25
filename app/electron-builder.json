@@ -1,0 +1,39 @@
+{
+  "appId": "com.aal.desktop",
+  "productName": "Agentic Assembly Line",
+  "directories": {
+    "output": "dist",
+    "buildResources": "build"
+  },
+  "files": [
+    "main.js",
+    "preload.js",
+    "electron/**/*",
+    "src/**/*",
+    "node_modules/**/*",
+    "!node_modules/.cache",
+    "!**/*.map"
+  ],
+  "win": {
+    "target": [{ "target": "nsis", "arch": ["x64"] }],
+    "icon": "build/icon.ico"
+  },
+  "mac": {
+    "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
+    "icon": "build/icon.icns",
+    "category": "public.app-category.developer-tools"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico"
+  },
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "YOUR_GITHUB_ORG",
+      "repo": "Agentic-Assembly-Line-System"
+    }
+  ]
+}
