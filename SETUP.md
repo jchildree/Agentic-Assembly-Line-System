@@ -103,3 +103,40 @@ npm run server    # Backend API server (requires tenant/auth config for full flo
 ```
 
 The Electron app surfaces a Wallet/Run dashboard. For the local subscription test flow see `docs/superpowers/plans/2026-06-18-phase-10-commercial-platform.md`.
+
+
+## Production Auth0 Configuration
+
+1. Create an Auth0 tenant at https://manage.auth0.com/.
+2. Create a Regular Web Application. Note the Domain, Client ID, Client Secret.
+3. Under Allowed Callback URLs: `https://your-render-url.onrender.com/auth/callback`
+4. Under Allowed Logout URLs: `https://your-render-url.onrender.com`
+5. Enable Refresh Token Rotation under Advanced Settings -> Grant Types.
+6. Create an API audience: `https://aal.api` (or your custom domain).
+7. Add custom claim `tenant_id` via an Auth0 Action (Post-Login):
+
+   ```js
+   exports.onExecutePostLogin = async (event, api) => {
+     api.accessToken.setCustomClaim('tenant_id', event.user.user_id);
+   };
+   ```
+
+## Required Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| AUTH0_DOMAIN | e.g. `your-tenant.us.auth0.com` |
+| AUTH0_CLIENT_ID | Auth0 application Client ID |
+| AUTH0_CLIENT_SECRET | Auth0 application Client Secret |
+| AUTH0_AUDIENCE | Auth0 API audience identifier |
+| STRIPE_SECRET_KEY | Stripe secret key (sk_live_... or sk_test_...) |
+| STRIPE_WEBHOOK_SECRET | Stripe webhook signing secret (whsec_...) |
+| APP_BASE_URL | Deployed server base URL (e.g. `https://aal.onrender.com`) |
+| GATEWAY_URL | LiteLLM gateway URL (e.g. `http://litellm:8000`) |
+| RUNS_DIR | Absolute path to runs directory (default: `./runs`) |
+| OPERATOR_SLACK_URL | Slack webhook URL for low-balance alerts |
+| SENTRY_DSN | Sentry DSN for error tracking |
+
+[[README]]
+
+[[CONTEXT]]
