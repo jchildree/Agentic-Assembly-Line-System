@@ -5,6 +5,7 @@ const { createPublicKey } = require('crypto');
 const jwt = require('jsonwebtoken');
 const Stripe = require('stripe');
 
+const path = require('path');
 const { exchangeCode, refreshAccessToken } = require('./auth');
 const { createStripeAdapter } = require('../adapters/stripe');
 const { createStripeWebhookHandler } = require('../orchestrator/stripe-webhook-endpoint');
@@ -111,6 +112,24 @@ async function main() {
       if (method === 'OPTIONS') {
         res.writeHead(204, CORS);
         return res.end();
+      }
+
+      if (pathname.startsWith('/web') && require('fs').existsSync(path.join(__dirname, 'public'))) {
+        const filePath = pathname === '/web' || pathname === '/web/'
+          ? path.join(__dirname, 'public', 'index.html')
+          : path.join(__dirname, 'public', pathname.slice(5) || 'index.html');
+        if (!filePath.startsWith(path.join(__dirname, 'public'))) return send(res, 403, 'forbidden');
+        try {
+          const data = require('fs').readFileSync(filePath);
+          const ext = path.extname(filePath);
+          const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon' }[ext] || 'application/octet-stream';
+          res.writeHead(200, { 'Content-Type': mime, ...CORS });
+          return res.end(data);
+        } catch {
+          const idx = path.join(__dirname, 'public', 'index.html');
+          try { const d = require('fs').readFileSync(idx); res.writeHead(200, { 'Content-Type': 'text/html', ...CORS }); return res.end(d); } catch {}
+          return send(res, 404, 'not found');
+        }
       }
 
       if (pathname === '/health' && method === 'GET') {
