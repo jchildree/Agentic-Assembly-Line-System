@@ -109,14 +109,20 @@ app.whenReady().then(() => {
   let activeWatcher = null;
   loadKeyCache();
 
+  let _realKeytar = null;
+  try { _realKeytar = require('keytar'); } catch {}
+
   const keytarShim = {
     setPassword(service, account, password) {
+      if (_realKeytar) return _realKeytar.setPassword(service, account, password);
+      if (!safeStorage.isEncryptionAvailable()) return;
       let stored = {};
       try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
       stored[`${service}:${account}`] = safeStorage.encryptString(password).toString('base64');
       fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
     },
     getPassword(service, account) {
+      if (_realKeytar) return _realKeytar.getPassword(service, account);
       let stored = {};
       try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch { return null; }
       const enc = stored[`${service}:${account}`];
@@ -124,6 +130,7 @@ app.whenReady().then(() => {
       try { return safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return null; }
     },
     deletePassword(service, account) {
+      if (_realKeytar) return _realKeytar.deletePassword(service, account);
       let stored = {};
       try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
       delete stored[`${service}:${account}`];
@@ -300,6 +307,89 @@ app.whenReady().then(() => {
       return readLedger(path.join(__dirname, '..', 'runs'));
     } catch {
       return [];
+    }
+  });
+
+  ipcMain.handle('shell:open-path', async (_e, filePath) => {
+    const err = await shell.openPath(filePath);
+    return { ok: !err, error: err || null };
+  });
+
+  ipcMain.handle('shell:show-in-folder', (_e, filePath) => {
+    shell.showItemInFolder(filePath);
+    return { ok: true };
+  });
+
+  const VAULT_ROOT = path.join(__dirname, '..', 'vault');
+
+  ipcMain.handle('memory:list', () => {
+    function walk(dir, base) {
+      let results = [];
+      let entries;
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return results; }
+      for (const e of entries) {
+        const full = path.join(dir, e.name);
+        const rel = path.join(base, e.name);
+        if (e.isDirectory()) {
+          results = results.concat(walk(full, rel));
+        } else if (e.name.endsWith('.md') || e.name.endsWith('.yml') || e.name.endsWith('.yaml')) {
+          results.push({ path: rel, fullPath: full, size: fs.statSync(full).size });
+        }
+      }
+      return results;
+    }
+    return walk(VAULT_ROOT, '');
+  });
+
+  ipcMain.handle('memory:read', (_e, relPath) => {
+    const full = path.join(VAULT_ROOT, relPath);
+    if (!full.startsWith(VAULT_ROOT)) return { ok: false, error: 'path escape' };
+    try {
+      return { ok: true, content: fs.readFileSync(full, 'utf8') };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('memory:delete', (_e, relPath) => {
+    const full = path.join(VAULT_ROOT, relPath);
+    if (!full.startsWith(VAULT_ROOT)) return { ok: false, error: 'path escape' };
+    try {
+      fs.unlinkSync(full);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('clipboard:write', (_e, text) => {
+    const { clipboard } = require('electron');
+    clipboard.writeText(text);
+    return { ok: true };
+  });
+
+  const WALLET_SERVER_URL = process.env.WALLET_SERVER_URL || 'http://localhost:3000';
+
+  ipcMain.handle('wallet:topup', async (_e, { amountUsd, jwt }) => {
+    if (!jwt) return { ok: false, error: 'Not authenticated. Log in via Settings to top up.' };
+    try {
+      const res = await fetch(WALLET_SERVER_URL + '/topup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + jwt,
+        },
+        body: JSON.stringify({ amountUsd }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, error: body.error || 'Server error ' + res.status };
+      if (body.checkoutUrl) {
+        shell.openExternal(body.checkoutUrl);
+        return { ok: true, checkoutUrl: body.checkoutUrl };
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
     }
   });
 
