@@ -1,5 +1,14 @@
 'use strict';
 
+const Sentry = require('@sentry/node');
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: 0.1,
+  });
+}
+
 const http = require('http');
 const { createPublicKey } = require('crypto');
 const jwt = require('jsonwebtoken');
@@ -12,6 +21,8 @@ const { createStripeWebhookHandler } = require('../orchestrator/stripe-webhook-e
 const { createTokenAuthenticator } = require('../orchestrator/auth');
 const { balanceOf } = require('../orchestrator/wallet');
 const { listRunsFromDir } = require('./list-runs');
+const { createLiteLLMClient, createGatewayAdapter } = require('../adapters/gateway');
+const { checkAndAlertBalance } = require('./alerts');
 
 const PORT = process.env.PORT || 3000;
 const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || '';
@@ -75,6 +86,12 @@ function send(res, status, body) {
 }
 
 async function main() {
+  const gatewayUrl = process.env.GATEWAY_URL || '';
+  const gatewayAdapter = gatewayUrl
+    ? createGatewayAdapter(createLiteLLMClient(gatewayUrl, process.env.LITELLM_MASTER_KEY || ''))
+    : null;
+  void gatewayAdapter;
+
   const auth0Configured = !!(AUTH0_DOMAIN && AUTH0_CLIENT_ID);
   if (auth0Configured) {
     await loadJwks(AUTH0_DOMAIN);
@@ -114,11 +131,22 @@ async function main() {
         return res.end();
       }
 
-      if (pathname.startsWith('/web') && require('fs').existsSync(path.join(__dirname, 'public'))) {
+      if (pathname === '/web/config.js') {
+        res.writeHead(200, { 'Content-Type': 'application/javascript', ...CORS });
+        return res.end('window.AAL_CONFIG = ' + JSON.stringify({
+          auth0Domain: process.env.AUTH0_DOMAIN || '',
+          auth0ClientId: process.env.AUTH0_CLIENT_ID || '',
+          auth0Audience: process.env.AUTH0_AUDIENCE || '',
+          apiBase: process.env.APP_BASE_URL || '',
+        }) + ';');
+      }
+
+      const webRoot = path.join(__dirname, '..', 'web');
+      if (pathname.startsWith('/web') && require('fs').existsSync(webRoot)) {
         const filePath = pathname === '/web' || pathname === '/web/'
-          ? path.join(__dirname, 'public', 'index.html')
-          : path.join(__dirname, 'public', pathname.slice(5) || 'index.html');
-        if (!filePath.startsWith(path.join(__dirname, 'public'))) return send(res, 403, 'forbidden');
+          ? path.join(webRoot, 'index.html')
+          : path.join(webRoot, pathname.slice(5) || 'index.html');
+        if (!filePath.startsWith(webRoot)) return send(res, 403, 'forbidden');
         try {
           const data = require('fs').readFileSync(filePath);
           const ext = path.extname(filePath);
@@ -126,14 +154,26 @@ async function main() {
           res.writeHead(200, { 'Content-Type': mime, ...CORS });
           return res.end(data);
         } catch {
-          const idx = path.join(__dirname, 'public', 'index.html');
+          const idx = path.join(webRoot, 'index.html');
           try { const d = require('fs').readFileSync(idx); res.writeHead(200, { 'Content-Type': 'text/html', ...CORS }); return res.end(d); } catch {}
           return send(res, 404, 'not found');
         }
       }
 
       if (pathname === '/health' && method === 'GET') {
-        return send(res, 200, 'ok');
+        let gatewayStatus = 'unconfigured';
+        if (process.env.GATEWAY_URL) {
+          try {
+            const ctrl = new AbortController();
+            setTimeout(() => ctrl.abort(), 3000);
+            const r = await fetch(process.env.GATEWAY_URL + '/health', { method: 'HEAD', signal: ctrl.signal });
+            gatewayStatus = r.ok ? 'up' : 'down';
+          } catch {
+            gatewayStatus = 'down';
+          }
+        }
+        const pkg = require('../package.json');
+        return send(res, 200, { ok: true, version: pkg.version, gateway: gatewayStatus });
       }
 
       if (pathname === '/webhooks/stripe' && method === 'POST') {
@@ -184,7 +224,10 @@ async function main() {
       }
 
       if (pathname === '/wallet' && method === 'GET') {
-        return send(res, 200, { balanceUsd: balanceOf(BASE_RUNS_DIR, tenantContext) });
+        const balanceUsd = balanceOf(BASE_RUNS_DIR, tenantContext);
+        const tenantId = (tenantContext.tenantId || tenantContext.sub || 'unknown');
+        await checkAndAlertBalance(tenantId, balanceUsd);
+        return send(res, 200, { balanceUsd });
       }
 
       if (pathname === '/wallet/topup' && method === 'POST') {
@@ -249,6 +292,7 @@ async function main() {
 
       send(res, 404, { error: 'not found' });
     } catch (err) {
+      if (process.env.SENTRY_DSN) Sentry.captureException(err);
       console.error('request error', err);
       send(res, 500, { error: 'internal server error' });
     }
