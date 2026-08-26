@@ -97,5 +97,44 @@
   border-top: 1px solid var(--oc-border);
   max-height: 400px;
   overflow-y: auto;
-  background: #060709;
+  background: var(--oc-bg-log);
+}
+
+.oc-chats-bubble {
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 10px;
+  line-height: 1.55;
+  word-break: break-word;
+  margin: 3px 0;
+}
+
+.oc-chats-bubble.is-user {
+  align-self: flex-end;
+  margin-left: auto;
+  border-color: #00699E;
+  background: #041820;
+  color: #00D4FF;
+}
+
+.oc-chats-bubble.is-ai {
+  align-self: flex-start;
+  border-color: var(--oc-border-ctl);
+  background: var(--oc-bg-card);
+  color: var(--oc-text-2);
+}
+
+.oc-chats-bubble.is-err {
+  align-self: flex-start;
+  border-color: #7A2A2A;
+  background: #180808;
+  color: var(--oc-error);
+}
+
+.oc-chats-live-bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }

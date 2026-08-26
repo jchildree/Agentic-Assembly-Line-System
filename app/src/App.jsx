@@ -35,6 +35,9 @@ export default function App() {
   const [projectHistory, setProjectHistory] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aal.projectHistory') || '[]'); } catch { return []; }
   });
+  const [chatLogs, setChatLogs] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('aal.chatLogs') || '[]'); } catch { return []; }
+  });
   const [loadingDone, setLoadingDone] = useState(false);
   const [loaderId, setLoaderId] = useState(() => loadLoaderId());
 
@@ -68,6 +71,17 @@ export default function App() {
     window.aal.onDone(({ exitCode: code }) => {
       setRunning(false);
       setExitCode(code);
+      setLogs(prev => {
+        const key = 'aal.chatLog.' + projectSlug.trim() + '.' + Date.now();
+        const entry = { key, slug: projectSlug.trim(), timestamp: new Date().toISOString(), lines: prev };
+        try {
+          const existing = JSON.parse(localStorage.getItem('aal.chatLogs') || '[]');
+          const next = [entry, ...existing].slice(0, 10);
+          localStorage.setItem('aal.chatLogs', JSON.stringify(next));
+          setChatLogs(next);
+        } catch {}
+        return prev;
+      });
       setProjectHistory(prev => {
         const next = buildHistory(prev, projectSlug.trim(), workDir.trim());
         localStorage.setItem('aal.projectHistory', JSON.stringify(next));
@@ -217,6 +231,7 @@ export default function App() {
         activeStage={activeStage}
         running={running}
         logs={logs}
+        chatLogs={chatLogs}
         projectSlug={projectSlug}
         capUsd={capUsd}
         workDir={workDir}

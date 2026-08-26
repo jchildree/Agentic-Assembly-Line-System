@@ -90,3 +90,6 @@ node cli/index.js uat-fail   # refuse delivery, with a reason
 ```
 
 Node 20 or newer. `npm test` runs the line's own inspections.
+
+
+[[HANDOFF]]

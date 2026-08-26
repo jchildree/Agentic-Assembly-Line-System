@@ -375,7 +375,7 @@ app.whenReady().then(() => {
   ipcMain.handle('wallet:topup', async (_e, { amountUsd, jwt }) => {
     if (!jwt) return { ok: false, error: 'Not authenticated. Log in via Settings to top up.' };
     try {
-      const res = await fetch(WALLET_SERVER_URL + '/topup', {
+      const res = await fetch(WALLET_SERVER_URL + '/wallet/topup', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

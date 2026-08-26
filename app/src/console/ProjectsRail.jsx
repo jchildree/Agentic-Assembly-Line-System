@@ -8,6 +8,7 @@ export default function ProjectsRail({
   const history = (projectHistory || []).map(h => (typeof h === 'string' ? { slug: h, workDir: '', lastRun: '' } : h));
   const [expandedSlug, setExpandedSlug] = React.useState(null);
   const [goalText, setGoalText] = React.useState('');
+  const [projectsCollapsed, setProjectsCollapsed] = React.useState(false);
 
   function handleHistoryClick(slug) {
     setExpandedSlug(prev => prev === slug ? null : slug);
@@ -34,13 +35,17 @@ export default function ProjectsRail({
 
       <div className="oc-projrail-sectionrow">
         <span className="oc-projrail-sectionlabel">PROJECTS</span>
+        <button
+          className="oc-projrail-collapse-btn"
+          onClick={() => setProjectsCollapsed(c => !c)}
+        >{projectsCollapsed ? '+' : '-'}</button>
       </div>
 
-      <button className="oc-projrail-new" onClick={onNewProject}>
+      {!projectsCollapsed && <button className="oc-projrail-new" onClick={onNewProject}>
         + NEW PROJECT
-      </button>
+      </button>}
 
-      <div className="oc-projrail-list">
+      {!projectsCollapsed && <div className="oc-projrail-list">
         {running && (
           <div className="oc-projrail-card is-active">
             <span className="oc-projrail-card-bar" />
@@ -106,7 +111,7 @@ export default function ProjectsRail({
             )}
           </div>
         ))}
-      </div>
+      </div>}
 
       <div className="oc-projrail-foot">
         <div className="oc-projrail-runrow">

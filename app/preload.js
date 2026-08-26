@@ -50,5 +50,24 @@ contextBridge.exposeInMainWorld('aal', {
   },
   ledger: {
     read: () => ipcRenderer.invoke('ledger:read')
-  }
+  },
+  shell: {
+    openPath:     (p) => ipcRenderer.invoke('shell:open-path', p),
+    showInFolder: (p) => ipcRenderer.invoke('shell:show-in-folder', p),
+  },
+  memory: {
+    list:   ()        => ipcRenderer.invoke('memory:list'),
+    read:   (relPath) => ipcRenderer.invoke('memory:read', relPath),
+    delete: (relPath) => ipcRenderer.invoke('memory:delete', relPath),
+  },
+  clipboard: {
+    writeText: (text) => ipcRenderer.invoke('clipboard:write', text),
+  },
+  wallet: {
+    topup: (amountUsd) => {
+      const jwt = cachedAuth0Token;
+      return ipcRenderer.invoke('wallet:topup', { amountUsd, jwt });
+    },
+    balance: () => ipcRenderer.invoke('ledger:read'),
+  },
 });

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Signing in...</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container" style="margin-top:80px;text-align:center;">
+    <p style="color:var(--text-2);" id="status">Completing sign-in...</p>
+  </div>
+  <script src="/web/config.js" onerror="void 0"></script>
+  <script>
+    if (!window.AAL_CONFIG) {
+      window.AAL_CONFIG = { auth0Domain: '', auth0ClientId: '', auth0Audience: '', apiBase: '' };
+    }
+  </script>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get('code');
+      var state = params.get('state');
+      var saved = sessionStorage.getItem('pkce_state');
+
+      if (!code || state !== saved) {
+        document.getElementById('status').textContent = 'Sign-in failed. State mismatch.';
+        return;
+      }
+
+      exchangeCode(code).then(function (tokens) {
+        saveTokens(tokens);
+        window.location.href = 'dashboard.html';
+      }).catch(function (err) {
+        document.getElementById('status').textContent = 'Sign-in failed: ' + err.message;
+      });
+    })();
+  </script>
+</body>
+</html>

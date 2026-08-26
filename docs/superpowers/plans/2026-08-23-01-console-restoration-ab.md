@@ -1,14 +1,11 @@
 # Plan 01 -- Console Restoration Phases A+B
 
-**Status: PARTIAL -- Tasks A2, B1 complete. Tasks A1 (title) and A3 (Inspector layout) remain.**
+**Status: COMPLETE -- all tasks shipped as of 2026-08-25 audit + stitch pass.**
 
-Done:
+- [x] A1: OUROBORES wordmark in ProjectsRail.jsx (already present)
 - [x] A2: Light mode CSS (`[data-theme="light"]` block in tokens.css)
-- [x] B1: NewProjectModal.jsx created and wired
-
-Remaining:
-- [ ] A1: Add "OUROBORES" string to WorkHeader.jsx
-- [ ] A3: Invert Inspector layout -- log stream full-height, metadata collapses to compact header above
+- [x] A3: Inspector compact single-row header, log stream full-height
+- [x] B1: NewProjectModal.jsx created and wired in ConsoleShell.jsx
 
 ---
 

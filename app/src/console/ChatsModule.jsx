@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import './ChatsModule.css';
 
-const LOG_COLORS = { stderr: '#FF6060', stdout: '#B9B9CC', user: '#00D4FF' };
+function bubbleClass(line) {
+  if (line.stream === 'stderr') return 'is-err';
+  if (line.text && line.text.startsWith('You: ')) return 'is-user';
+  return 'is-ai';
+}
 
 function RunEntry({ entry, onDelete }) {
   const [open, setOpen] = useState(false);
@@ -19,11 +23,9 @@ function RunEntry({ entry, onDelete }) {
         <span className="oc-chats-chevron">{open ? '-' : '+'}</span>
       </div>
       {open && (
-        <div className="oc-chats-log">
+        <div className="oc-chats-log oc-chats-live-bubbles">
           {lines.map((l, i) => (
-            <div key={i} className="oc-chats-line" style={{ color: LOG_COLORS[l.stream] || '#B9B9CC' }}>
-              {l.text}
-            </div>
+            <div key={i} className={'oc-chats-bubble ' + bubbleClass(l)}>{l.text}</div>
           ))}
         </div>
       )}
@@ -49,11 +51,11 @@ export default function ChatsModule({ chatLogs = [], logs = [] }) {
       {logs.length > 0 && (
         <div className="oc-chats-live">
           <div className="oc-chats-live-label">LIVE</div>
-          {logs.slice(-20).map((l, i) => (
-            <div key={i} className="oc-chats-line" style={{ color: LOG_COLORS[l.stream] || '#B9B9CC' }}>
-              {l.text}
-            </div>
-          ))}
+          <div className="oc-chats-live-bubbles">
+            {logs.slice(-20).map((l, i) => (
+              <div key={i} className={'oc-chats-bubble ' + bubbleClass(l)}>{l.text}</div>
+            ))}
+          </div>
         </div>
       )}
       {entries.length === 0 && logs.length === 0 && (

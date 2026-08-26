@@ -29,8 +29,8 @@
 }
 
 .oc-iconrail-item.is-active {
-  background: #12141F;
-  border: 1px solid #262640;
+  background: var(--oc-bg-active);
+  border: 1px solid var(--oc-border-card2);
 }
 
 .oc-iconrail-bar {
@@ -41,8 +41,8 @@
   width: 3px;
   height: 26px;
   border-radius: 2px;
-  background: #39B549;
-  box-shadow: 0 0 8px #39B549;
+  background: var(--oc-accent);
+  box-shadow: 0 0 8px var(--oc-accent);
 }
 
 .oc-iconrail-glyph {
@@ -66,10 +66,10 @@
 }
 
 .oc-iconrail-config {
-  color: #7E7E9E;
+  color: var(--oc-muted);
 }
 
 .oc-iconrail-config .oc-iconrail-glyph,
 .oc-iconrail-config .oc-iconrail-label {
-  color: #7E7E9E;
+  color: var(--oc-muted);
 }

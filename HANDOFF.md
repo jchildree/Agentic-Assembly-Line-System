@@ -1,5 +1,4 @@
 # Agentic Assembly Line -- Handoff Document
-
 The one doc to open first. Everything else is reachable from here.
 
 ## What This Is

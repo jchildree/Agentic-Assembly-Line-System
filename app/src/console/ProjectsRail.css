@@ -143,8 +143,8 @@
   bottom: 10px;
   width: 3px;
   border-radius: 2px;
-  background: #39B549;
-  box-shadow: 0 0 6px #39B549;
+  background: var(--oc-accent);
+  box-shadow: 0 0 6px var(--oc-accent);
 }
 
 .oc-projrail-card-top {
@@ -166,7 +166,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #39B549;
+  background: var(--oc-accent);
   animation: oc-blink 1.4s infinite;
 }
 
@@ -220,14 +220,24 @@
 }
 
 .oc-projrail-capval {
-  color: #39B549;
+  color: var(--oc-accent);
 }
 
 .oc-projrail-captrack {
   height: 4px;
   border-radius: 3px;
-  background: #12141F;
+  background: var(--oc-bg-active);
   overflow: hidden;
+}
+
+.oc-projrail-collapse-btn {
+  background: none;
+  border: none;
+  color: var(--oc-label);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
 }
 
 .oc-projrail-capfill {

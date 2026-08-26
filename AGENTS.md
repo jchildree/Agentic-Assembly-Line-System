@@ -7,3 +7,6 @@ This repository is initialized for the Stripe project "Agentic Assembly-Line Sys
 
 - [Stripe CLI](https://docs.stripe.com/stripe-cli) with the `projects` plugin to manage third-party services, credentials, and deployments for this project. Use the stripe-projects-cli to manage deploying and access to third party services.
 <!-- stripe-projects-cli managed:agents-md:end -->
+
+
+[[CLAUDE]]

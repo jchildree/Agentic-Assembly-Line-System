@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 45%, #0A0C16 0%, #06070E 70%);
+  background: radial-gradient(circle at 50% 45%, var(--oc-bg-card) 0%, var(--oc-bg) 70%);
   overflow: hidden;
 }
 
@@ -13,7 +13,7 @@
   top: 16px;
   left: 20px;
   font-size: 9px;
-  color: #3E4056;
+  color: var(--oc-label);
   letter-spacing: 2px;
 }
 
@@ -49,8 +49,8 @@
 .oc-node-card {
   position: relative;
   width: 140px;
-  background: #0C0D18;
-  border: 1px solid #3A3A55;
+  background: var(--oc-bg-card);
+  border: 1px solid var(--oc-border-card2);
   border-radius: 14px;
   padding: 9px 11px;
   box-sizing: border-box;
@@ -124,7 +124,7 @@
 .oc-vault-card {
   position: relative;
   border: 1.5px solid transparent;
-  background: linear-gradient(#0A0E16, #0A0E16) padding-box, var(--oc-brand-grad) border-box;
+  background: linear-gradient(var(--oc-bg-card), var(--oc-bg-card)) padding-box, var(--oc-brand-grad) border-box;
   border-radius: 14px;
   padding: 13px 14px;
   text-align: center;
@@ -175,8 +175,8 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: #0A0C16;
-  border: 1px solid #1C1F32;
+  background: var(--oc-bg);
+  border: 1px solid var(--oc-border-card);
   border-radius: 11px;
   z-index: 4;
 }
@@ -204,6 +204,6 @@
 .oc-scrub-line {
   width: 16px;
   height: 1px;
-  background: #23233A;
+  background: var(--oc-border-ctl);
   margin-bottom: 14px;
 }

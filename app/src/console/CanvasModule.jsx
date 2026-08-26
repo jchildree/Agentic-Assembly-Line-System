@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { EDGES, NODE_POS, NODE_BORDERS, AG } from './consoleData.js';
 import { stateColor, nodeFlags, scrubStops, LANE_COLORS } from '../viewmodel/console.js';
 import './CanvasModule.css';
@@ -12,8 +12,8 @@ function TopologySvg({ idx }) {
       key={idx}
       className="oc-canvas-svg"
       viewBox="0 0 720 640"
-      width="720"
-      height="640"
+      width="100%"
+      height="100%"
     >
       <path d="M360 320 L542 215" stroke="#1C2A22" strokeWidth="1.5" />
       <path d="M360 320 L542 425" stroke="#1C2A22" strokeWidth="1.5" />
@@ -143,10 +143,24 @@ function Scrubber({ idx, onScrub }) {
 
 export default function CanvasModule({ idx, selected, onSelect, onScrub }) {
   const flags = nodeFlags(idx);
+  const stageRef = useRef(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setScale(Math.min(width / 720, height / 640, 1));
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
   return (
-    <div className="oc-canvas-stage">
-      <div className="oc-canvas-watermark">{'ASSEMBLY LINE · LIVE TOPOLOGY'}</div>
-      <div className="oc-canvas-frame">
+    <div className="oc-canvas-stage" ref={stageRef}>
+      <div className="oc-canvas-watermark">{'ASSEMBLY LINE - LIVE TOPOLOGY'}</div>
+      <div className="oc-canvas-frame" style={{ transform: 'scale(' + scale + ')', transformOrigin: 'center center' }}>
         <TopologySvg idx={idx} />
         <VaultHub onSelect={onSelect} />
         {NODE_KEYS.map(k => (

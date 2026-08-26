@@ -112,9 +112,9 @@ export function logTailFromLogs(logs = [], n = 5) {
 
 export function fileRowsFromTree(entries = []) {
   return entries.map(e => {
-    if (e.type === 'dir') return { label: e.path, meta: 'dir', color: '#FFB300' };
-    if (/\.md$/i.test(e.path)) return { label: e.path, meta: 'envelope', color: '#00D4FF' };
-    return { label: e.path, meta: 'file', color: '#39B549' };
+    if (e.type === 'dir') return { label: e.path, meta: 'dir', color: '#FFB300', fullPath: e.path, type: e.type };
+    if (/\.md$/i.test(e.path)) return { label: e.path, meta: 'envelope', color: '#00D4FF', fullPath: e.path, type: e.type };
+    return { label: e.path, meta: 'file', color: '#39B549', fullPath: e.path, type: e.type };
   });
 }
 

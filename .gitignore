@@ -18,6 +18,7 @@ logs/
 vault/
 
 # Secrets -- real keys live only in .env (never committed); .env.example is the template
+infra/.env
 
 # Locally installed agent skills (npx skills add) -- machine-local, not source
 .agents/

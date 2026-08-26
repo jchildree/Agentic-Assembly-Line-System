@@ -19,7 +19,17 @@
 		{"id":"8a0fe0b1f7b301fc","type":"file","file":"docs/DECISION-2026-05-25-qa-memory-vault-acl.md","x":40,"y":560,"width":400,"height":560},
 		{"id":"73ee168355ca9d58","type":"file","file":"docs/DECISION-2026-05-25-repo-structure-separate.md","x":40,"y":-80,"width":400,"height":560},
 		{"id":"6154749ec49d6d0f","type":"file","file":"docs/DECISION-2026-05-25-orchestration-multi-provider.md","x":40,"y":-720,"width":400,"height":560},
-		{"id":"051c0d4587adf525","type":"file","file":"docs/LLM-WIKI-INTEGRATION-GUIDE.md","x":-1285,"y":580,"width":1230,"height":480}
+		{"id":"051c0d4587adf525","type":"file","file":"docs/LLM-WIKI-INTEGRATION-GUIDE.md","x":-1285,"y":580,"width":1230,"height":480},
+		{
+			"id":"41b6f35ddd2a177d",
+			"type":"text",
+			"text":"",
+			"styleAttributes":{},
+			"x":-1880,
+			"y":-840,
+			"width":260,
+			"height":60
+		}
 	],
 	"edges":[]
 }

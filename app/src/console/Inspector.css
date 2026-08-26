@@ -63,7 +63,7 @@
 .oc-insp-log {
   flex: 1;
   overflow-y: auto;
-  background: #060709;
+  background: var(--oc-bg-log);
   border-top: 1px solid var(--oc-border);
   padding: 6px 0;
 }
