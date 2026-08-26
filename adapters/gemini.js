@@ -111,7 +111,7 @@ const GEMINI_EFFORT_MODELS = {
   Thinking: 'gemini-2.5-flash',
 };
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, runsDir = 'runs' }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, runsDir = 'runs', skillContext = '' }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY env var required for Input AI adapter');
 
@@ -123,7 +123,8 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const stallMs = agentCfg.timeoutSec ? agentCfg.timeoutSec * 1000 : undefined;
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const modelConfig = { model: modelName, systemInstruction: SYSTEM_PROMPT, tools: [{ googleSearch: {} }] };
+  const systemInstruction = skillContext ? SYSTEM_PROMPT + skillContext : SYSTEM_PROMPT;
+  const modelConfig = { model: modelName, systemInstruction, tools: [{ googleSearch: {} }] };
   if (effort === 'Thinking') {
     modelConfig.generationConfig = { thinkingConfig: { thinkingBudget: -1 } };
   }
