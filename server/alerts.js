@@ -2,6 +2,9 @@
 
 const LOW_BALANCE_THRESHOLD_USD = 2.00;
 
+// one alert per tenant per server process lifetime; resets on restart
+const _alerted = new Set();
+
 async function notifyLowBalance(tenantId, balanceUsd) {
   const url = process.env.OPERATOR_SLACK_URL;
   if (!url) return;
@@ -18,9 +21,12 @@ async function notifyLowBalance(tenantId, balanceUsd) {
 }
 
 async function checkAndAlertBalance(tenantId, balanceUsd) {
-  if (balanceUsd < LOW_BALANCE_THRESHOLD_USD) {
+  if (balanceUsd < LOW_BALANCE_THRESHOLD_USD && !_alerted.has(tenantId)) {
+    _alerted.add(tenantId);
     await notifyLowBalance(tenantId, balanceUsd);
   }
 }
 
-module.exports = { checkAndAlertBalance };
+function _resetAlertsForTesting() { _alerted.clear(); }
+
+module.exports = { checkAndAlertBalance, _resetAlertsForTesting };

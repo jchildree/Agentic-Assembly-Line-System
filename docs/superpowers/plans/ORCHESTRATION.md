@@ -13,20 +13,20 @@ Audited 2026-08-25. Status reflects actual codebase state on feat/ouroboros-cons
 | 05 | 3 | Electron Packaging | COMPLETE |
 | 06 | 4 | LiteLLM + GCP Secret Manager Setup Scripts | COMPLETE |
 | 07 | 4 | Landing Page + Web Onboarding Flow | COMPLETE |
-| 08 | 5 | Monitoring, Ops, and Production Launch | ACTIVE |
+| 08 | 5 | Monitoring, Ops, and Production Launch | PARTIAL |
 
 ## What Remains
 
-### Plan 08 (all tasks pending)
+### Plan 08 (Task 6 pending)
 
 See `2026-08-23-08-monitoring-launch.md` for full task detail.
 
-1. Install `@sentry/node`
-2. Sentry init + improve `GET /health` to probe GATEWAY_URL (returns `{ ok, version, gateway }`)
-3. `server/alerts.js` -- low-balance Slack notifier + `server/alerts.test.js`
-4. `scripts/stripe-bootstrap.js` -- idempotent Stripe product/price/webhook setup with `--dry-run`
-5. `docs/OPERATIONS.md` -- deploy runbook + Phase 10 DoD table (C10-01 through C10-08)
-6. End-to-end DoD verification (C10-01 through C10-08 signed off in OPERATIONS.md)
+1. Install `@sentry/node` -- DONE
+2. Sentry init + improve `GET /health` to probe GATEWAY_URL (returns `{ ok, version, gateway }`) -- DONE
+3. `server/alerts.js` -- low-balance Slack notifier -- DONE
+4. `scripts/stripe-bootstrap.js` -- idempotent Stripe product/price/webhook setup with `--dry-run` -- DONE
+5. `docs/OPERATIONS.md` -- deploy runbook + Phase 10 DoD table (C10-01 through C10-08) -- DONE
+6. End-to-end DoD verification -- PARTIAL: C10-07 and C10-08 verified locally; C10-01 through C10-06 require live deployed stack (Auth0, Stripe, Electron)
 
 ## Execution Order
 

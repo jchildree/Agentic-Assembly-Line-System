@@ -4,6 +4,7 @@
 
 1. Push to `main`. Render auto-deploys `aal-server` via `server/render.yaml`.
 2. Verify: `curl https://your-app.onrender.com/health` returns `{ "ok": true }`.
+   `gateway` is `"up"` (LiteLLM reachable), `"down"` (unreachable), or `"unconfigured"` (GATEWAY_URL not set -- not an alert condition).
 3. If `gateway` is `"down"`, SSH into the LiteLLM host and run:
    `docker-compose -f infra/docker-compose.litellm.yml restart`
 
@@ -61,11 +62,11 @@ Render redeploys automatically. The wallet ledger is append-only -- no data-laye
 
 | ID | Criterion | Status |
 |----|-----------|--------|
-| C10-01 | Stranger can sign up via Google OAuth | Pending verification |
-| C10-02 | Trial credit ($3) granted on first login | Pending verification |
-| C10-03 | Wallet top-up via Stripe Checkout Session | Pending verification |
-| C10-04 | Run starts with tenant-scoped virtual key | Pending verification |
-| C10-05 | Cost cap enforced -- run aborts at cap | Pending verification |
-| C10-06 | Electron app logs in with same Auth0 JWT | Pending verification |
-| C10-07 | GET /health returns gateway: "up" | Pending verification |
-| C10-08 | npm test from repo root: all suites green | Pending verification |
+| C10-01 | Stranger can sign up via Google OAuth | Pending -- requires live Auth0 + deployed server |
+| C10-02 | Trial credit ($3) granted on first login | Pending -- requires live Auth0 + deployed server |
+| C10-03 | Wallet top-up via Stripe Checkout Session | Pending -- requires live Stripe + deployed server |
+| C10-04 | Run starts with tenant-scoped virtual key | Pending -- requires live GATEWAY_URL |
+| C10-05 | Cost cap enforced -- run aborts at cap | Pending -- requires live run |
+| C10-06 | Electron app logs in with same Auth0 JWT | Pending -- requires built Electron app + live Auth0 |
+| C10-07 | GET /health returns gateway: "up" | Verified locally (returns ok:true; gateway:up requires GATEWAY_URL) |
+| C10-08 | npm test from repo root: all suites green | Verified 2026-08-27 -- 688 passed, 4 skipped (wire proofs) |

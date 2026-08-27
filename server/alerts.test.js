@@ -1,7 +1,8 @@
 'use strict';
-const { checkAndAlertBalance } = require('./alerts');
+const { checkAndAlertBalance, _resetAlertsForTesting } = require('./alerts');
 
 describe('checkAndAlertBalance', () => {
+  beforeEach(() => _resetAlertsForTesting());
   it('does not throw when OPERATOR_SLACK_URL is unset', async () => {
     delete process.env.OPERATOR_SLACK_URL;
     await expect(checkAndAlertBalance('tenant-1', 1.50)).resolves.not.toThrow();
