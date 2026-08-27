@@ -3,6 +3,11 @@ const { Issuer } = require('openid-client');
 
 let _client = null;
 
+function expiresIn(tokens) {
+  if (!tokens.expires_in) console.warn('[auth] expires_in missing from Auth0 response, defaulting to 3600s');
+  return tokens.expires_in || 3600;
+}
+
 async function getClient() {
   if (_client) return _client;
   const issuer = await Issuer.discover('https://' + process.env.AUTH0_DOMAIN + '/');
@@ -26,7 +31,7 @@ async function exchangeCode(code, codeVerifier) {
   return {
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token || null,
-    expiresAt: Date.now() + (tokens.expires_in || 3600) * 1000,
+    expiresAt: Date.now() + expiresIn(tokens) * 1000,
   };
 }
 
@@ -36,7 +41,7 @@ async function refreshAccessToken(refreshToken) {
   return {
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token || refreshToken,
-    expiresAt: Date.now() + (tokens.expires_in || 3600) * 1000,
+    expiresAt: Date.now() + expiresIn(tokens) * 1000,
   };
 }
 

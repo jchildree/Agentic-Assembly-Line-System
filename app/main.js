@@ -335,7 +335,7 @@ app.whenReady().then(() => {
         if (e.isDirectory()) {
           results = results.concat(walk(full, rel));
         } else if (e.name.endsWith('.md') || e.name.endsWith('.yml') || e.name.endsWith('.yaml')) {
-          results.push({ path: rel, fullPath: full, size: fs.statSync(full).size });
+          try { results.push({ path: rel, fullPath: full, size: fs.statSync(full).size }); } catch { /* file vanished */ }
         }
       }
       return results;
@@ -386,8 +386,12 @@ app.whenReady().then(() => {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false, error: body.error || 'Server error ' + res.status };
       if (body.checkoutUrl) {
-        shell.openExternal(body.checkoutUrl);
-        return { ok: true, checkoutUrl: body.checkoutUrl };
+        try {
+          await shell.openExternal(body.checkoutUrl);
+          return { ok: true, checkoutUrl: body.checkoutUrl };
+        } catch (openErr) {
+          return { ok: false, error: 'Failed to open browser: ' + openErr.message, url: body.checkoutUrl };
+        }
       }
       return { ok: true };
     } catch (err) {

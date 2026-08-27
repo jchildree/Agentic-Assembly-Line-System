@@ -29,7 +29,7 @@ function initUpdater() {
     });
   });
 
-  autoUpdater.checkForUpdates().catch(() => {});
+  autoUpdater.checkForUpdates().catch(err => console.error('[updater] checkForUpdates failed:', err.message));
 }
 
 module.exports = { initUpdater };

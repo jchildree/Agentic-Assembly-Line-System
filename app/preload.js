@@ -64,9 +64,10 @@ contextBridge.exposeInMainWorld('aal', {
     writeText: (text) => ipcRenderer.invoke('clipboard:write', text),
   },
   wallet: {
-    topup: (amountUsd) => {
-      const jwt = cachedAuth0Token;
-      return ipcRenderer.invoke('wallet:topup', { amountUsd, jwt });
+    topup: async (amountUsd) => {
+      const shaped = await ipcRenderer.invoke('auth:getToken');
+      if (shaped && shaped.jwt) cachedAuth0Token = shaped.jwt;
+      return ipcRenderer.invoke('wallet:topup', { amountUsd, jwt: shaped && shaped.jwt });
     },
     balance: () => ipcRenderer.invoke('ledger:read'),
   },

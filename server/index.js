@@ -146,7 +146,7 @@ async function main() {
         const filePath = pathname === '/web' || pathname === '/web/'
           ? path.join(webRoot, 'index.html')
           : path.join(webRoot, pathname.slice(5) || 'index.html');
-        if (!filePath.startsWith(webRoot)) return send(res, 403, 'forbidden');
+        if (!path.resolve(filePath).startsWith(path.resolve(webRoot) + path.sep)) return send(res, 403, 'forbidden');
         try {
           const data = require('fs').readFileSync(filePath);
           const ext = path.extname(filePath);
