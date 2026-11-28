@@ -1,0 +1,80 @@
+.oc-inspector {
+  width: 340px;
+  min-width: 340px;
+  border-left: 1px solid var(--oc-border);
+  background: var(--oc-bg-rail);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--oc-font-mono);
+  overflow: hidden;
+}
+
+.oc-insp-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  height: 32px;
+  border-bottom: 1px solid var(--oc-border);
+  flex-shrink: 0;
+}
+
+.oc-insp-kicker {
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  flex-shrink: 0;
+}
+
+.oc-insp-name {
+  font-family: var(--oc-font-display);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--oc-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-insp-spacer {
+  flex: 1;
+}
+
+.oc-insp-status {
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+.oc-insp-stream {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 0 0;
+}
+
+.oc-insp-stream-label {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--oc-label);
+  padding: 0 14px 6px;
+  flex-shrink: 0;
+}
+
+.oc-insp-log {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--oc-bg-log);
+  border-top: 1px solid var(--oc-border);
+  padding: 6px 0;
+}
+
+.oc-insp-log-line {
+  font-size: 10px;
+  line-height: 1.65;
+  padding: 0 10px;
+  word-break: break-word;
+}
+
+.oc-insp-log-empty {
+  color: var(--oc-faint);
+}

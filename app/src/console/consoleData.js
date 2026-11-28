@@ -1,0 +1,81 @@
+// Static reference data transcribed verbatim from
+// docs/design_handoff_ouroboros_console/Ouroboros Console.dc.html (script block).
+// Design copy keeps its original typography (em-dashes, curly quotes, middots).
+
+export const AG = {
+  orchestrator: { name: 'Orchestrator', kicker: 'STATE MACHINE', provider: 'Node.js · local', color: '#8A8AB0',
+    role: 'Owns the run state machine, adapter lifecycle, cost reporting and the vault write-gate. It runs no inference itself — it only choreographs the three lanes and sets AAL_AGENT_ID for the ACL hook.',
+    write: '{slug}/handover/**  ·  _metadata.yml', read: '**  (everything)' },
+  input: { name: 'Input AI', kicker: 'REQUIREMENTS', provider: 'Gemini · TBD (ADR-001A)', color: '#00D4FF',
+    role: 'Gathers requirements, writes docs / ADRs / designs, maintains the vault and asks the Owner clarifying questions under a per-phase question budget.',
+    write: 'memory/input/**  ·  {slug}/memory/input/**', read: 'memory/**  ·  {slug}/docs/**  ·  handover/**' },
+  build: { name: 'Build AI', kicker: 'IMPLEMENTATION', provider: 'Claude · Claude Code', color: '#39B549',
+    role: 'Reads the Input handover, scaffolds folders lazily and writes code in the Input-declared languages only. No scope creep, no unrequested files.',
+    write: 'memory/build/**  ·  {slug}/memory/build/**', read: 'memory/input/**  ·  memory/build/**  ·  {slug}/docs/**' },
+  qa: { name: 'QA AI', kicker: 'CURMUDGEON REVIEW', provider: 'OpenAI · GPT', color: '#9B6BE7',
+    role: 'Reviews Build against Input in curmudgeon mode, files categorized reports and gates the phase transition. Its private memory is ACL-isolated so it never softens.',
+    write: 'memory/qa/**  (private, ACL)  ·  {slug}/docs/**', read: '{slug}/memory/**  ·  docs/**  ·  handover/**' },
+  uat: { name: 'UAT Create', kicker: 'ACCEPTANCE PACKAGING', provider: 'Local · scripted', color: '#FFB300',
+    role: 'Packages user-acceptance scripts, runs the UAT loop and prepares an Owner hand-off the human can open with zero extra context in under fifteen minutes.',
+    write: '{slug}/uat/**', read: '{slug}/docs/**  ·  handover/**' },
+  owner: { name: 'Owner UAT', kicker: 'HUMAN GATE', provider: 'Joseph Childree', color: '#1E9AFF',
+    role: 'Executes the UAT package, ratifies ADRs and signs off pass / fail. The human stays in this loop on purpose — AI-driven UAT is explicitly out of scope for v1.0.',
+    write: 'ADR ratification  ·  UAT sign-off', read: '{slug}/uat/**  ·  docs/**' },
+  vault: { name: 'Obsidian Vault', kicker: 'LLM WIKI · SHARED MEMORY', provider: 'Markdown + YAML · git', color: '#39B549',
+    role: 'The single shared state substrate. Per-lane write-scopes are enforced by vault-acl.js reading .vault-acl.json, so no agent can ever step outside its lane.',
+    write: 'memory/{input,build,qa}/  ·  {slug}/memory/**', read: 'ACL-gated per agent' }
+};
+
+export const EDGES = [
+  'M360 110 A210 210 0 0 1 542 215',
+  'M542 215 A210 210 0 0 1 542 425',
+  'M542 425 A210 210 0 0 1 360 530',
+  'M360 530 A210 210 0 0 1 178 425',
+  'M178 425 A210 210 0 0 1 178 215',
+  'M178 215 A210 210 0 0 1 360 110'
+];
+
+export const NODE_POS = {
+  orchestrator: [360, 110], input: [542, 215], build: [542, 425],
+  qa: [360, 530], uat: [178, 425], owner: [178, 215], vault: [360, 320]
+};
+
+export const NODE_BORDERS = {
+  orchestrator: '#3A3A55', input: '#14384A', build: '#1B3A22',
+  qa: '#2A1E45', uat: '#3A2E10', owner: '#143050'
+};
+
+export const RAIL_DEF = [
+  { id: 'canvas', glyph: '◈', label: 'Canvas', tint: '#39B549' },
+  { id: 'memories', glyph: '▤', label: 'Memory', tint: '#00D4FF' },
+  { id: 'bots', glyph: '▚', label: 'Bots', tint: '#9B6BE7' },
+  { id: 'chats', glyph: '▭', label: 'Chats', tint: '#1E9AFF' },
+  { id: 'files', glyph: '▧', label: 'Files', tint: '#FFB300' },
+  { id: 'costs', glyph: '$', label: 'Costs', tint: '#39B549' }
+];
+
+export const MODULE_TITLES = {
+  canvas: ['Assembly Line', 'Live run topology · NGON Update'],
+  memories: ['Memory', 'LLM Wiki · Obsidian vault'],
+  bots: ['Bots', 'Provider lane configuration'],
+  chats: ['Chats', 'Steer an agent directly'],
+  files: ['Files', 'Work directory · NGON Update'],
+  costs: ['Costs', 'Spend & cap enforcement'],
+  settings: ['Config', 'Appearance & governance']
+};
+
+export const VAULT_ZONES = [
+  { path: 'memory/input/', color: '#00D4FF', write: 'input+build', read: 'all' },
+  { path: 'memory/build/', color: '#39B549', write: 'build', read: 'input+build+qa' },
+  { path: 'memory/qa/', color: '#9B6BE7', write: 'qa only 🔒', read: 'qa only' },
+  { path: '{slug}/memory/input/', color: '#00D4FF', write: 'input', read: 'all' },
+  { path: '{slug}/handover/', color: '#8A8AB0', write: 'orchestrator', read: 'all' },
+  { path: '{slug}/docs/', color: '#FFB300', write: 'input+qa', read: 'all' }
+];
+
+export const BOT_CARDS = [
+  { key: 'input', lane: 'INPUT LANE', name: 'Gemini', model: 'gemini · perMIn $0.075', color: '#00D4FF', border: '#14384A', pillBg: '#08161C', rin: '$0.075', rout: '$0.300' },
+  { key: 'build', lane: 'BUILD LANE', name: 'Claude', model: 'claude · Claude Code', color: '#39B549', border: '#1B3A22', pillBg: '#0A1810', rin: '$0.003', rout: '$0.015' },
+  { key: 'qa', lane: 'QA LANE', name: 'OpenAI', model: 'gpt · curmudgeon', color: '#9B6BE7', border: '#2A1E45', pillBg: '#140C24', rin: '$0.005', rout: '$0.015' }
+];
+

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up -- Agentic Assembly Line</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="container">
+    <a href="index.html" class="nav-brand">AAL</a>
+  </nav>
+  <div class="container" style="max-width:480px;margin-top:80px;">
+    <div class="card">
+      <h2>Create your account</h2>
+      <p style="font-size:14px;color:var(--text-2);margin-bottom:24px;">
+        Sign up with Google. You get $3 trial credit on first login.
+      </p>
+      <button class="btn btn-primary" style="width:100%;" id="loginBtn">
+        Continue with Google
+      </button>
+      <p style="font-size:12px;color:var(--muted);margin-top:16px;text-align:center;">
+        Already have an account? <a href="signup.html">Log in</a>
+      </p>
+    </div>
+  </div>
+  <script src="/web/config.js" onerror="void 0"></script>
+  <script>
+    if (!window.AAL_CONFIG) {
+      window.AAL_CONFIG = { auth0Domain: '', auth0ClientId: '', auth0Audience: '', apiBase: '' };
+    }
+  </script>
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('loginBtn').addEventListener('click', startLogin);
+    var token = getAccessToken();
+    if (token) window.location.href = 'dashboard.html';
+  </script>
+</body>
+</html>

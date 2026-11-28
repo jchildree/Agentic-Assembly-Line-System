@@ -13,6 +13,7 @@ const { debitWallet } = require('./wallet');
 const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
 const { synthesizeBuildIssueHandover } = require('./build-issue-handover');
 const { isAuthError } = require('./auth-error');
+const { loadSkillsForState } = require('./skill-dispatcher');
 
 // Format USD for owner-facing messages. Sub-cent amounts get 4 decimals so a
 // real-but-tiny run cost is not displayed as "$0.00" (Phase 09 / issue #21).
@@ -158,7 +159,9 @@ async function executeRun({
       let result;
       let adapterErr = null;
       try {
-        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, runsDir, logsDir, workDir, autoAcceptPermissions, agentCfg: agentSettings[agentId] || {} });
+        const skillsRoot = path.join(process.cwd(), '.claude', 'skills');
+        const skillContext = loadSkillsForState(state, skillsRoot);
+        result = await adapter.runAgent({ handoverFilePath: envelopePath, runId, agentId, projectSlug, runsDir, logsDir, workDir, autoAcceptPermissions, agentCfg: agentSettings[agentId] || {}, skillContext });
       } catch (err) {
         adapterErr = err;
       } finally {

@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: aal-server
+    runtime: node
+    plan: starter
+    buildCommand: npm install && npm run build:web
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH0_DOMAIN
+        sync: false
+      - key: AUTH0_CLIENT_ID
+        sync: false
+      - key: AUTH0_CLIENT_SECRET
+        sync: false
+      - key: AUTH0_AUDIENCE
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: GATEWAY_URL
+        sync: false
+      - key: OPERATOR_SLACK_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: RUNS_DIR
+        value: /opt/render/project/src/runs
+      - key: WALLET_SERVER_URL
+        value: http://localhost:3000

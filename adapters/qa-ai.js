@@ -51,7 +51,8 @@ const MEDIA_SYSTEM_PROMPT = [
   '{"action":"qa-image","prompt":"a minimalist red banner with white sans-serif text reading SALE","size":"1024x1024","n":1}'
 ].join('\n');
 
-function createChatInterface(client, modelName, { logRetry = null } = {}) {
+function createChatInterface(client, modelName, { logRetry = null, systemPromptExtra = '' } = {}) {
+  const systemContent = systemPromptExtra ? SYSTEM_PROMPT + systemPromptExtra : SYSTEM_PROMPT;
   return createRetryChatInterface(
     (messages) => client.chat.completions.create({ model: modelName, messages }),
     {
@@ -61,7 +62,7 @@ function createChatInterface(client, modelName, { logRetry = null } = {}) {
         return { input_tokens: raw.prompt_tokens || 0, output_tokens: raw.completion_tokens || 0 };
       },
       exhaustedMessage: 'QA AI: OpenAI API retries exhausted',
-      systemMessage: { role: 'system', content: SYSTEM_PROMPT },
+      systemMessage: { role: 'system', content: systemContent },
       logRetry
     }
   );
@@ -90,7 +91,7 @@ const OPENAI_EFFORT_MODELS = {
   Thinking: 'o3-mini',
 };
 
-async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {} }) {
+async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, skillContext = '' }) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY env var required for QA AI adapter');
 
@@ -132,7 +133,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
     });
   }
 
-  const chat = createChatInterface(client, modelName, { logRetry });
+  const chat = createChatInterface(client, modelName, { logRetry, systemPromptExtra: skillContext });
   return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath, workDir: workDir || null });
 }
 

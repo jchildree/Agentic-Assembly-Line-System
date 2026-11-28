@@ -76,4 +76,48 @@ function createGatewayAdapter(litellmClient, options = {}) {
   return { mintVirtualKey, chatCompletion, resyncBudget, options };
 }
 
-module.exports = { scrubSecrets, createGatewayAdapter };
+function createLiteLLMClient(gatewayUrl, masterKey) {
+  async function httpPost(path, body, authKey) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    try {
+      const res = await fetch(gatewayUrl + path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + (authKey || masterKey),
+        },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        const err = await res.text().catch(() => String(res.status));
+        throw new Error('LiteLLM ' + path + ' failed: ' + err);
+      }
+      return res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function generateKey({ keyAlias, maxBudget }) {
+    return httpPost('/key/generate', { key_alias: keyAlias, user_id: keyAlias, max_budget: maxBudget });
+  }
+
+  async function updateKey({ key, maxBudget }) {
+    return httpPost('/key/update', { key, max_budget: maxBudget });
+  }
+
+  const chat = {
+    completions: {
+      async create(payload) {
+        const { apiKey, ...rest } = payload;
+        return httpPost('/chat/completions', rest, apiKey);
+      },
+    },
+  };
+
+  return { generateKey, updateKey, chat };
+}
+
+module.exports = { scrubSecrets, createGatewayAdapter, createLiteLLMClient };
