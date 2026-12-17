@@ -7,6 +7,8 @@
   },
   "scripts": {
     "test": "jest",
+    "db:migrate": "node scripts/migrate.js up",
+    "db:status": "node scripts/migrate.js status",
     "test:wire": "jest --testPathPattern=wire-proof",
     "check:pins": "node scripts/check-pins.js",
     "validate:handover": "jest --testPathPattern=handover-producer --no-coverage",
@@ -29,6 +31,7 @@
     "minimatch": "^10.0.1",
     "openai": "4.77.0",
     "openid-client": "^6.8.7",
+    "pg": "^8.23.1",
     "stripe": "^22.2.2"
   },
   "devDependencies": {
