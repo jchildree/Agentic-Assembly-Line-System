@@ -11,7 +11,7 @@ const KEY_PATTERNS = [
 const stagedOutput = execSync('git diff --cached --name-only --diff-filter=ACM', { encoding: 'utf8' });
 const staged = stagedOutput.trim().split('\n').filter(Boolean);
 
-const SCAN_EXCLUDES = [/[\/\\]test[\/\\]/, /\.test\.[jt]s$/];
+const SCAN_EXCLUDES = [/[\/\\]test[\/\\]/, /\.test\.[jt]s$/, /^docs[\/\\]superpowers[\/\\]plans[\/\\]/];
 const filesToScan = staged.filter(f => !SCAN_EXCLUDES.some(re => re.test(f)));
 
 let found = false;

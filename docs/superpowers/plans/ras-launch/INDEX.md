@@ -1,0 +1,180 @@
+# Launch Readiness - Orchestration Index
+
+Source: ADR-0002 (scope), ADR-0003 (decomposition decisions). 34 leaf plans, 7 sections.
+All paths below are relative to `docs/superpowers/plans/ras-launch/`.
+Run order is by wave. Plans inside one lane are SEQUENTIAL because they edit the same file.
+Plans in different lanes of the same wave are parallel-safe unless a collision is listed.
+
+## Leaf plans
+
+| ID | Plan | Section |
+|----|------|---------|
+| H1 | s7-repo-docs-hygiene.md | s7 |
+| M1 | s3-neon-data-billing/money-pricing-audit/money-micros-and-pricing/micro-dollar-helpers.md | s3 |
+| M2 | s3-neon-data-billing/money-pricing-audit/money-micros-and-pricing/pricing-truth-audit.md | s3 |
+| M3 | s3-neon-data-billing/money-pricing-audit/margin-debit-consistency.md | s3 |
+| D1 | s3-neon-data-billing/storage-interface-schema/storage-interface-file-backend.md | s3 |
+| D2 | s3-neon-data-billing/storage-interface-schema/neon-schema-migrations.md | s3 |
+| D3 | s3-neon-data-billing/postgres-backend-wallet/pg-pool-wallet-ledger.md | s3 |
+| D4 | s3-neon-data-billing/postgres-backend-wallet/pg-tenant-stripe-runs-store/tenant-stripe-mapping.md | s3 |
+| D5 | s3-neon-data-billing/postgres-backend-wallet/pg-tenant-stripe-runs-store/runs-repository.md | s3 |
+| D6 | s3-neon-data-billing/postgres-backend-wallet/pg-contract-concurrency-tests.md | s3 |
+| D7 | s3-neon-data-billing/server-wiring-data-migration/storage-factory-consumers/storage-contract-and-factory.md | s3 |
+| D8 | s3-neon-data-billing/server-wiring-data-migration/storage-factory-consumers/debit-idempotency-key-design.md | s3 |
+| D9 | s3-neon-data-billing/server-wiring-data-migration/storage-factory-consumers/webhook-and-api-rewire.md | s3 |
+| D10 | s3-neon-data-billing/server-wiring-data-migration/flat-file-migration-script.md | s3 |
+| D11 | s3-neon-data-billing/server-wiring-data-migration/health-env-render-config.md | s3 |
+| E1 | s3-neon-data-billing/server-wiring-data-migration/e2e-billing-integration-test/stripe-webhook-replay-harness.md | s3 |
+| E2 | s3-neon-data-billing/server-wiring-data-migration/e2e-billing-integration-test/run-debit-idempotency-and-balance-guard.md | s3 |
+| E3 | s3-neon-data-billing/server-wiring-data-migration/e2e-billing-integration-test/migration-dry-run-zero-drift.md | s3 |
+| S1a | s1-server-consolidation/edge-port/web-health-static.md | s1 |
+| S1b | s1-server-consolidation/edge-port/jwks-auth.md | s1 |
+| S1c | s1-server-consolidation/edge-port/auth-exchange-routes.md | s1 |
+| S1d | s1-server-consolidation/edge-port/alerts-list-runs-sentry.md | s1 |
+| S1e | s1-server-consolidation/adapters-runs-cleanup/adapter-factory.md | s1 |
+| S1f | s1-server-consolidation/adapters-runs-cleanup/run-wiring-verification.md | s1 |
+| S1g | s1-server-consolidation/adapters-runs-cleanup/delete-server-and-deploy-config.md | s1 |
+| X1 | s2-security-hardening.md | s2 |
+| I1 | s4-deploy-infra.md | s4 |
+| W1 | s5-web-client.md | s5 |
+| A1 | s6-desktop-release/app-hardening-config.md | s6 |
+| A2 | s6-desktop-release/signing-notarization.md | s6 |
+| A3 | s6-desktop-release/update-feed-publish/desktop-updater-client.md | s6 |
+| A4 | s6-desktop-release/update-feed-publish/feed-server-and-publish.md | s6 |
+| A5 | s6-desktop-release/release-ci-download-docs/release-workflow.md | s6 |
+| A6 | s6-desktop-release/release-ci-download-docs/download-and-docs.md | s6 |
+
+## Waves
+
+Lane SERVER = every plan that edits `orchestrator/server.js` (single writer at a time).
+Order inside SERVER: S1a, S1b, S1c, S1d, S1e, S1f, X1, D9, S1g, D11, I1.
+
+| Wave | Parallel lanes | Gate to enter |
+|------|----------------|---------------|
+| 0 | H1; M1; D2; A2 | none |
+| 1 | SERVER: S1a then S1b; M2 (needs M1); D1 (needs M1); A1 (needs X1 config names, see Owner decisions) | wave 0 green |
+| 2 | SERVER: S1c, S1d, S1e, S1f; D3 (needs M1, D1, D2); M3 (needs M2); A4 (needs S1a static hook) | wave 1 green |
+| 3 | SERVER: X1; D4, D5 (need D3); D8 (needs D1, M3); A3 (needs X1) | wave 2 green |
+| 4 | SERVER: D9, D7 first if factory not yet merged; D6 (needs D3-D5); D10 (needs D7); E1 (needs D9) | wave 3 green |
+| 5 | SERVER: S1g, D11, I1; E2 (needs D8, D9); E3 (needs D10); A5 (needs A2, A4); W1 (needs S1, X1, D9) | wave 4 green |
+| 6 | A6 (needs A5, W1) | wave 5 green |
+
+D7 is the storage-factory seam. D7 must merge before D9, D10 and D11. If the order above
+puts D9 first, run D7 in the same wave ahead of it.
+
+After each wave: run `stitch` over adjacent plan pairs, then `npm test` and verify actual
+output (CLAUDE.md rule: exit 0 is not a pass).
+
+## Collision rules
+
+- `orchestrator/server.js`: SERVER lane only. Never two plans in the same wave at once.
+- `package.json`: S1c (openid-client), D2/D3 (pg), A5 (scripts), S1g (scripts). Rebase before each.
+- `render.yaml` and `Dockerfile`: owned by I1. S1g must only create the root file skeleton the
+  plan names and delete `server/`; I1 supersedes its Dockerfile and render.yaml content.
+- `orchestrator/wallet.js`: M3, E2, D3 (pg twin). Order M3, D3, E2.
+- `orchestrator/api-router.js` and `services.js`: S1f, X1, D9, E2. Order as in SERVER lane.
+- `app/main.js`: A1, A3. A1 first.
+- `.github/workflows/`: I1 (ci.yml), A5 (release-desktop.yml). Different files, parallel-safe.
+
+## Pre-execution edits (plan conflicts found during decomposition)
+
+1. X1 Task 3 creates `orchestrator/security/auth0-verifier.js`, duplicating S1b `jwks-auth`.
+   Delete X1 Task 3. X1 must reuse the S1b verifier and add only audience/issuer options.
+2. S1b makes `buildDeps` async. X1, W1 and I1 assume it is sync. Update their callers to await.
+3. S1c: `server/auth.js` uses openid-client v5 `Issuer`; installed ^6.8.7 has none. S1c Task 1
+   gates on installed exports. Do not port `server/auth.js` literally.
+4. S1g and X1 both sketch `require('../server')`. Remove; `server/` is deleted by S1g.
+5. D8 debit names (`debitWalletMicros` vs `debitWallet`) disagree across M3, D3, D8, E2.
+   Freeze one name in M3 before wave 3; D3 and D8 use it.
+6. `createStore` factory signature is not frozen. D7 defines it; D3-D5, D8-D11 consume it. Freeze
+   `{ kind, ledger, tenants, close }` and `resolveTenantByStripeCustomer`.
+7. W1 drops the Vite config (it builds the Electron app) and makes `build:web` a static check.
+   I1 Docker build must call the same script and must not assume Vite output.
+
+## Seam contracts (summary)
+
+| Producer | Consumer | Contract |
+|----------|----------|----------|
+| M1 | M2, M3, D1, D3 | `orchestrator/money-math.js` integer micro-dollar helpers (`toMicros`, `fromMicros`) |
+| M2 | M3 | `config/pricing.js` micro-USD per-model rates |
+| D1 | D3-D5, D7 | storage interface + shared contract suite |
+| D2 | D3-D5, D10 | SQL migrations + `runMigrations` |
+| D7 | D8-D11 | `createStore()` returns `{ kind, ledger, tenants, close }` |
+| S1a | A4, W1, I1 | static `/web`, `/web/config.js`, `GET /health` |
+| S1b | X1, W1 | Auth0 verifier with kid cache and refresh-on-unknown-kid |
+| A2 | A5 | `verify-signature.js`, signing-mode logic |
+| A4 | A3, A5 | release feed URL layout, `latest*.yml` rules |
+| A5 | A6 | feed format and release workflow outputs |
+
+8. M1 shipped `orchestrator/money-math.js` with `fromMicros` returning a decimal string and
+   `applyMargin(micros, marginRatio)` as micros/(1-ratio). M2 and D1 now carry SEAM OVERRIDE notes.
+   M3 still assumes `orchestrator/money-micros.js`, `isMicros` and a 1.5x multiplier `applyMargin`.
+   OPEN: decide ratio vs multiplier before wave 2 (M3). Margin multiplier 1.5 is a 33% margin ratio.
+
+## Owner decisions required before or during execution
+
+1. Debit idempotency key: plan sets `runId:phase:ordinal`. Confirm the re-debit rule when a
+   phase is resumed (D8).
+2. Run-start fee: default 0.5 USD in E2. Confirm amount.
+3. Postgres tenant methods and `setTier` schema assumption flagged unowned (D7). Confirm.
+4. Pricing: Claude rates were found understated 1000x. Gemini and OpenAI rates are UNVERIFIED
+   (M2 needs a live check of provider price pages). Do not charge real money until done.
+5. Update feed host: plan chooses the Render disk at `/data/releases` (R2 deferred). With Docker
+   behind Cloudflare you may prefer R2 or a bind mount. Confirm (A4).
+6. Download page: electron-builder `latest.yml` carries SHA-512, not the SHA-256 you asked for,
+   and the macOS updater artifact is `.zip` not `.dmg`. Accept or change (A6).
+7. Code-signing certificates (Windows, macOS) do not exist yet. A2 includes acquisition steps
+   with external lead time. Start now.
+8. Auth0 API (audience) and a Neon project must be provisioned before wave 3 and wave 4.
+9. Production host: Docker behind Cloudflare (your note) vs `render.yaml`. I1 builds both;
+   confirm which is primary and set Cloudflare real-client-IP header for rate limiting.
+10. `.claude/settings.json` has an uncommitted edit on this branch and global
+    `~/.claude/settings.json` edits are blocked in auto mode. H1 will not touch them; you do.
+
+## Status tracker
+
+Update after each plan. States: todo, running, done, stitched, blocked.
+
+| ID | State | Notes |
+|----|-------|-------|
+| H1 | done | wave 0, tests green (751 pass); uncommitted: no git identity |
+| M1 | done | wave 0, tests green (751 pass); uncommitted: no git identity |
+| D2 | done | wave 0, tests green (751 pass); uncommitted: no git identity |
+| A2 | done | wave 0, tests green (751 pass); uncommitted: no git identity |
+| S1a | done | wave 1, 894 tests green;  |
+| S1b | done | wave 1, 894 tests green;  |
+| M2 | done | wave 1, 894 tests green; Gemini/o3-mini/gpt-image prices UNVERIFIED |
+| D1 | done | wave 1, 894 tests green;  |
+| A1 | done | wave 1, 894 tests green; GUI smoke not run; DEFAULT_API_BASE_URL assumes /api prefix |
+| S1c | todo | |
+| S1d | todo | |
+| S1e | todo | |
+| S1f | todo | |
+| D3 | todo | |
+| M3 | todo | |
+| A4 | todo | |
+| X1 | todo | edit Task 3 first |
+| D4 | todo | |
+| D5 | todo | |
+| D8 | todo | |
+| A3 | todo | |
+| D7 | todo | |
+| D9 | todo | |
+| D6 | todo | |
+| D10 | todo | |
+| E1 | todo | |
+| S1g | todo | |
+| D11 | todo | |
+| I1 | todo | |
+| E2 | todo | |
+| E3 | todo | |
+| A5 | todo | |
+| W1 | todo | |
+| A6 | todo | |
+
+## Final verification (Step 4 of recursive-agentic-synthesis)
+
+After all plans are done and stitched: run the hosted server in Docker, load `/web`, log in via
+Auth0, top up through Stripe test mode, run a pipeline with real adapters on a stub budget, confirm
+wallet debit and tenant isolation with two accounts, install the signed desktop build, and check
+auto-update against the feed. Compare against ADR-0002. Each mismatch gets a targeted re-plan.
