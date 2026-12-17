@@ -2,9 +2,11 @@
 // Attaches the JWT bearer on every call; has no concept of a provider key.
 // ESM export (browser-safe); babel down-compiles to CommonJS for the tests.
 
+import { assertApiBaseUrl } from './baseUrl';
+
 export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
   if (typeof fetch !== 'function') throw new Error('fetch is required (injected)');
-  if (typeof baseUrl !== 'string' || !baseUrl) throw new Error('baseUrl is required');
+  const base = assertApiBaseUrl(baseUrl);
   if (typeof getToken !== 'function') throw new Error('getToken is required');
 
   async function call(path, { method = 'GET', body } = {}) {
@@ -15,7 +17,7 @@ export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
     if (typeof token !== 'string' || token.length === 0) {
       throw new Error('getToken must return a non-empty JWT string');
     }
-    const res = await fetch(baseUrl + path, {
+    const res = await fetch(base + path, {
       method,
       headers: {
         Authorization: 'Bearer ' + token,

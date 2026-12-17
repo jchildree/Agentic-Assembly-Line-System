@@ -31,3 +31,16 @@ test('tokens are scoped by account -- one tenant cannot read another\'s token', 
   expect(await kc.getRefreshToken('tenant-b')).toBe(null);
   expect(await kc.getRefreshToken('tenant-a')).toBe('rt-a');
 });
+
+test('storeRefreshToken propagates SECURE_STORAGE_UNAVAILABLE instead of swallowing it', () => {
+  const { createFileKeytar } = require('./fileKeytar');
+  const keytar = createFileKeytar({
+    safeStorage: { isEncryptionAvailable: () => false },
+    filePath: 'k.json',
+    fs: { readFileSync() { throw new Error('ENOENT'); }, writeFileSync() {} },
+  });
+  const kc = createKeychain(keytar);
+  let caught = null;
+  try { kc.storeRefreshToken('u', 'rt'); } catch (e) { caught = e; }
+  expect(caught && caught.code).toBe('SECURE_STORAGE_UNAVAILABLE');
+});

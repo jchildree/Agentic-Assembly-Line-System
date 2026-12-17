@@ -45,3 +45,10 @@ test('createBackendClient validates injected deps', () => {
   expect(() => createBackendClient({ fetch: () => {}, getToken: () => 'x' })).toThrow(/baseUrl/i);
   expect(() => createBackendClient({ fetch: () => {}, baseUrl: 'https://api.test' })).toThrow(/getToken/i);
 });
+
+test('createBackendClient rejects a non-https remote base URL before any request', () => {
+  const fetch = jest.fn();
+  expect(() => createBackendClient({ fetch, baseUrl: 'http://example.com/api', getToken: () => 'jwt' }))
+    .toThrow(/https/);
+  expect(fetch).not.toHaveBeenCalled();
+});

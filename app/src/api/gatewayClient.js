@@ -3,9 +3,11 @@
 // virtual key. All provider calls happen server-side behind the gateway.
 // ESM export (browser-safe); babel down-compiles to CommonJS for the tests.
 
+import { assertApiBaseUrl } from './baseUrl';
+
 export function createGatewayClient({ fetch, gatewayUrl, getToken } = {}) {
   if (typeof fetch !== 'function') throw new Error('fetch is required (injected)');
-  if (typeof gatewayUrl !== 'string' || !gatewayUrl) throw new Error('gatewayUrl is required');
+  const base = assertApiBaseUrl(gatewayUrl);
   if (typeof getToken !== 'function') throw new Error('getToken is required');
 
   async function chat(payload) {
@@ -16,7 +18,7 @@ export function createGatewayClient({ fetch, gatewayUrl, getToken } = {}) {
     if (typeof token !== 'string' || token.length === 0) {
       throw new Error('getToken must return a non-empty JWT string');
     }
-    const res = await fetch(gatewayUrl + '/v1/chat/completions', {
+    const res = await fetch(base + '/v1/chat/completions', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + token,

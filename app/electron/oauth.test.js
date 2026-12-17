@@ -111,3 +111,139 @@ describe('createOAuthFlow', () => {
     await expect(flow.refresh('nobody')).rejects.toThrow(/no stored refresh token/i);
   });
 });
+
+const http = require('http');
+const net = require('net');
+const { makeAwaitRedirect } = require('./loopback');
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.on('error', reject);
+    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+  });
+}
+
+function hit(port, pathAndQuery) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ host: '127.0.0.1', port, path: pathAndQuery, agent: false }, (res) => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+  });
+}
+
+test('the redirect listener is armed before the browser is opened', async () => {
+  const awaitRedirect = jest.fn(async (state) => ({ code: 'c', state }));
+  let armedAtOpen = null;
+  const flow = createOAuthFlow({
+    fetch: mockFetch({ access_token: 'jwt', expires_in: 60 }),
+    openBrowser: async () => { armedAtOpen = awaitRedirect.mock.calls.length; },
+    awaitRedirect,
+    keychain: mockKeychain(),
+    config,
+    makeState: () => 'st',
+  });
+  await flow.login('u');
+  expect(armedAtOpen).toBe(1);
+});
+
+describe('loopback integration failure paths (real 127.0.0.1 listener)', () => {
+  function flowWithLoopback(port, hitPath, fetch, keychain, timeoutMs) {
+    let server;
+    const awaitRedirect = makeAwaitRedirect(port, {
+      createServer: (h) => (server = http.createServer(h)),
+      ...(timeoutMs ? { timeoutMs } : {}),
+    });
+    return createOAuthFlow({
+      fetch,
+      openBrowser: async () => {
+        await new Promise((r) => (server ? (server.listening ? r() : server.once('listening', r)) : setImmediate(r)));
+        if (hitPath) await hit(port, hitPath);
+      },
+      awaitRedirect,
+      keychain,
+      config: { ...config, redirectUri: `http://127.0.0.1:${port}/callback` },
+      makeState: () => 'expected-state',
+    });
+  }
+
+  test('state mismatch on the real loopback is rejected before any token exchange', async () => {
+    const port = await freePort();
+    const fetch = mockFetch({ access_token: 'jwt' });
+    const keychain = mockKeychain();
+    const flow = flowWithLoopback(port, '/callback?code=stolen&state=attacker-state', fetch, keychain);
+    await expect(flow.login('u')).rejects.toThrow(/state mismatch/i);
+    expect(fetch.calls.length).toBe(0);
+    expect(keychain.storeRefreshToken).not.toHaveBeenCalled();
+  });
+
+  test('a callback with a missing state is rejected as a state mismatch', async () => {
+    const port = await freePort();
+    const fetch = mockFetch({ access_token: 'jwt' });
+    const keychain = mockKeychain();
+    const flow = flowWithLoopback(port, '/callback?code=stolen', fetch, keychain);
+    await expect(flow.login('u')).rejects.toThrow(/state mismatch/i);
+    expect(fetch.calls.length).toBe(0);
+  });
+
+  test('no callback before the timeout rejects login and exchanges nothing', async () => {
+    const port = await freePort();
+    const fetch = mockFetch({ access_token: 'jwt' });
+    const keychain = mockKeychain();
+    const flow = flowWithLoopback(port, null, fetch, keychain, 50);
+    await expect(flow.login('u')).rejects.toThrow(/auth timeout/);
+    expect(fetch.calls.length).toBe(0);
+    expect(keychain.storeRefreshToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('API audience', () => {
+  const audienced = { ...config, audience: 'https://api.greensidegaming.test/' };
+
+  test('buildAuthUrl includes audience when configured and omits it otherwise', () => {
+    const withAud = new URL(buildAuthUrl({ ...audienced, codeChallenge: 'c', state: 's' }));
+    expect(withAud.searchParams.get('audience')).toBe('https://api.greensidegaming.test/');
+    const without = new URL(buildAuthUrl({ ...config, codeChallenge: 'c', state: 's' }));
+    expect(without.searchParams.has('audience')).toBe(false);
+  });
+
+  test('with audience configured, login returns the access token JWT, not the id_token', async () => {
+    const flow = createOAuthFlow({
+      fetch: mockFetch({ access_token: 'api-access-jwt', id_token: 'id-jwt', expires_in: 60 }),
+      openBrowser: async () => {},
+      awaitRedirect: async (state) => ({ code: 'c', state }),
+      keychain: mockKeychain(),
+      config: audienced,
+      now: () => 0,
+      makeState: () => 'st',
+    });
+    await expect(flow.login('u')).resolves.toEqual({ jwt: 'api-access-jwt', expiresAt: 60000 });
+  });
+
+  test('with audience configured and no access_token, login fails closed', async () => {
+    const flow = createOAuthFlow({
+      fetch: mockFetch({ id_token: 'id-jwt', expires_in: 60 }),
+      openBrowser: async () => {},
+      awaitRedirect: async (state) => ({ code: 'c', state }),
+      keychain: mockKeychain(),
+      config: audienced,
+      makeState: () => 'st',
+    });
+    await expect(flow.login('u')).rejects.toThrow(/non-empty jwt/);
+  });
+
+  test('without audience, login keeps preferring the id_token (existing behavior)', async () => {
+    const flow = createOAuthFlow({
+      fetch: mockFetch({ access_token: 'at', id_token: 'id-jwt', expires_in: 60 }),
+      openBrowser: async () => {},
+      awaitRedirect: async (state) => ({ code: 'c', state }),
+      keychain: mockKeychain(),
+      config,
+      now: () => 0,
+      makeState: () => 'st',
+    });
+    await expect(flow.login('u')).resolves.toEqual({ jwt: 'id-jwt', expiresAt: 60000 });
+  });
+});
