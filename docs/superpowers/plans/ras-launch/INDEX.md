@@ -117,6 +117,12 @@ output (CLAUDE.md rule: exit 0 is not a pass).
    runbook (cloudflared, systemd or compose); render.yaml becomes optional. A4 moved into the SERVER lane.
    Gemini adapters remapped to current models in wave 2 (pricing lane).
 
+10. Wave 2 scars for wave 3: D3 `pg-wallet.js` debit does not telescope (needs priorCumulativeMicros and
+    cumulative columns) and ledger_entries has no provider/model/token columns (needs migration 0005);
+    storage interface/file-backend must add priorCumulativeMicros; services.js/api-router still read USD
+    balanceOf; scripts/stripe-bootstrap.js prints stale /webhooks/stripe; real adapters now default, so
+    prod needs GEMINI/ANTHROPIC/OPENAI keys or AAL_ADAPTERS=stub; server/index.js still exists (S1g deletes).
+
 ## Owner decisions required before or during execution
 
 1. Debit idempotency key: plan sets `runId:phase:ordinal`. Confirm the re-debit rule when a
@@ -152,13 +158,13 @@ Update after each plan. States: todo, running, done, stitched, blocked.
 | M2 | done | wave 1, 894 tests green; Gemini/o3-mini/gpt-image prices UNVERIFIED |
 | D1 | done | wave 1, 894 tests green;  |
 | A1 | done | wave 1, 894 tests green; GUI smoke not run; DEFAULT_API_BASE_URL assumes /api prefix |
-| S1c | todo | |
-| S1d | todo | |
-| S1e | todo | |
-| S1f | todo | |
-| D3 | todo | |
-| M3 | todo | |
-| A4 | todo | |
+| S1c | done | wave 2, 1034 tests green |
+| S1d | done | wave 2, 1034 tests green |
+| S1e | done | wave 2, 1034 tests green |
+| S1f | done | wave 2, 1034 tests green |
+| D3 | done | wave 2, 1034 tests green |
+| M3 | done | wave 2, 1034 tests green |
+| A4 | done | wave 2, 1034 tests green |
 | X1 | todo | edit Task 3 first |
 | D4 | todo | |
 | D5 | todo | |
