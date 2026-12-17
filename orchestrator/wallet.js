@@ -8,7 +8,10 @@
 // float drift. Token pricing is computed elsewhere and passed in here.
 
 const { appendTenantLedgerEntry, readTenantLedger } = require('./tenant-ledger');
-const { round2, isFiniteNumber } = require('./money-math');
+const { round2, isFiniteNumber, toMicros, fromMicros } = require('./money-math');
+
+const microsToUsd = m => Number(fromMicros(m));
+const isMicros = Number.isSafeInteger;
 
 function creditWallet(baseRunsDir, tenantContext, { amountUsd, stripeRef, idemKey } = {}) {
   if (!isFiniteNumber(amountUsd) || amountUsd <= 0) {
@@ -64,23 +67,86 @@ function debitWallet(
   return balanceOf(baseRunsDir, tenantContext);
 }
 
-function balanceOf(baseRunsDir, tenantContext) {
-  const rows = readTenantLedger(baseRunsDir, tenantContext);
+function creditMicrosOf(row) {
+  return isMicros(row.amount_micros) ? row.amount_micros : toMicros(Number(row.amount_usd) || 0);
+}
+
+function debitMicrosOf(row) {
+  return isMicros(row.marked_up_micros)
+    ? row.marked_up_micros
+    : toMicros(Number(row.marked_up_price_usd) || 0);
+}
+
+function balanceOfMicros(baseRunsDir, tenantContext) {
   let total = 0;
-  for (const row of rows) {
+  for (const row of readTenantLedger(baseRunsDir, tenantContext)) {
     if (!row) continue;
     if (row.kind === 'credit') {
-      total += Number(row.amount_usd) || 0;
+      total += creditMicrosOf(row);
     } else if (row.kind === 'debit') {
-      total -= Number(row.marked_up_price_usd) || 0;
+      total -= debitMicrosOf(row);
     }
-    // Ignore rows whose kind is neither credit nor debit.
   }
-  return round2(total);
+  return total;
+}
+
+function balanceOf(baseRunsDir, tenantContext) {
+  return round2(microsToUsd(balanceOfMicros(baseRunsDir, tenantContext)));
 }
 
 function hasSufficientBalance(baseRunsDir, tenantContext, requiredUsd) {
   return balanceOf(baseRunsDir, tenantContext) >= round2(requiredUsd);
+}
+
+function creditWalletMicros(baseRunsDir, tenantContext, { amountMicros, stripeRef, idemKey } = {}) {
+  if (!isMicros(amountMicros) || amountMicros <= 0) {
+    throw new Error('amountMicros must be a positive safe integer');
+  }
+  if (typeof idemKey !== 'string' || idemKey.length === 0) {
+    throw new Error('idemKey is required (non-empty string)');
+  }
+  const rows = readTenantLedger(baseRunsDir, tenantContext);
+  if (!rows.some(row => row && row.idem_key === idemKey)) {
+    appendTenantLedgerEntry(baseRunsDir, tenantContext, {
+      kind: 'credit',
+      amount_micros: amountMicros,
+      stripe_ref: stripeRef || null,
+      idem_key: idemKey,
+    });
+  }
+  return balanceOfMicros(baseRunsDir, tenantContext);
+}
+
+function debitWalletMicros(
+  baseRunsDir,
+  tenantContext,
+  { provider, model, tokensIn, tokensOut, providerCostMicros, runId } = {},
+  marginMultiplier
+) {
+  if (!isMicros(providerCostMicros) || providerCostMicros < 0) {
+    throw new Error('providerCostMicros must be a non-negative safe integer');
+  }
+  if (!isFiniteNumber(marginMultiplier) || marginMultiplier < 1) {
+    throw new Error('marginMultiplier must be a finite number >= 1');
+  }
+  appendTenantLedgerEntry(baseRunsDir, tenantContext, {
+    kind: 'debit',
+    provider,
+    model,
+    tokens_in: tokensIn,
+    tokens_out: tokensOut,
+    provider_cost_micros: providerCostMicros,
+    marked_up_micros: Math.round(providerCostMicros * marginMultiplier),
+    run_id: runId || null,
+  });
+  return balanceOfMicros(baseRunsDir, tenantContext);
+}
+
+function hasSufficientBalanceMicros(baseRunsDir, tenantContext, requiredMicros) {
+  if (!isMicros(requiredMicros)) {
+    throw new Error('requiredMicros must be a safe integer');
+  }
+  return balanceOfMicros(baseRunsDir, tenantContext) >= requiredMicros;
 }
 
 module.exports = {
@@ -88,4 +154,8 @@ module.exports = {
   debitWallet,
   balanceOf,
   hasSufficientBalance,
+  creditWalletMicros,
+  debitWalletMicros,
+  balanceOfMicros,
+  hasSufficientBalanceMicros,
 };
