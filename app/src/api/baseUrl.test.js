@@ -1,7 +1,7 @@
 import { assertApiBaseUrl } from './baseUrl';
 
 test('accepts https and strips trailing slashes', () => {
-  expect(assertApiBaseUrl('https://greensidegaming.org/api/')).toBe('https://greensidegaming.org/api');
+  expect(assertApiBaseUrl('https://api.greensidegaming.org/')).toBe('https://api.greensidegaming.org');
 });
 
 test('accepts loopback http for development', () => {

@@ -21,7 +21,7 @@ test('env values are used and the API base URL defaults to the hosted API', () =
     auth0Audience: 'https://api.example.test/',
     apiBaseUrl: DEFAULT_API_BASE_URL,
   });
-  expect(DEFAULT_API_BASE_URL).toBe('https://greensidegaming.org/api');
+  expect(DEFAULT_API_BASE_URL).toBe('https://api.greensidegaming.org');
 });
 
 test('build file supplies values when env is empty', () => {

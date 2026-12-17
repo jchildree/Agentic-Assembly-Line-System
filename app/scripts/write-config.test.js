@@ -7,7 +7,7 @@ const env = {
   AUTH0_DOMAIN: 'idp.example.test',
   AUTH0_CLIENT_ID: 'desktop-cid',
   AUTH0_AUDIENCE: 'https://api.example.test/',
-  AAL_API_BASE_URL: 'https://greensidegaming.org/api/',
+  AAL_API_BASE_URL: 'https://api.greensidegaming.org/',
 };
 
 test('serializeConfig emits the camelCase build contract with a normalized API base URL', () => {
@@ -16,7 +16,7 @@ test('serializeConfig emits the camelCase build contract with a normalized API b
     auth0Domain: 'idp.example.test',
     auth0ClientId: 'desktop-cid',
     auth0Audience: 'https://api.example.test/',
-    apiBaseUrl: 'https://greensidegaming.org/api',
+    apiBaseUrl: 'https://api.greensidegaming.org',
   });
 });
 

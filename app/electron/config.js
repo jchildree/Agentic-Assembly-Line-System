@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 
-const DEFAULT_API_BASE_URL = 'https://greensidegaming.org/api';
+const DEFAULT_API_BASE_URL = 'https://api.greensidegaming.org';
 
 class ConfigError extends Error {
   constructor(message) {
