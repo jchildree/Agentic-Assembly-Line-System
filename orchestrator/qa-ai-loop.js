@@ -34,7 +34,7 @@ async function runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, 
     'Emit the appropriate signal based on your review.'
   ].join('\n');
 
-  const totalUsage = { tokens_in: 0, tokens_out: 0 };
+  const totalUsage = { model: chat.modelName, tokens_in: 0, tokens_out: 0 };
 
   const firstText = await sendAndAccumulate(chat, basePrompt, totalUsage);
   const first = parseSignal(firstText, totalUsage);

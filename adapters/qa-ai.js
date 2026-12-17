@@ -123,6 +123,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const MEDIA_TYPES = new Set(['image', 'gif']);
   if (MEDIA_TYPES.has(productType)) {
     const chat = createMediaChatInterface(client, modelName, { logRetry });
+    chat.modelName = modelName;
     const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1';
     return runQAMedia({
       chat,
@@ -134,6 +135,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   }
 
   const chat = createChatInterface(client, modelName, { logRetry, systemPromptExtra: skillContext });
+  chat.modelName = modelName;
   return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath, workDir: workDir || null });
 }
 

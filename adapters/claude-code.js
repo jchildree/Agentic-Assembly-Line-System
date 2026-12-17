@@ -143,6 +143,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const cliTimeoutMs = agentCfg.timeoutSec ? agentCfg.timeoutSec * 1000 : undefined;
 
   const chat = createChatInterface({ workDir, autoAcceptPermissions, modelName, cliTimeoutMs, reasoningEffort: agentCfg.reasoningEffort, skillContext });
+  chat.modelName = modelName;
 
   return runBuildAI({
     chat,

@@ -133,6 +133,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const initialHistory = loadHistory(runsDir, runId);
   const chatOpts = stallMs ? { logRetry, stallMs, initialHistory } : { logRetry, initialHistory };
   const chat = createGeminiChatInterface(model, chatOpts);
+  chat.modelName = modelName;
 
   try {
     return await runInputAI({

@@ -1,0 +1,84 @@
+'use strict';
+
+// Pinned list prices. Source of truth for the values is config/pricing.js.
+// Verified against the Anthropic pricing page (https://platform.claude.com/docs/en/about-claude/pricing),
+// Gemini API pricing (https://aistudio.google.com/docs/pricing) and
+// OpenAI API pricing (https://developers.openai.com/api/docs/pricing) on 2026-12-17.
+// If a provider changes its list price, update this file in the same commit as config/pricing.js
+// and bump the verifiedOn date. A failing test here is a pricing change, not a flaky test.
+// gemini-2.5-*, gemini-2.0-flash, o3-mini and gpt-image-1 sizes were UNVERIFIED and are not pinned.
+
+const { costMicros, costUsd, imageCostMicros, rateFor } = require('../../config/pricing');
+
+describe('Claude list prices (USD per MTok, verified)', () => {
+  test('claude-sonnet-4-6 input is $3 per MTok', () => {
+    expect(costMicros('claude', { model: 'claude-sonnet-4-6', tokens_in: 1_000_000 })).toBe(3_000_000);
+  });
+
+  test('claude-sonnet-4-6 output is $15 per MTok', () => {
+    expect(costMicros('claude', { model: 'claude-sonnet-4-6', tokens_out: 1_000_000 })).toBe(15_000_000);
+  });
+
+  test('claude-haiku-4-5 is $1 in / $5 out', () => {
+    expect(rateFor('claude', 'claude-haiku-4-5-20251001').in).toBe(1_000_000);
+    expect(rateFor('claude', 'claude-haiku-4-5-20251001').out).toBe(5_000_000);
+  });
+
+  test('claude-opus-4-8 is $5 in / $25 out', () => {
+    expect(rateFor('claude', 'claude-opus-4-8').in).toBe(5_000_000);
+    expect(rateFor('claude', 'claude-opus-4-8').out).toBe(25_000_000);
+  });
+
+  test('claude-sonnet-4-6 5-minute cache write is 1.25x input', () => {
+    expect(costMicros('claude', { model: 'claude-sonnet-4-6', tokens_cache_write: 1_000_000 })).toBe(3_750_000);
+  });
+
+  test('claude-sonnet-4-6 cache hit is 0.1x input', () => {
+    expect(costMicros('claude', { model: 'claude-sonnet-4-6', tokens_cache_read: 1_000_000 })).toBe(300_000);
+  });
+
+  test('stored value is per MTok, not per 1K (regression for the 1000x understatement)', () => {
+    expect(costUsd('claude', { model: 'claude-sonnet-4-6', tokens_in: 1_000_000 })).toBeCloseTo(3, 6);
+    expect(costUsd('claude', { model: 'claude-sonnet-4-6', tokens_in: 1_000 })).toBeCloseTo(0.003, 6);
+  });
+
+  test('Batch 50% discount and inference_geo 1.1x are NOT applied by this module', () => {
+    expect(costMicros('claude', { model: 'claude-sonnet-4-6', tokens_in: 1_000_000 })).toBe(3_000_000);
+  });
+
+  test('rateFor exposes integer micro-USD per MTok', () => {
+    const r = rateFor('claude', 'claude-sonnet-4-6');
+    expect(r.in).toBe(3_000_000);
+    expect(r.out).toBe(15_000_000);
+    expect(Number.isInteger(r.in)).toBe(true);
+  });
+});
+
+describe('Gemini list prices (USD per MTok, verified)', () => {
+  test('provider _default is the highest listed rate (gemini-4-carbon $4 / $20)', () => {
+    expect(rateFor('gemini', 'gemini-unknown').in).toBe(4_000_000);
+    expect(rateFor('gemini', 'gemini-unknown').out).toBe(20_000_000);
+  });
+});
+
+describe('OpenAI list prices (USD per MTok, verified)', () => {
+  test('gpt-4o-mini is $0.15 in / $0.60 out', () => {
+    expect(rateFor('openai', 'gpt-4o-mini').in).toBe(150_000);
+    expect(rateFor('openai', 'gpt-4o-mini').out).toBe(600_000);
+  });
+
+  test('gpt-4o is $2.50 in / $10 out', () => {
+    expect(rateFor('openai', 'gpt-4o').in).toBe(2_500_000);
+    expect(rateFor('openai', 'gpt-4o').out).toBe(10_000_000);
+  });
+
+  test('gpt-image-1 1024x1024 is $0.04 per image (unverified carry-over)', () => {
+    expect(imageCostMicros('gpt-image-1', '1024x1024', 1)).toBe(40_000);
+  });
+});
+
+describe('unknown model fallback is conservative', () => {
+  test('unknown Claude model uses the provider _default (never zero)', () => {
+    expect(costMicros('claude', { model: 'claude-unknown-9', tokens_in: 1_000_000 })).toBeGreaterThan(0);
+  });
+});
