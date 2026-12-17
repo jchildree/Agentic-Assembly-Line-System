@@ -1,5 +1,7 @@
 # S6 Feed Server and Publish Tooling Implementation Plan
 
+> OWNER OVERRIDE (wave 2): the API and update feed are served from the subdomain `https://api.greensidegaming.org` (Cloudflare Tunnel to the owner's Raspberry Pi), NOT `https://greensidegaming.org`. Feed base is `https://api.greensidegaming.org/releases/`. Release dir is a local disk path on the Pi (env RELEASES_DIR), not a Render disk. Replace hostnames in code, config, Cloudflare rules and docs accordingly. This plan edits orchestrator/server.js, so it runs LAST in the SERVER lane.
+
 > For agentic workers: execute task by task. Steps use checkbox (`- [ ]`) syntax. Run every command from `E:\repos\AALS` (PowerShell 7 shown). ASCII only in every file you write. Do not use em-dashes or smart quotes anywhere, including comments and docs.
 
 **Goal:** Serve the Electron update feed (`latest*.yml`, `beta*.yml`, installers, blockmaps) at `https://greensidegaming.org/releases/<file>` from the canonical `orchestrator/server.js`, with correct MIME types and Cache-Control policy, traversal-safe, GET/HEAD only; ship a publish script that validates the electron-builder feed against the artifacts on disk (sha512 and size) before copying them into the release directory; check in Cloudflare cache rules and a deploy note.

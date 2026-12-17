@@ -111,6 +111,12 @@ output (CLAUDE.md rule: exit 0 is not a pass).
    M3 still assumes `orchestrator/money-micros.js`, `isMicros` and a 1.5x multiplier `applyMargin`.
    OPEN: decide ratio vs multiplier before wave 2 (M3). Margin multiplier 1.5 is a 33% margin ratio.
 
+9. Owner decisions (wave 2): margin multiplier 1.15 (15% markup; default in server.js buildDeps); API and
+   update feed at `https://api.greensidegaming.org` via Cloudflare Tunnel to a Raspberry Pi (not moved yet);
+   marketing/download site stays at greensidegaming.org. I1 must build an arm64 Docker image and a Pi
+   runbook (cloudflared, systemd or compose); render.yaml becomes optional. A4 moved into the SERVER lane.
+   Gemini adapters remapped to current models in wave 2 (pricing lane).
+
 ## Owner decisions required before or during execution
 
 1. Debit idempotency key: plan sets `runId:phase:ordinal`. Confirm the re-debit rule when a
