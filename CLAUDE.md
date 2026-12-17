@@ -1,54 +1,50 @@
-# Agentic Assembly Line -- Project Instructions
+# Agentic Assembly Line (Ourobores) -- Project Instructions
 
 Project-specific guidance for Claude Code. Global rules live in `~/.claude/CLAUDE.md`.
-Domain terms and avoid-lists are in `CONTEXT.md`. Wiki index is injected at session start.
-
----
+Domain terms and avoid-lists are in `CONTEXT.md` (read before naming anything; avoid-lists are enforced).
+Launch scope and decisions: `docs/superpowers/adrs/0002-launch-readiness-scope.md`.
+Stripe Projects CLI notes live in `AGENTS.md`.
 
 ## What This Repo Is
 
-A three-agent software delivery pipeline. Specialist agents run on separate LLM providers and
-exchange work through filesystem-mediated Handover envelopes. No in-process state crosses
-provider boundaries. A thin Node.js Orchestrator (state machine) coordinates invocations;
-it does not perform inference.
-
-Pipeline order:
+A three-agent software delivery pipeline plus a hosted commercial layer. Specialist agents run on
+separate LLM providers and exchange work through filesystem-mediated Handover envelopes. A thin
+Node.js Orchestrator (state machine) coordinates invocations; it does not perform inference.
 
 ```
-Input AI (Gemini) -> Build AI (Claude/Anthropic) -> QA AI (OpenAI) -> UAT Create (deterministic)
+Input AI (Gemini) -> Build AI (Claude) -> QA AI (OpenAI) -> UAT Create (deterministic)
 ```
 
-Canonical vocabulary is in `CONTEXT.md`. Read it before naming anything. The avoid-lists there
-are enforced -- do not use the listed synonyms.
-
----
+Two delivery surfaces ship on greensidegaming.org: the hosted service (Docker image, `render.yaml`,
+behind the Cloudflare proxy) and the signed Electron app. `orchestrator/server.js` is the single
+canonical backend. `server/` is legacy and is being removed (ADR 0002).
 
 ## Repository Layout
 
 ```
-.audit/                  Skill audit pipeline (manual-run, rate-limit-safe)
-.claude/                 Claude Code project config, hooks, and 54 skills
-  hooks/                 SessionStart / UserPromptSubmit / PostToolUse hooks
-  skills/                Skill .md files (~54 total)
-  settings.json          Project-level hook wiring (note: contains stale Windows paths)
-.github/workflows/       CI: handover validation, project YAML validation, disabled skill audit
-adapters/                Multi-provider chat adapters (Claude, Gemini, OpenAI, stub, UAT)
-cli/                     CLI entry point (start, status, resume, uat-pass, uat-fail, raise-cap)
-config/                  Pricing rates per provider, signal enums
-docs/                    Architecture specs, ADRs, phase status, agent domain docs (136 .md files)
-hooks/                   Vault ACL enforcement (vault-acl.js)
-logs/                    Runtime logs -- NOT committed
-orchestrator/            State machine, agent loops, handover producer, cost tracker, telemetry
-  test/                  Jest test suite (17 files)
-runs/                    Run snapshots and cost reports -- NOT committed
-schemas/                 handover.schema.json (1.0), project.schema.json, signals.js
-scripts/                 validate-handovers.js, validate-project-yaml.js, secret-scan.js
-vault/                   Shared agent memory -- NOT committed
-CONTEXT.md               Canonical domain vocabulary + avoid-lists (read before naming)
-MIGRATION.md             Notes from Windows / OneDrive migration
+.audit/            Skill audit pipeline (manual-run, rate-limit-safe)
+.claude/           Claude Code config, hooks, and 67 skills (.claude/skills/)
+.github/workflows/ CI: handover validation, project YAML validation, disabled skill audit
+adapters/          Provider chat adapters (Claude, Gemini, OpenAI, stub, UAT)
+app/               Electron desktop app (main.js, preload.js, src/, electron-builder.json)
+cli/               CLI entry point (start, status, resume, uat-pass, uat-fail, raise-cap)
+config/            Pricing rates per provider, signal enums
+docs/              Architecture specs, ADRs, plans (docs/superpowers/), archive (docs/archive/)
+ds-kit/            Design system kit shared by app and web
+hooks/             Vault ACL enforcement (vault-acl.js)
+infra/             Compose files, LiteLLM config, key rotation and secret scripts
+logs/              Runtime logs -- NOT committed
+orchestrator/      State machine, agent loops, hosted layer, cost tracker, telemetry (+ test/)
+runs/              Run snapshots and cost reports -- NOT committed
+schemas/           handover.schema.json, project.schema.json, signals.js
+scripts/           validate-handovers.js, validate-project-yaml.js, secret-scan.js, check-pins.js, mint-dev-jwt.js
+server/            Legacy server (superseded by orchestrator/server.js; see ADR 0002)
+skills/            Repo-shipped skill sources (54 skills) injected into pipeline agent prompts
+tests/             Root-level Jest tests (telemetry, pricing, signal-extractor, run-recovery, ...)
+the-question/      Claude Code plugin (Vic Sage investigator persona: BOARD.md, QUESTION.md, skills/)
+vault/             Shared agent memory -- NOT committed
+web/               Static hosted web client (index, signup, dashboard, callback), built by build:web
 ```
-
----
 
 ## Architecture
 
@@ -62,24 +58,41 @@ INIT -> INPUT_RUNNING -> INPUT_COMPLETE -> BUILD_RUNNING -> BUILD_COMPLETE
 ```
 
 Source: `orchestrator/states.js` (STATES enum + TRANSITIONS map).
-Running states: INPUT_RUNNING, BUILD_RUNNING, QA_RUNNING, UAT_RUNNING.
 
 ### Agent Loops
 
 | File | Agent | Provider | Role |
 |------|-------|----------|------|
-| `orchestrator/input-ai-loop.js` | Input AI | Gemini | Requirements gathering; readline prompts; compresses every 10 turns |
-| `orchestrator/build-ai-loop.js` | Build AI | Claude | Implementation; emits Build Completion Signal or Blocking Signal |
-| `orchestrator/qa-ai-loop.js` | QA AI | OpenAI | Independent skeptical review; reads Staging List delta since Checkpoint |
+| `orchestrator/input-ai-loop.js` | Input AI | Gemini | Requirements gathering; compresses every 10 turns |
+| `orchestrator/build-ai-loop.js` | Build AI | Claude | Implementation; Build Completion Signal or Blocking Signal |
+| `orchestrator/qa-ai-loop.js` | QA AI | OpenAI | Skeptical review of the Staging List delta since Checkpoint |
 | `orchestrator/uat-create-loop.js` | UAT Create | deterministic | Packages test scripts; no LLM inference |
+
+### Hosted Layer
+
+Request path for a hosted run:
+
+```
+HTTP -> orchestrator/server.js (dispatch, health, static web)
+     -> orchestrator/api-router.js (JSON routes: /wallet, /runs, /runs/:id, /wallet/topup)
+     -> orchestrator/auth.js + jwt-verify.js (token -> tenantContext; never from request params)
+     -> orchestrator/tenant-scope.js (every read/write scoped to the tenant)
+     -> orchestrator/wallet.js + cap-guard.js (balance check, per-run cap, daily-ceiling.js)
+     -> orchestrator/services.js (startRun / resumeRun / getRun / listRuns / createTopUp)
+     -> orchestrator/index.js executeRun()
+```
+
+Stripe webhook entry: `POST /stripe/webhook` is handled in `orchestrator/server.js` dispatch (raw body,
+signature verified) by `orchestrator/stripe-webhook-endpoint.js`, which calls `stripe-webhook.js` to
+credit the tenant ledger (`ledger.js`, `tenant-ledger.js`, `tenant-store.js`). Ledger and tenant state
+move to Postgres on Neon for production (ADR 0002). Alerts: `server/alerts.js` until ported.
+<!-- deploy-notes -->
 
 ### Handover Envelope Protocol (ADR-003)
 
-- YAML frontmatter + Markdown body.
-- `source_files` list holds SHA256-pinned Artifact references.
-- Routing metadata: `from_agent`, `to_agent`, `status`.
-- JSON signals embedded in agent text trigger state transitions.
-- Schema: `schemas/handover.schema.json`.
+YAML frontmatter + Markdown body; `source_files` holds SHA256-pinned Artifact references; routing
+metadata `from_agent`, `to_agent`, `status`; JSON signals embedded in agent text trigger transitions.
+Schema: `schemas/handover.schema.json`.
 
 ### Vault Memory (Two-Level)
 
@@ -89,273 +102,115 @@ Running states: INPUT_RUNNING, BUILD_RUNNING, QA_RUNNING, UAT_RUNNING.
 /vault/{project-slug}/   Per-project memory (input, build, qa, uat sub-zones)
 ```
 
-Vault ACL is enforced by `hooks/vault-acl.js` using minimatch patterns loaded from
-`vault/.vault-acl.json` (schema 1.1). Violations logged to `logs/acl-violations.log`.
+ACL enforced by `hooks/vault-acl.js` from `vault/.vault-acl.json` (schema 1.1). Violations go to
+`logs/acl-violations.log`.
 
 ### Staging List and QA Checkpoints
 
-- Staging List: `/vault/{project-slug}/memory/qa/pending-review.md`
-- Sorter appends entries at each agent boundary.
-- QA AI reads only the delta since its last Checkpoint marker -- never the full history.
-- Checkpoint: `[CHECKPOINT] run=... at=...` line written by QA AI after each invocation.
-- Run Snapshot (distinct from Checkpoint): `runs/{run_id}/snapshot.json` -- orchestrator crash recovery.
+Staging List: `/vault/{project-slug}/memory/qa/pending-review.md`. QA AI reads only the delta since its
+last `[CHECKPOINT] run=... at=...` marker (see `orchestrator/qa-staging-cursor.js`). Run Snapshot
+(`runs/{run_id}/snapshot.json`) is distinct and used for orchestrator crash recovery.
 
 ### Cost Tracking
 
-Per-provider rates (token per million):
+List prices in USD per million tokens (source of truth: `config/pricing.js`, verified 2026-12-17). Stored internally as integer micro-USD per MTok.
 
-| Provider | Input | Output |
-|----------|-------|--------|
-| Claude | $0.003 | $0.015 |
-| Gemini | $0.075 | $0.30 |
-| OpenAI | $0.005 | $0.015 |
-| stub | $10 | $0 |
-| local | $0 | $0 |
+| Provider | Model | Input | Output |
+|----------|-------|-------|--------|
+| Claude | claude-haiku-4-5-20251001 | 1 | 5 |
+| Claude | claude-sonnet-4-6 | 3 | 15 |
+| Claude | claude-opus-4-8 (also Claude _default) | 5 | 25 |
+| Gemini | gemini-2.5-flash, gemini-2.5-pro, gemini-2.0-flash (UNVERIFIED, deprecated; use _default) | 4 | 20 |
+| Gemini | _default (gemini-4-carbon, highest listed) | 4 | 20 |
+| OpenAI | gpt-4o-mini | 0.15 | 0.60 |
+| OpenAI | gpt-4o (also OpenAI _default; o3-mini UNVERIFIED, uses it) | 2.50 | 10 |
+| stub | (test fixture) | 10 | 0 |
+| local | (no cost) | 0 | 0 |
 
-Cost cap enforcement in `orchestrator/cost-tracker.js`; breach advances state to ABORTED.
+Claude cache write: 1.25x input (5-minute TTL); cache hit: 0.1x input. Not applied: Batch 50% discount, `inference_geo` 1.1x. Unknown models fall back to the provider `_default` row (highest current rate), so cost is over-estimated, never zero.
+
+Cap enforcement in `orchestrator/cost-tracker.js`; breach advances state to ABORTED.
 
 ### Lazy Scaffolding
 
-Build AI creates files, folders, schemas, and DB structures only when needed during
-implementation (ADR-010). No upfront skeleton or stubs at plan time.
-
----
+Build AI creates files, folders, schemas, and DB structures only when needed (ADR-010).
 
 ## Development Workflow
 
-### Run Tests
+Platform is Windows 11 with PowerShell 7+ (Git Bash also available). Hook and path wording elsewhere in
+older docs that says Linux is stale.
 
 ```bash
-npm test                        # Jest suite (17 files in orchestrator/test/)
-```
-
-### Validate Schemas
-
-```bash
-npm run validate:handover       # Validates PHASE-*.md handover envelopes
-npm run validate:acl            # Validates ACL hook config
-node scripts/validate-handovers.js
+npm test                         # full Jest suite: orchestrator/test/ (49 files), tests/ (8 files), server/*.test.js
+npm run test:wire                # wire-proof tests only (hit real provider SDKs; need keys)
+npx jest orchestrator/test/wallet.test.js            # one test file
+npx jest orchestrator/test/wallet.test.js -t "name"  # one test by name
+npm run check:pins               # verify pinned dependency versions (scripts/check-pins.js)
+npm run validate:handover        # handover envelope validation
+npm run validate:acl             # vault ACL hook validation
+npm run server                   # start orchestrator/server.js (hosted backend)
+npm run mint:jwt                 # mint a dev JWT for local API calls
+npm run build:web                # vite build of web/ (vite.web.config.js)
+npm run app                      # launch the Electron app
+npm run app:dev                  # Electron app in dev mode
+node cli/index.js start|status|resume|uat-pass|uat-fail|raise-cap
 node scripts/validate-project-yaml.js
 node scripts/secret-scan.js
 ```
 
-### CLI Commands
-
-```bash
-node cli/index.js start         # Start a new run
-node cli/index.js status        # Show current run state
-node cli/index.js resume        # Resume from Run Snapshot
-node cli/index.js uat-pass      # Send PASS Signal (Owner action)
-node cli/index.js uat-fail      # Send FAIL Signal with failure fields
-node cli/index.js raise-cap     # Raise cost cap for current run
-```
-
 ### Add a New Agent Loop
 
-1. Add loop file to `orchestrator/`.
-2. Add provider adapter to `adapters/` (or reuse existing).
-3. Register new states + transitions in `orchestrator/states.js`.
-4. Wire dispatch in `orchestrator/index.js`.
-5. Add pricing entry to `config/pricing.js` if new provider.
-6. Write tests in `orchestrator/test/`.
-
----
+1. Add loop file to `orchestrator/`. 2. Add or reuse an adapter in `adapters/`. 3. Register states and
+transitions in `orchestrator/states.js`. 4. Wire dispatch in `orchestrator/index.js`. 5. Add pricing in
+`config/pricing.js` if new provider. 6. Write tests in `orchestrator/test/`.
 
 ## Key Conventions
 
 ### Encoding (HARD RULE)
 
-The global `~/.claude/settings.json` python guard **blocks writes** (`exit 2`) containing:
-- Em-dash (`--` is the ASCII substitute)
-- En-dash (`-` is the ASCII substitute)
-- Smart / curly quotes (use straight `'` and `"`)
-
-Write ASCII only. If a clean-ASCII edit still fails, the guard itself may have a syntax error --
-inspect the python one-liner in `~/.claude/settings.json` rather than retrying the same write.
+ASCII only in code, docs, and config. The global `~/.claude/settings.json` guard blocks writes
+containing em-dash, en-dash, or smart quotes (use `--`, `-`, straight quotes). If a clean-ASCII edit
+still fails, inspect the guard in `~/.claude/settings.json` instead of retrying.
 
 ### Domain Terminology
 
-`CONTEXT.md` is the canonical source. Avoid-lists there are enforced. Key pairs:
+Use / Do NOT use: Input AI (not requirements agent) | Build AI (not coder) | QA AI (not reviewer) |
+UAT Create (not test runner) | Sorter (not router) | Vault (not database) | Staging List (not review
+queue) | Checkpoint (not cursor) | Handover (not message/payload) | Artifact (not attachment) |
+Phase (not sprint) | Lazy Scaffolding. Full list in `CONTEXT.md`.
 
-| Use | Do NOT use |
-|-----|-----------|
-| Input AI | requirements agent, input agent, collector |
-| Build AI | developer AI, coder, engineer agent |
-| QA AI | reviewer, checker, test agent, validator |
-| UAT Create | UAT agent, test runner, user tester |
-| Sorter | router, dispatcher, classifier, memory manager |
-| Vault | database, memory store, knowledge base |
-| Staging List | QA queue, review queue, pending list |
-| Checkpoint | cursor, offset, last-read marker |
-| Handover | message, payload, package, delivery |
-| Artifact | attachment, document, file, output |
-| Phase | sprint, milestone, iteration, stage |
-| Lazy Scaffolding | demand-driven generation, just-in-time scaffolding |
+### Branches
 
-### No Branches on main / master
-
-Standing rule: if on `main` or `master`, create a feature branch first.
-To enforce this with a hook, wire `.claude/skills/git-guardrails-claude-code/scripts/block-dangerous-git.sh`
-as a `PreToolUse` `Bash` hook in `.claude/settings.json`.
+Never commit on `main` or `master`; create a feature branch first. Enforcement is convention only
+(optional hook: `.claude/skills/git-guardrails-claude-code/scripts/block-dangerous-git.sh` as a
+PreToolUse Bash hook).
 
 ### Comments
 
-Write no comments unless the WHY is non-obvious. Do not document WHAT the code does.
+Write no comments unless the WHY is non-obvious.
 
----
+## Hooks
 
-## Active Hooks
-
-Two layers apply: this project's `.claude/settings.json` and global `~/.claude/settings.json`.
-The only hook that BLOCKS a write is the global PreToolUse encoding guard.
-
-### Project hooks (`.claude/settings.json`)
-
-| Event | Matcher | Hook | Effect | Blocks? |
-|-------|---------|------|--------|---------|
-| SessionStart | startup | `caveman-activate.js` | Turns on caveman compression mode | No |
-| SessionStart | startup | `captain-caveman.js` | Captain Caveman persona / state init | No |
-| SessionStart | startup | `wiki-memory-inject.js` | Injects the wiki index (8KB cap) | No |
-| SessionStart | startup | `skill-metadata-loader.js` | Loads the skills registry | No |
-| UserPromptSubmit | (all) | `caveman-mode-tracker.js` | Re-injects the caveman-mode reminder | No |
-| PostToolUse | `Write\|Edit` | `check-encoding.js` | Flags em-dash / smart quotes / non-ASCII AFTER the write | No (post-write, advisory) |
-
-### Global hooks (`~/.claude/settings.json`, apply to every project)
-
-| Event | Matcher | Hook | Effect | Blocks? |
-|-------|---------|------|--------|---------|
-| PreToolUse | `Write\|Edit` | `pre-write-style.ps1` | Injects the "Pre-Write Style Rules" seen before each edit | No (advisory) |
-| PreToolUse | `Write\|Edit` | inline python guard | `exit 2` if `content` / `new_string` contains em-dash, en-dash, or smart quotes | YES -- rejects the write before it lands |
-
-Encoding workaround (the real blocker): write ASCII only -- `--` for em-dash, `-` for en-dash,
-straight `'` `"`. The global python guard denies the write up front, so the edit never applies
-until the content is clean. If a clean-ASCII edit still fails, the hook itself is buggy (a past
-syntax error blocked valid ADR edits); inspect the python one-liner in `~/.claude/settings.json`
-and `~/.claude/hooks/pre-write-style.ps1` instead of looping retries.
-
----
+Project hooks in `.claude/settings.json` (SessionStart caveman/wiki/skill loaders, UserPromptSubmit
+caveman tracker, PostToolUse `check-encoding.js` advisory). The only blocking hook is the global
+PreToolUse encoding guard in `~/.claude/settings.json`. Edits to settings.json are hard-blocked by the
+auto-mode classifier; ask the user to make them.
 
 ## Skill Audit Pipeline
 
-Local-first, manual-run pipeline in `.audit/` that audits skills in rate-limit-safe chunks.
-No unattended API spend; no auto-applied fixes. Full docs: `.audit/README.md`.
+Manual-run, in `.audit/` (docs: `.audit/README.md`): `node .audit/run.js --dry-run --limit 5` previews,
+`node .audit/run.js --limit 10` runs live, `node .audit/determinism-check.js` checks scripts,
+`bash .audit/install-hook.sh` installs the pre-push gate. CI scaffold
+`.github/workflows/skill-audit.yml.disabled` is inert until renamed and given `ANTHROPIC_API_KEY`.
 
-| Command | Effect |
-|---------|--------|
-| `node .audit/run.js --dry-run --limit 5` | Preview the selected chunk + the `/audit` prompt. No spend, no ledger write |
-| `node .audit/run.js --limit 10` | Live run: calls `claude -p`, then records audited skills in `.audit/state.json` |
-| `node .audit/run.js --skills adr,phase` | Audit an explicit set |
-| `node .audit/determinism-check.js` | Run the skill determinism scripts; non-zero exit on any failure |
-| `bash .audit/install-hook.sh` | Install the pre-push gate into `.git/hooks/` |
+## CI
 
-- Chunking: `run.js` picks the least-recently-audited skills (default 10, `chunkSize` in `state.json`) so a run never spans all 54 at once.
-- Gate: `.audit/hooks/pre-push` runs the determinism check and aborts your push if a script fails (override `git push --no-verify`). The original spec's "PreToolUse hook that blocks merges" is not possible -- PreToolUse gates Claude tool calls, not git merges; the pre-push hook (local) plus the optional CI check (remote) are the real gates.
-- CI: `.github/workflows/skill-audit.yml.disabled` is an inert nightly scaffold (propose-only). It never runs until renamed to `.yml` and given `ANTHROPIC_API_KEY`; see its header.
+`validate-handover.yml` (PRs touching `vault/**/PHASE-*.md` or schemas) and
+`validate-project-yaml.yml` (PRs touching `vault/**/project.yaml`).
 
----
+## Key Source Files
 
-## Branch Protection
-
-No hook enforces branch protection -- not in this repo's config, not in global, and the
-`git-guardrails` script is not wired in. Protection of `main` / `master` is convention only
-(global rule: branch first).
-
-- Standing rule: before any commit, if on `main` or `master`, create a feature branch first.
-- To actually enforce, wire `.claude/skills/git-guardrails-claude-code/scripts/block-dangerous-git.sh` as a `PreToolUse` `Bash` hook.
-
----
-
-## CI / GitHub Actions
-
-| Workflow | Trigger | What it does |
-|----------|---------|--------------|
-| `validate-handover.yml` | PR touching `vault/**/PHASE-*.md` or schema files | Validates handover envelopes against `schemas/handover.schema.json` |
-| `validate-project-yaml.yml` | PR touching `vault/**/project.yaml` | Validates project.yaml against `schemas/project.schema.json` |
-| `skill-audit.yml.disabled` | (inert) | Nightly scaffold; rename to `.yml` + add `ANTHROPIC_API_KEY` to enable |
-
----
-
-## Config Hygiene
-
-- Repo-root `settings.json` / `settings.local.json` are stray: their hook paths and permissions
-  reference a different project (`C:\Users\GreenSide\Documents\Claude-ITect-Skill Update`), not
-  this repo. Claude Code loads `.claude/settings.json` + `.claude/settings.local.json`, so
-  these root copies are inactive cruft -- safe to delete.
-- `.claude/settings.json` itself still contains stale Windows absolute paths from the OneDrive
-  migration (see `MIGRATION.md`). Hooks that depend on those paths will silently no-op on Linux
-  until the paths are corrected to relative or Linux-absolute forms.
-- Global `~/.claude/settings.json` `statusLine` also points at that foreign `Claude-ITect-Skill
-  Update` path; broken on this layout. Repoint or remove.
-
----
-
-## Test Suite Reference
-
-Jest 29.7.0. All tests in `orchestrator/test/`.
-
-| File | Covers |
-|------|--------|
-| `states.test.js` | State machine transitions |
-| `input-ai-loop.test.js` | Input AI agent loop |
-| `build-ai-loop.test.js` | Build AI agent loop |
-| `qa-ai-loop.test.js` | QA AI agent loop |
-| `uat-create-loop.test.js` | UAT Create loop |
-| `handover-producer.test.js` | Handover generation and validation |
-| `staging-list.test.js` | Checkpoint and delta logic |
-| `snapshot.test.js` | Run snapshot persistence |
-| `cost-tracker.test.js` | Cost aggregation and cap enforcement |
-| `telemetry.test.js` | Event emission |
-| `build-report.test.js` | Build Completion Report generation |
-| `qa-report.test.js` | QA Report generation |
-| `sorter.test.js` | Memory routing |
-| `credentials.test.js` | Auth credential management |
-| `claude-code-wire-proof.test.js` | Anthropic SDK integration |
-| `gemini-wire-proof.test.js` | Google Generative AI integration |
-| `integration.test.js` | End-to-end flow |
-
----
-
-## Key Source Files Quick Reference
-
-| File | Purpose |
-|------|---------|
-| `orchestrator/index.js` | executeRun() -- main state machine loop, adapter dispatch, cost cap |
-| `orchestrator/states.js` | STATES enum, TRANSITIONS map, terminal state detection |
-| `orchestrator/handover-producer.js` | Reads/validates Handover, SHA-pins artifacts, serializes YAML |
-| `orchestrator/staging-list.js` | appendEntry(), readDelta(), checkpoint management |
-| `orchestrator/snapshot.js` | writeSnapshot() / readSnapshot() for crash recovery |
-| `orchestrator/cost-tracker.js` | Per-lane cost aggregation, cap enforcement |
-| `orchestrator/telemetry.js` | JSONL event log + notifications (cost_breach, acl_halt, adapter_error) |
-| `orchestrator/signal-extractor.js` | Scans agent text for embedded JSON signals |
-| `adapters/base-adapter.js` | runWithRetry() with exponential backoff and stall detection |
-| `adapters/chat-factory.js` | createRetryChatInterface() -- history management, compression callback |
-| `adapters/claude-code.js` | Anthropic SDK chat; Build AI system prompt |
-| `adapters/gemini.js` | Google Generative AI chat; Input AI system prompt |
-| `adapters/qa-ai.js` | OpenAI chat; QA AI system prompt (skeptical review) |
-| `adapters/stub.js` | Deterministic mock for tests |
-| `hooks/vault-acl.js` | checkWritePermitted(), recordWrite(), recordViolation() |
-| `schemas/signals.js` | Action enums for agent coordination |
-| `config/pricing.js` | Token rates per provider |
-| `cli/index.js` | CLI entry point; parseArgs(), loadRunState(), writeRunState() |
-
-<!-- stripe-projects-cli managed:claude-md:start -->
-look at AGENTS.md for your rules
-<!-- stripe-projects-cli managed:claude-md:end -->
-
-
-[[SETUP]]
-
-## Character Constraints
-Never use non-ASCII characters (emojis, em-dashes, Unicode triangles/symbols) in source files or docs. A pre-commit hook blocks these. Use plain ASCII equivalents (e.g., '-' not em-dash, '->' not arrow).
-
-## Testing & Build Discipline
-After code changes, always run the build AND the test suite, and verify the actual output (do not treat exit 0 as a pass when a Docker/emulator/connection error may have occurred). Confirm tests are green before committing.
-
-## Git & Push Workflow
-Before attempting a push, verify a git remote is configured and the auth token is valid. Follow the safe-push checklist. Do not attempt to prune protected/ruleset-guarded branches; flag them for manual UI deletion instead.
-
-## PowerShell Commands
-Always emit complete PowerShell commands (include cmdlet name and required params like -Method). Resolve vault/file paths absolutely from the project root, never relative to CWD.
-
-## Auto-mode Restrictions
-Edits to settings.json and recursive deletes are hard-blocked by the auto-mode classifier; surface these to the user to run manually instead of retrying.
+`orchestrator/index.js` executeRun | `states.js` | `handover-producer.js` | `qa-staging-cursor.js` |
+`snapshot.js` | `cost-tracker.js` | `telemetry.js` | `signal-extractor.js` | `adapters/base-adapter.js`
+runWithRetry | `adapters/chat-factory.js` | `hooks/vault-acl.js` | `schemas/signals.js` |
+`config/pricing.js` | `cli/index.js`.
