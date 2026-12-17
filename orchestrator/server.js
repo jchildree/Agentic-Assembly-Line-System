@@ -9,6 +9,15 @@
 const http = require('http');
 const path = require('path');
 
+const Sentry = require('@sentry/node');
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: 0.1,
+  });
+}
+
 const { createApiRouter } = require('./api-router');
 const { createStripeWebhookHandler } = require('./stripe-webhook-endpoint');
 const { createJwtAuthenticator } = require('./jwt-verify');
@@ -17,19 +26,13 @@ const { createServices } = require('./services');
 const { createTenantStore } = require('./tenant-store');
 const { createStripeAdapter } = require('../adapters/stripe');
 const wallet = require('./wallet');
-const { createStub } = require('../adapters/stub');
+const { createAdapters } = require('./adapter-factory');
 const { executeRun, resumeRun } = require('./index');
+const { checkAndAlertBalance } = require('./alerts');
 const { createStaticWeb, isWebPath } = require('./static-web');
+const auth0Exchange = require('./auth0-exchange');
+const { createReleaseServer, ROUTE_PREFIX } = require('./release-static');
 const pkg = require('../package.json');
-
-function stubAdapters() {
-  return {
-    'input-ai': createStub(),
-    'build-ai': createStub(),
-    'qa-ai': createStub(),
-    'uat-create': createStub(),
-  };
-}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -75,6 +78,32 @@ function webConfigResponse(env) {
 
 const defaultStaticWeb = createStaticWeb({ webRoot: WEB_ROOT });
 
+async function authRoute(reqPath, body, { auth, env }) {
+  const isCallback = reqPath === '/auth/callback';
+  const fields = body && typeof body === 'object' ? body : {};
+  const valid = isCallback
+    ? Boolean(fields.code && fields.codeVerifier)
+    : Boolean(fields.refreshToken);
+  if (!valid) {
+    return {
+      status: 400,
+      body: { error: isCallback ? 'code and codeVerifier are required' : 'refreshToken is required' },
+    };
+  }
+  if (!auth.isAuth0Configured(env)) {
+    return { status: 503, body: { error: 'auth not configured' } };
+  }
+  try {
+    const tokens = isCallback
+      ? await auth.exchangeCode(fields.code, fields.codeVerifier, env)
+      : await auth.refreshAccessToken(fields.refreshToken, env);
+    return { status: 200, body: tokens };
+  } catch (err) {
+    console.error('[auth] upstream token request failed', err && err.code);
+    return { status: 502, body: { error: 'Auth0 exchange failed' } };
+  }
+}
+
 // Pure dispatch: split the raw HTTP request into the GET edge (health, config,
 // static web), the webhook edge (raw body + signature) and the JSON api-router.
 // Returns { status, body, contentType? }; a contentType makes createServer write
@@ -87,6 +116,7 @@ async function dispatch(
     staticWeb = defaultStaticWeb,
     env = process.env,
     fetchImpl = globalThis.fetch,
+    auth = auth0Exchange,
   }
 ) {
   if (method === 'OPTIONS') return { status: 204, body: null };
@@ -110,6 +140,10 @@ async function dispatch(
       return { status: 400, body: { error: 'invalid JSON body' } };
     }
   }
+  if (method === 'POST' && (reqPath === '/auth/callback' || reqPath === '/auth/refresh')) {
+    return authRoute(reqPath, body, { auth, env });
+  }
+
   return apiRouter({ method, path: reqPath, headers, body });
 }
 
@@ -129,8 +163,9 @@ async function buildAuthenticate(env, fetchImpl) {
   }).authenticate;
 }
 
-async function buildDeps(env = process.env, { fetchImpl } = {}) {
+async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
   const runsDir = env.AAL_RUNS_DIR || 'runs';
+  const logsDir = env.AAL_LOGS_DIR || 'logs';
   const tenantStore = createTenantStore(
     env.AAL_TENANT_STORE || path.join(runsDir, 'tenant-store.json')
   );
@@ -149,9 +184,10 @@ async function buildDeps(env = process.env, { fetchImpl } = {}) {
     fleetDefaultRunCost: Number(env.AAL_FLEET_DEFAULT_RUN_COST) || 0.5,
     minTopUpUsd: Number(env.AAL_MIN_TOPUP_USD) || 5,
     defaultCapUsd: Number(env.AAL_DEFAULT_CAP_USD) || 5,
-    marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.5,
+    maxRunCapUsd: Number(env.AAL_MAX_RUN_CAP_USD) || 50,
+    marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.15,
     walletConfig: {
-      marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.5,
+      marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.15,
       dailyCeilingUsd: Number(env.AAL_DAILY_CEILING_USD) || 0,
     },
     stripeTestPaymentMethod: env.STRIPE_TEST_PM || 'pm_card_visa',
@@ -159,12 +195,16 @@ async function buildDeps(env = process.env, { fetchImpl } = {}) {
 
   const services = createServices({
     runsDir,
+    logsDir,
     config,
-    adapters: stubAdapters(),
+    adapters: adapters || createAdapters(env),
     stripeAdapter,
     tenantStore,
     runExecutor: executeRun,
     runResumer: resumeRun,
+    onBalance: (tenantId, balanceUsd) => {
+      checkAndAlertBalance(tenantId, balanceUsd).catch(() => {});
+    },
   });
 
   const apiRouter = createApiRouter({ authenticate, services });
@@ -179,11 +219,25 @@ async function buildDeps(env = process.env, { fetchImpl } = {}) {
       })
     : async () => ({ status: 503, body: { error: 'stripe not configured (set STRIPE_SECRET_KEY)' } });
 
-  return { apiRouter, webhookHandler, tenantStore };
+  const releases = createReleaseServer({
+    releasesDir: env.RELEASES_DIR || path.resolve(__dirname, '..', 'app', 'dist'),
+  });
+
+  return { apiRouter, webhookHandler, tenantStore, releases };
 }
 
 function createServer(deps) {
   return http.createServer((req, res) => {
+    if (deps.releases && req.url.startsWith(ROUTE_PREFIX)) {
+      const relPath = new URL(req.url, 'http://localhost').pathname;
+      req.resume();
+      deps.releases.serve(req.method, relPath, res).catch((err) => {
+        Sentry.captureException(err);
+        if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'unhandled' }));
+      });
+      return;
+    }
     const chunks = [];
     req.on('data', c => chunks.push(c));
     req.on('end', async () => {
@@ -196,6 +250,7 @@ function createServer(deps) {
           deps
         );
       } catch (err) {
+        Sentry.captureException(err);
         out = { status: 500, body: { error: 'unhandled', detail: err.message } };
       }
       res.writeHead(out.status, { 'Content-Type': out.contentType || 'application/json', ...CORS });
@@ -206,9 +261,9 @@ function createServer(deps) {
   });
 }
 
-async function start(env = process.env) {
+async function start(env = process.env, overrides = {}) {
   const port = Number(env.PORT) || 8080;
-  const server = createServer(await buildDeps(env));
+  const server = createServer(await buildDeps(env, overrides));
   server.listen(port, () => console.log('[AAL] api listening on :' + port));
   return server;
 }

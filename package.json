@@ -7,6 +7,8 @@
   },
   "scripts": {
     "test": "jest",
+    "release:upload": "node scripts/upload-release.js",
+    "cf:release-rules": "node scripts/apply-cloudflare-release-rules.js",
     "db:migrate": "node scripts/migrate.js up",
     "db:status": "node scripts/migrate.js status",
     "test:wire": "jest --testPathPattern=wire-proof",

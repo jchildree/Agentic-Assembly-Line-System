@@ -21,7 +21,6 @@ const { createStripeWebhookHandler } = require('../orchestrator/stripe-webhook-e
 const { createTokenAuthenticator } = require('../orchestrator/auth');
 const { balanceOf } = require('../orchestrator/wallet');
 const { listRunsFromDir } = require('./list-runs');
-const { createLiteLLMClient, createGatewayAdapter } = require('../adapters/gateway');
 const { checkAndAlertBalance } = require('./alerts');
 
 const PORT = process.env.PORT || 3000;
@@ -86,12 +85,6 @@ function send(res, status, body) {
 }
 
 async function main() {
-  const gatewayUrl = process.env.GATEWAY_URL || '';
-  const gatewayAdapter = gatewayUrl
-    ? createGatewayAdapter(createLiteLLMClient(gatewayUrl, process.env.LITELLM_MASTER_KEY || ''))
-    : null;
-  void gatewayAdapter;
-
   const auth0Configured = !!(AUTH0_DOMAIN && AUTH0_CLIENT_ID);
   if (auth0Configured) {
     await loadJwks(AUTH0_DOMAIN);

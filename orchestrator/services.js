@@ -15,6 +15,17 @@ const path = require('path');
 const { balanceOf } = require('./wallet');
 const { runsRemaining, avgRunCost } = require('./runs-estimator');
 const { readSnapshot } = require('./snapshot');
+const { TERMINAL } = require('./states');
+
+const RUN_ID = /^[A-Za-z0-9_-]+$/;
+
+class ServiceError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'ServiceError';
+    this.status = status;
+  }
+}
 
 // Read a run's state preferring the snapshot (written on pause/loopback/final),
 // falling back to the cost-report's finalState for a run that completed cleanly
@@ -32,14 +43,30 @@ function readRunState(dir, runId) {
   return null;
 }
 
+function resumeRefusal(dir, runId) {
+  if (typeof runId !== 'string' || !RUN_ID.test(runId)) return new ServiceError(404, 'run not found');
+  const snap = readSnapshot(dir, runId);
+  if (!snap) {
+    return readRunState(dir, runId)
+      ? new ServiceError(409, 'run is not resumable (no snapshot)')
+      : new ServiceError(404, 'run not found');
+  }
+  if (TERMINAL.has(snap.state)) {
+    return new ServiceError(409, 'run is terminal (' + snap.state + ')');
+  }
+  return null;
+}
+
 function createServices({
   runsDir = 'runs',
+  logsDir = 'logs',
   config = {},
   adapters = {},
   stripeAdapter = null,
   tenantStore = null,
   runExecutor,
   runResumer,
+  onBalance = () => {},
   idGen = () => 'run-' + new Date().toISOString().replace(/[:.]/g, '-'),
 } = {}) {
   const fleetDefaultRunCost = Number.isFinite(config.fleetDefaultRunCost)
@@ -47,10 +74,17 @@ function createServices({
     : 0.5;
   const minTopUpUsd = Number.isFinite(config.minTopUpUsd) ? config.minTopUpUsd : 5;
   const defaultCapUsd = Number.isFinite(config.defaultCapUsd) ? config.defaultCapUsd : 5;
+  const maxRunCapUsd = Number.isFinite(config.maxRunCapUsd) ? config.maxRunCapUsd : 50;
+  const requireBalance = config.requireBalance !== false;
   const stripeTestPaymentMethod = config.stripeTestPaymentMethod || 'pm_card_visa';
 
   function getWallet(tenantContext) {
     const balanceUsd = balanceOf(runsDir, tenantContext);
+    try {
+      onBalance(tenantContext.tenantId, balanceUsd);
+    } catch {
+      // alerting must never break a wallet read
+    }
     return {
       balanceUsd,
       avgRunCostUsd: avgRunCost(runsDir, tenantContext, fleetDefaultRunCost),
@@ -94,6 +128,7 @@ function createServices({
   }
 
   function getRun(tenantContext, runId) {
+    if (typeof runId !== 'string' || !RUN_ID.test(runId)) return { runId, state: null, found: false };
     const dir = path.join(runsDir, tenantContext.tenantId);
     const run = readRunState(dir, runId);
     if (!run) return { runId, state: null, found: false };
@@ -104,14 +139,22 @@ function createServices({
     if (typeof runExecutor !== 'function') {
       throw new Error('runExecutor is required to start a run');
     }
-    const runId = idGen();
+    if (capUsd !== undefined && capUsd !== null &&
+        (!Number.isFinite(capUsd) || capUsd <= 0 || capUsd > maxRunCapUsd)) {
+      throw new ServiceError(400, 'capUsd must be a number > 0 and <= ' + maxRunCapUsd);
+    }
     const cap = Number.isFinite(capUsd) ? capUsd : defaultCapUsd;
+    if (requireBalance && balanceOf(runsDir, tenantContext) < cap) {
+      throw new ServiceError(402, 'insufficient wallet balance to hold the run cap');
+    }
+    const runId = idGen();
     Promise.resolve()
       .then(() => runExecutor({
         runId,
         capUsd: cap,
         adapters,
         runsDir,
+        logsDir,
         tenantContext,
         walletConfig: config.walletConfig || null,
         prompt,
@@ -124,8 +167,10 @@ function createServices({
     if (typeof runResumer !== 'function') {
       throw new Error('runResumer is required to resume a run');
     }
+    const refusal = resumeRefusal(path.join(runsDir, tenantContext.tenantId), runId);
+    if (refusal) throw refusal;
     Promise.resolve()
-      .then(() => runResumer({ runId, newCapUsd: defaultCapUsd, adapters, runsDir, tenantContext }))
+      .then(() => runResumer({ runId, newCapUsd: defaultCapUsd, adapters, runsDir, logsDir, tenantContext }))
       .catch(err => { console.error('[AAL] resume ' + runId + ' failed: ' + err.message); });
     return { runId, resuming: true };
   }
@@ -133,4 +178,4 @@ function createServices({
   return { getWallet, createTopUp, listRuns, getRun, startRun, resumeRun };
 }
 
-module.exports = { createServices };
+module.exports = { createServices, ServiceError };

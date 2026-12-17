@@ -88,7 +88,7 @@ test('startRun fires the injected executor with the base runsDir + tenantContext
   const runExecutor = async (args) => { received = args; };
   const services = createServices({
     runsDir,
-    config: { defaultCapUsd: 7 },
+    config: { defaultCapUsd: 7, requireBalance: false },
     runExecutor,
     idGen: () => 'run-fixed',
   });
@@ -99,4 +99,29 @@ test('startRun fires the injected executor with the base runsDir + tenantContext
   await new Promise(r => setImmediate(r));
   expect(received.runsDir).toBe(runsDir);
   expect(received.tenantContext).toBe(tenant);
+});
+
+test('getWallet reports the balance to onBalance and still returns the wallet', () => {
+  const runsDir = tmpRunsDir();
+  creditWallet(runsDir, tenant, { amountUsd: 3, idemKey: 'seed-onbalance' });
+  const seen = [];
+  const services = createServices({
+    runsDir,
+    config: { fleetDefaultRunCost: 5 },
+    onBalance: (tenantId, balanceUsd) => seen.push([tenantId, balanceUsd]),
+  });
+  const wallet = services.getWallet(tenant);
+  expect(wallet.balanceUsd).toBe(3);
+  expect(seen).toEqual([['tenant-a', 3]]);
+});
+
+test('getWallet is not broken by a throwing onBalance callback', () => {
+  const runsDir = tmpRunsDir();
+  creditWallet(runsDir, tenant, { amountUsd: 3, idemKey: 'seed-onbalance-throw' });
+  const services = createServices({
+    runsDir,
+    config: { fleetDefaultRunCost: 5 },
+    onBalance: () => { throw new Error('alert sink down'); },
+  });
+  expect(services.getWallet(tenant).balanceUsd).toBe(3);
 });

@@ -221,7 +221,7 @@ describe('buildDeps Auth0 wiring', () => {
     const kp = makeKey('k1');
     const fetchImpl = fakeJwks(() => [kp]);
     const deps = await buildDeps(
-      { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AAL_RUNS_DIR: runsDir },
+      { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AAL_RUNS_DIR: runsDir, AAL_ADAPTERS: 'stub' },
       { fetchImpl }
     );
     expect(fetchImpl).toHaveBeenCalledWith(JWKS_URL);
@@ -245,7 +245,7 @@ describe('buildDeps Auth0 wiring', () => {
     const { buildDeps } = require('../server');
     await expect(
       buildDeps(
-        { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AAL_RUNS_DIR: runsDir },
+        { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AAL_RUNS_DIR: runsDir, AAL_ADAPTERS: 'stub' },
         { fetchImpl: fakeJwks(() => [], { ok: false, status: 500 }) }
       )
     ).rejects.toThrow('JWKS fetch failed: 500');

@@ -2,8 +2,8 @@
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const { writeSnapshot } = require('../orchestrator/snapshot');
-const { listRunsFromDir } = require('./list-runs');
+const { writeSnapshot } = require('../snapshot');
+const { listRunsFromDir } = require('../list-runs');
 
 let tmpDir;
 beforeEach(() => { tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-runs-')); });
