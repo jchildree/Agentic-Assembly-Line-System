@@ -25,6 +25,6 @@ test('costUsd sums base input, cache write, cache read, and output', () => {
 });
 
 test('costUsd for a provider with no cache multipliers bills cache fields at the base input rate', () => {
-  const usd = costUsd('gemini', { model: 'gemini-2.5-flash', tokens_in: 1_000_000, tokens_out: 0, tokens_cache_write: 1_000_000, tokens_cache_read: 1_000_000 });
-  expect(usd).toBeCloseTo(4 + 4 + 4);
+  const usd = costUsd('gemini', { model: 'gemini-3.1-flash-lite', tokens_in: 1_000_000, tokens_out: 0, tokens_cache_write: 1_000_000, tokens_cache_read: 1_000_000 });
+  expect(usd).toBeCloseTo(0.25 * 3);
 });

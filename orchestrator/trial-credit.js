@@ -5,6 +5,7 @@
 // signup flow) credits zero. Eligibility is fail-closed.
 
 const { creditWallet } = require('./wallet');
+const { toMicros } = require('./money-math');
 const { readTenantLedger } = require('./tenant-ledger');
 
 function trialIdemKey(tenantId) {
@@ -27,12 +28,12 @@ function evaluateTrialEligibility(baseRunsDir, tenantContext, { googleVerified, 
 // second call for the same tenant adds nothing.
 function grantTrialCredit(baseRunsDir, tenantContext, { trialUsd } = {}) {
   // Validate at this boundary so a caller that omits trialUsd gets an accurate
-  // error here rather than a generic 'amountUsd' throw from the wallet layer.
+  // error here rather than a generic 'amountMicros' throw from the wallet layer.
   if (typeof trialUsd !== 'number' || !Number.isFinite(trialUsd) || trialUsd <= 0) {
     throw new Error('trialUsd must be a finite number > 0');
   }
   return creditWallet(baseRunsDir, tenantContext, {
-    amountUsd: trialUsd,
+    amountMicros: toMicros(trialUsd),
     stripeRef: null,
     idemKey: trialIdemKey(tenantContext.tenantId),
   });

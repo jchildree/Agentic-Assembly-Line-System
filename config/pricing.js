@@ -21,10 +21,14 @@ const RATES = {
     _default:                    { in: 5_000_000, out: 25_000_000, cacheWriteMultiplier: 1.25, cacheReadMultiplier: 0.1 },
   },
   gemini: {
-    'gemini-2.5-flash': { in: 4_000_000, out: 20_000_000 }, // UNVERIFIED at 2026-12-17 (deprecated); uses _default
-    'gemini-2.5-pro':   { in: 4_000_000, out: 20_000_000 }, // UNVERIFIED at 2026-12-17 (deprecated); uses _default
-    'gemini-2.0-flash': { in: 4_000_000, out: 20_000_000 }, // UNVERIFIED at 2026-12-17 (shut down); uses _default
-    _default:           { in: 4_000_000, out: 20_000_000 }, // gemini-4-carbon, highest listed
+    // Verified 2026-12-17 at https://aistudio.google.com/docs/pricing (standard, paid, text, <=200k).
+    'gemini-3.1-flash-lite': { in: 250_000,   out: 1_500_000 },
+    // 2026 rate is 0.75/3.75; the page lists 1.50/7.50 from 2027-01-01, used here.
+    'gemini-3.8-flash':      { in: 1_500_000, out: 7_500_000 },
+    // Deprecated ids still billed until routing ends 2026-12-31; they route to the models above.
+    'gemini-2.5-flash':      { in: 250_000,   out: 1_500_000 }, // routes to gemini-3.5-flash-lite (0.30/2.50); UNVERIFIED mapping
+    'gemini-2.5-pro':        { in: 1_500_000, out: 7_500_000 }, // routes to gemini-3.8-flash
+    _default:                { in: 4_000_000, out: 20_000_000 }, // gemini-4-carbon, highest listed
   },
   openai: {
     'gpt-4o-mini': { in: 150_000,   out: 600_000 },

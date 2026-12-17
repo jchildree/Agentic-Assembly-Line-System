@@ -18,7 +18,7 @@ const { handleStripeEvent } = require('../stripe-webhook');
 const { evaluateCapBoundary } = require('../cap-guard');
 const { evaluateDailyCeiling } = require('../daily-ceiling');
 const { createGatewayAdapter } = require('../../adapters/gateway');
-const { subPriceFloor, meetsSubPriceFloor, includedQuotaGuardHolds } = require('../economics');
+const { subPriceFloorMicros, meetsSubPriceFloor, includedQuotaGuardHolds } = require('../economics');
 const { reconcileByProvider } = require('../reconcile');
 const { createGatewayClient } = require('../../app/src/api/gatewayClient');
 const { createKeychain } = require('../../app/electron/keychain');
@@ -117,20 +117,20 @@ describe('C10-03 wallet credited only via verified webhook; no double-credit on 
 
 describe('C10-04 run pauses at phase boundary on cap-hit and resumes after top-up', () => {
   test('projected spend over the cap yields a pause verdict; within-cap proceeds', () => {
-    const pause = evaluateCapBoundary({ capUsd: 5, spentSoFarUsd: 4, nextPhaseEstimateUsd: 2 });
+    const pause = evaluateCapBoundary({ capMicros: 5000000, spentSoFarMicros: 4000000, nextPhaseEstimateMicros: 2000000 });
     expect(pause.proceed).toBe(false);
 
-    const resumeAfterTopup = evaluateCapBoundary({ capUsd: 12, spentSoFarUsd: 4, nextPhaseEstimateUsd: 2 });
+    const resumeAfterTopup = evaluateCapBoundary({ capMicros: 12000000, spentSoFarMicros: 4000000, nextPhaseEstimateMicros: 2000000 });
     expect(resumeAfterTopup.proceed).toBe(true);
   });
 });
 
 describe('C10-05 three spend ceilings independently enforced', () => {
   test('run cap, daily ceiling, and gateway key budget each refuse on their own axis', async () => {
-    const runCap = evaluateCapBoundary({ capUsd: 5, spentSoFarUsd: 4.5, nextPhaseEstimateUsd: 1 });
+    const runCap = evaluateCapBoundary({ capMicros: 5000000, spentSoFarMicros: 4500000, nextPhaseEstimateMicros: 1000000 });
     expect(runCap.proceed).toBe(false);
 
-    const daily = evaluateDailyCeiling({ dailyCeilingUsd: 100, spentTodayUsd: 98, prospectiveUsd: 5 });
+    const daily = evaluateDailyCeiling({ dailyCeilingMicros: 100000000, spentTodayMicros: 98000000, prospectiveMicros: 5000000 });
     expect(daily.proceed).toBe(false);
 
     const litellm = { updateKey: jest.fn(async (a) => a), generateKey: jest.fn(), chat: { completions: { create: jest.fn() } } };
@@ -142,11 +142,11 @@ describe('C10-05 three spend ceilings independently enforced', () => {
 
 describe('C10-06 sub price >= computed infra floor; included quota guard holds', () => {
   test('floor is enforced and a worst-case included quota stays above water', () => {
-    const floorArgs = { monthlyInfraTotal: 4000, activeUsers: 100, targetMargin: 0.5 };
-    expect(subPriceFloor(floorArgs)).toBe(80);
-    expect(meetsSubPriceFloor(80, floorArgs)).toBe(true);
-    expect(meetsSubPriceFloor(70, floorArgs)).toBe(false);
-    expect(includedQuotaGuardHolds({ subPrice: 80, includedRuns: 5, maxRunCostUsd: 5, infraPerUser: 40 })).toBe(true);
+    const floorArgs = { monthlyInfraTotalMicros: 4000000000, activeUsers: 100, targetMargin: 0.5 };
+    expect(subPriceFloorMicros(floorArgs)).toBe(80000000);
+    expect(meetsSubPriceFloor(80000000, floorArgs)).toBe(true);
+    expect(meetsSubPriceFloor(70000000, floorArgs)).toBe(false);
+    expect(includedQuotaGuardHolds({ subPriceMicros: 80000000, includedRuns: 5, maxRunCostMicros: 5000000, infraPerUserMicros: 40000000 })).toBe(true);
   });
 });
 

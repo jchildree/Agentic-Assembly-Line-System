@@ -55,4 +55,12 @@ describe('C10-07 reconcileByProvider', () => {
   test('fails closed on a non-array ledger', () => {
     expect(() => reconcileByProvider(null, {})).toThrow();
   });
+
+  test('ledger sum is exact integer micros across many debits', () => {
+    const many = Array.from({ length: 10 }, () => ({ kind: 'debit', provider: 'anthropic', provider_cost_micros: 100000 }));
+    const [r] = reconcileByProvider(many, { anthropic: 1 });
+    expect(r.ledgerMicros).toBe(1000000);
+    expect(r.deltaMicros).toBe(0);
+    expect(r.reconciled).toBe(true);
+  });
 });

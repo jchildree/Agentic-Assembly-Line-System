@@ -165,3 +165,44 @@ describe('validation', () => {
     ).toThrow();
   });
 });
+
+describe('micros API and telescoping debit', () => {
+  const { applyMargin, toMicros } = require('../money-math');
+  const { creditWalletMicros, debitWalletMicros, balanceOfMicros } = require('../wallet');
+  const base = { provider: 'anthropic', model: 'x', tokensIn: 1, tokensOut: 1, runId: 'r' };
+
+  test('credit rows carry amount_micros; usd wrapper converts at the boundary', () => {
+    const ctx = createTenantContext('acme');
+    creditWallet(baseRunsDir, ctx, { amountMicros: 5000000, idemKey: 'e1' });
+    creditWallet(baseRunsDir, ctx, { amountUsd: 1.5, idemKey: 'e2' });
+    const credits = readTenantLedger(baseRunsDir, ctx).filter(r => r.kind === 'credit');
+    expect(credits.map(r => r.amount_micros)).toEqual([5000000, 1500000]);
+    expect(balanceOfMicros(baseRunsDir, ctx)).toBe(6500000);
+    expect(() => creditWallet(baseRunsDir, ctx, { amountMicros: 1.5, idemKey: 'e3' })).toThrow();
+    expect(() => creditWallet(baseRunsDir, ctx, { amountMicros: 0, idemKey: 'e4' })).toThrow();
+  });
+
+  test('two debits with prior cumulative sum to applyMargin of the total', () => {
+    const ctx = createTenantContext('tel');
+    const m = 1.37;
+    debitWalletMicros(baseRunsDir, ctx, { ...base, providerCostMicros: 75000, priorCumulativeMicros: 0 }, m);
+    debitWalletMicros(baseRunsDir, ctx, { ...base, providerCostMicros: 3000, priorCumulativeMicros: 75000 }, m);
+    const debits = readTenantLedger(baseRunsDir, ctx).filter(r => r.kind === 'debit');
+    expect(debits.reduce((a, r) => a + r.marked_up_price_micros, 0)).toBe(applyMargin(78000, m));
+    expect(debits[1].cumulative_cost_micros).toBe(78000);
+  });
+
+  test('default margin 1.15: balance falls by applyMargin of the cost', () => {
+    const ctx = createTenantContext('m115');
+    creditWalletMicros(baseRunsDir, ctx, { amountMicros: toMicros(10), idemKey: 'e1' });
+    debitWalletMicros(baseRunsDir, ctx, { ...base, providerCostMicros: 1000000 }, 1.15);
+    expect(balanceOfMicros(baseRunsDir, ctx)).toBe(10000000 - 1150000);
+  });
+
+  test('rejects non-integer providerCostMicros and margin below 1', () => {
+    const ctx = createTenantContext('guard');
+    expect(() => debitWallet(baseRunsDir, ctx, { providerCostMicros: 1.5, priorCumulativeMicros: 0 }, 1.5)).toThrow();
+    expect(() => debitWallet(baseRunsDir, ctx, { providerCostMicros: 1, priorCumulativeMicros: 0 }, 0.9)).toThrow();
+    expect(() => debitWallet(baseRunsDir, ctx, { providerCostMicros: 1, priorCumulativeMicros: -1 }, 1.5)).toThrow();
+  });
+});

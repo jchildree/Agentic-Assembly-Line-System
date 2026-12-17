@@ -38,18 +38,18 @@ function handleStripeEvent(event, deps = {}) {
     }
 
     // Stripe guarantees one of amount_received / amount on a succeeded intent.
-    // If both were somehow absent, amountUsd is NaN and creditWallet rejects it
+    // If both were somehow absent, amountMicros is NaN and creditWallet rejects it
     // (fail closed) -- a malformed event never produces a silent bad credit.
     const cents = pi.amount_received != null ? pi.amount_received : pi.amount;
-    const amountUsd = cents / 100;
+    const amountMicros = cents * 10000;
 
     wallet.creditWallet(baseRunsDir, tenant, {
-      amountUsd,
+      amountMicros,
       stripeRef: pi.id,
       idemKey: event.id,
     });
 
-    return { action: 'credited', tenantId: tenant.tenantId, amountUsd };
+    return { action: 'credited', tenantId: tenant.tenantId, amountMicros };
   }
 
   if (event.type.indexOf('customer.subscription.') === 0) {

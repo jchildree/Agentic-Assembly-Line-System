@@ -56,7 +56,7 @@ describe('handleStripeEvent -- topup credit path', () => {
       topupEvent('evt_1', 'cus_acme', { amount_received: 2500 }),
       deps
     );
-    expect(result).toEqual({ action: 'credited', tenantId: 'acme', amountUsd: 25 });
+    expect(result).toEqual({ action: 'credited', tenantId: 'acme', amountMicros: 25000000 });
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(25);
   });
 
@@ -65,7 +65,7 @@ describe('handleStripeEvent -- topup credit path', () => {
       topupEvent('evt_2', 'cus_acme', { amount: 1000 }),
       deps
     );
-    expect(result).toEqual({ action: 'credited', tenantId: 'acme', amountUsd: 10 });
+    expect(result).toEqual({ action: 'credited', tenantId: 'acme', amountMicros: 10000000 });
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(10);
   });
 

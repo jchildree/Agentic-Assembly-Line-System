@@ -10,7 +10,8 @@
 
 const { balanceOf } = require('./wallet');
 const { readTenantLedger } = require('./tenant-ledger');
-const { round2, isFiniteNumber } = require('./money-math');
+const { round2, isFiniteNumber, MICROS_PER_USD } = require('./money-math');
+const { markedUpMicrosOf } = require('./ledger-micros');
 
 function avgRunCost(baseRunsDir, tenantContext, fleetDefaultRunCost) {
   if (!isFiniteNumber(fleetDefaultRunCost) || fleetDefaultRunCost < 0) {
@@ -20,7 +21,7 @@ function avgRunCost(baseRunsDir, tenantContext, fleetDefaultRunCost) {
   const rows = readTenantLedger(baseRunsDir, tenantContext);
 
   // Group attributable debit rows by run_id; each group's cost is the sum of
-  // its marked_up_price_usd. A debit without a run_id is not attributable to a
+  // its marked-up micros. A debit without a run_id is not attributable to a
   // completed run and is excluded.
   const perRunCost = new Map();
   for (const row of rows) {
@@ -28,7 +29,7 @@ function avgRunCost(baseRunsDir, tenantContext, fleetDefaultRunCost) {
     const runId = row.run_id;
     if (typeof runId !== 'string' || runId.length === 0) continue;
     const prior = perRunCost.get(runId) || 0;
-    perRunCost.set(runId, prior + (Number(row.marked_up_price_usd) || 0));
+    perRunCost.set(runId, prior + markedUpMicrosOf(row));
   }
 
   // No attributable runs -- seed with the fleet default for a new tenant.
@@ -40,7 +41,7 @@ function avgRunCost(baseRunsDir, tenantContext, fleetDefaultRunCost) {
   for (const cost of perRunCost.values()) {
     total += cost;
   }
-  return round2(total / perRunCost.size);
+  return round2(total / perRunCost.size / MICROS_PER_USD);
 }
 
 function runsRemaining(baseRunsDir, tenantContext, fleetDefaultRunCost) {

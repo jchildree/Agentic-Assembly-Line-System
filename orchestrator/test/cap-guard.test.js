@@ -2,96 +2,81 @@
 
 const { phaseCostEstimate, evaluateCapBoundary } = require('../cap-guard');
 
+const M = usd => Math.round(usd * 1000000);
+
 describe('phaseCostEstimate', () => {
   test('returns the mean of valid samples', () => {
-    expect(phaseCostEstimate([4, 6], 1)).toBe(5.0);
+    expect(phaseCostEstimate([M(4), M(6)], M(1))).toBe(M(5));
   });
 
-  test('empty samples fall back to the fleet default', () => {
-    expect(phaseCostEstimate([], 2.5)).toBe(2.5);
-  });
-
-  test('null samples fall back to the fleet default (no throw)', () => {
-    expect(phaseCostEstimate(null, 2.5)).toBe(2.5);
-  });
-
-  test('undefined samples fall back to the fleet default (no throw)', () => {
-    expect(phaseCostEstimate(undefined, 2.5)).toBe(2.5);
+  test('empty, null and undefined samples fall back to the fleet default', () => {
+    expect(phaseCostEstimate([], M(2.5))).toBe(M(2.5));
+    expect(phaseCostEstimate(null, M(2.5))).toBe(M(2.5));
+    expect(phaseCostEstimate(undefined, M(2.5))).toBe(M(2.5));
   });
 
   test('invalid samples are filtered out before averaging', () => {
-    // negative and non-number are invalid -> mean of [2, 4] = 3.00
-    expect(phaseCostEstimate([2, NaN, 'x', -1, 4], 9)).toBe(3.0);
+    expect(phaseCostEstimate([M(2), NaN, 'x', -1, 1.5, M(4)], M(9))).toBe(M(3));
   });
 
   test('all-invalid samples fall back to the fleet default', () => {
-    expect(phaseCostEstimate([NaN, 'x', -1, Infinity], 7)).toBe(7.0);
+    expect(phaseCostEstimate([NaN, 'x', -1, Infinity], M(7))).toBe(M(7));
   });
 
-  test('allows a fleet default of exactly 0 (no history, zero seed -> 0)', () => {
+  test('allows a fleet default of exactly 0', () => {
     expect(phaseCostEstimate([], 0)).toBe(0);
     expect(phaseCostEstimate([NaN, 'x'], 0)).toBe(0);
   });
 
-  test('throws on a negative fleetDefaultUsd', () => {
+  test('throws on a negative, fractional or non-number fleetDefaultMicros', () => {
     expect(() => phaseCostEstimate([], -1)).toThrow();
-  });
-
-  test('throws on a non-number fleetDefaultUsd', () => {
+    expect(() => phaseCostEstimate([], 1.5)).toThrow();
     expect(() => phaseCostEstimate([], 'x')).toThrow();
   });
 });
 
 describe('evaluateCapBoundary', () => {
   test('proceeds when projected is within the cap', () => {
-    const r = evaluateCapBoundary({ capUsd: 10, spentSoFarUsd: 3, nextPhaseEstimateUsd: 2 });
-    expect(r).toEqual({
+    expect(evaluateCapBoundary({ capMicros: M(10), spentSoFarMicros: M(3), nextPhaseEstimateMicros: M(2) })).toEqual({
       proceed: true,
-      projectedUsd: 5,
-      capUsd: 10,
-      remainingUsd: 7,
-      shortfallUsd: 0,
+      projectedMicros: M(5),
+      capMicros: M(10),
+      remainingMicros: M(7),
+      shortfallMicros: 0,
       reason: 'within_cap',
     });
   });
 
-  test('proceeds when projected is exactly at the cap boundary', () => {
-    const r = evaluateCapBoundary({ capUsd: 10, spentSoFarUsd: 6, nextPhaseEstimateUsd: 4 });
-    expect(r.proceed).toBe(true);
-    expect(r.projectedUsd).toBe(10);
-    expect(r.shortfallUsd).toBe(0);
-    expect(r.reason).toBe('within_cap');
-  });
-
   test('pauses when projected exceeds the cap', () => {
-    const r = evaluateCapBoundary({ capUsd: 10, spentSoFarUsd: 8, nextPhaseEstimateUsd: 5 });
-    expect(r).toEqual({
+    expect(evaluateCapBoundary({ capMicros: M(10), spentSoFarMicros: M(8), nextPhaseEstimateMicros: M(5) })).toEqual({
       proceed: false,
-      projectedUsd: 13,
-      capUsd: 10,
-      remainingUsd: 2,
-      shortfallUsd: 3,
+      projectedMicros: M(13),
+      capMicros: M(10),
+      remainingMicros: M(2),
+      shortfallMicros: M(3),
       reason: 'cap_would_exceed',
     });
   });
 
-  test('throws when capUsd is <= 0', () => {
-    expect(() => evaluateCapBoundary({ capUsd: 0, spentSoFarUsd: 1, nextPhaseEstimateUsd: 1 })).toThrow();
+  test('projected == cap proceeds, one micro over pauses', () => {
+    expect(evaluateCapBoundary({ capMicros: 5000000, spentSoFarMicros: 4000000, nextPhaseEstimateMicros: 1000000 }).proceed).toBe(true);
+    expect(evaluateCapBoundary({ capMicros: 5000000, spentSoFarMicros: 4000000, nextPhaseEstimateMicros: 1000001 }).proceed).toBe(false);
   });
 
-  test('throws on a negative spentSoFarUsd', () => {
-    expect(() => evaluateCapBoundary({ capUsd: 10, spentSoFarUsd: -1, nextPhaseEstimateUsd: 1 })).toThrow();
-  });
-
-  test('throws on a non-finite nextPhaseEstimateUsd', () => {
-    expect(() => evaluateCapBoundary({ capUsd: 10, spentSoFarUsd: 1, nextPhaseEstimateUsd: Infinity })).toThrow();
-  });
-
-  test('float safety: no drift breaks the boundary (0.10 + 0.20 == 0.30)', () => {
-    const r = evaluateCapBoundary({ capUsd: 0.3, spentSoFarUsd: 0.1, nextPhaseEstimateUsd: 0.2 });
+  test('no float drift: 0.1 + 0.2 micros equal 0.3 micros', () => {
+    const r = evaluateCapBoundary({ capMicros: M(0.3), spentSoFarMicros: M(0.1), nextPhaseEstimateMicros: M(0.2) });
     expect(r.proceed).toBe(true);
-    expect(r.projectedUsd).toBe(0.3);
-    expect(r.shortfallUsd).toBe(0);
-    expect(r.reason).toBe('within_cap');
+    expect(r.projectedMicros).toBe(300000);
+    expect(r.shortfallMicros).toBe(0);
+  });
+
+  test('throws on invalid inputs', () => {
+    expect(() => evaluateCapBoundary({ capMicros: 0, spentSoFarMicros: 1, nextPhaseEstimateMicros: 1 })).toThrow();
+    expect(() => evaluateCapBoundary({ capMicros: M(10), spentSoFarMicros: -1, nextPhaseEstimateMicros: 1 })).toThrow();
+    expect(() => evaluateCapBoundary({ capMicros: M(10), spentSoFarMicros: 1, nextPhaseEstimateMicros: Infinity })).toThrow();
+  });
+
+  test('non-integer micro inputs throw', () => {
+    expect(() => evaluateCapBoundary({ capMicros: 5000000.5, spentSoFarMicros: 0, nextPhaseEstimateMicros: 0 })).toThrow();
   });
 });

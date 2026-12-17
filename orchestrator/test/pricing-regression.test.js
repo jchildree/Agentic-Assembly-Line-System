@@ -6,7 +6,7 @@
 // OpenAI API pricing (https://developers.openai.com/api/docs/pricing) on 2026-12-17.
 // If a provider changes its list price, update this file in the same commit as config/pricing.js
 // and bump the verifiedOn date. A failing test here is a pricing change, not a flaky test.
-// gemini-2.5-*, gemini-2.0-flash, o3-mini and gpt-image-1 sizes were UNVERIFIED and are not pinned.
+// gemini-2.5-* (deprecated routing ids), o3-mini and gpt-image-1 sizes were UNVERIFIED and are not pinned.
 
 const { costMicros, costUsd, imageCostMicros, rateFor } = require('../../config/pricing');
 
@@ -55,6 +55,14 @@ describe('Claude list prices (USD per MTok, verified)', () => {
 });
 
 describe('Gemini list prices (USD per MTok, verified)', () => {
+  test('gemini-3.1-flash-lite is $0.25 in / $1.50 out', () => {
+    expect(rateFor('gemini', 'gemini-3.1-flash-lite')).toMatchObject({ in: 250_000, out: 1_500_000 });
+  });
+
+  test('gemini-3.8-flash is $1.50 in / $7.50 out (2027 rate)', () => {
+    expect(rateFor('gemini', 'gemini-3.8-flash')).toMatchObject({ in: 1_500_000, out: 7_500_000 });
+  });
+
   test('provider _default is the highest listed rate (gemini-4-carbon $4 / $20)', () => {
     expect(rateFor('gemini', 'gemini-unknown').in).toBe(4_000_000);
     expect(rateFor('gemini', 'gemini-unknown').out).toBe(20_000_000);

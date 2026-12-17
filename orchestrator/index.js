@@ -1,6 +1,7 @@
 const path = require('path');
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostTracker }  = require('./cost-tracker');
+const { toMicros, fromMicros, applyMargin } = require('./money-math');
 const { saveFailure, saveCheckpoint, loadSnapshot, markFinalState } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
@@ -43,7 +44,7 @@ async function executeRun({
     ? path.join(baseRunsDir, tenantContext.tenantId)
     : baseRunsDir;
   const cost = new CostTracker(capUsd);
-  if (resumeFrom && resumeFrom.totalCostUsd > 0) cost.addRaw('_preabort', resumeFrom.totalCostUsd);
+  if (resumeFrom && resumeFrom.totalCostUsd > 0) cost.addRaw('_preabort', toMicros(resumeFrom.totalCostUsd));
   const telemetry = createTelemetry({ runsDir, logsDir });
 
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
@@ -111,16 +112,16 @@ async function executeRun({
       const phaseEstimateUsd = Number(agentSettings[agentId] && agentSettings[agentId].costCap);
       if (Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0) {
         const decision = evaluateCapBoundary({
-          capUsd,
-          spentSoFarUsd: cost.report().total_usd,
-          nextPhaseEstimateUsd: phaseEstimateUsd
+          capMicros: toMicros(capUsd),
+          spentSoFarMicros: cost.totalMicros(),
+          nextPhaseEstimateMicros: toMicros(phaseEstimateUsd)
         });
         if (!decision.proceed) {
           const report = cost.report();
           saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_would_exceed' });
           appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_would_exceed', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
           telemetry.emit(EVENTS.COST_BREACH, runId, { state });
-          notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${decision.projectedUsd} > cap $${decision.capUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+          notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${fromMicros(decision.projectedMicros)} > cap $${fromMicros(decision.capMicros)}). Resume with: node orchestrator/index.js --resume ${runId}`);
           console.log(`[AAL] PAUSED ${runId}`);
           state = advance(state, 'cap');
           break;
@@ -138,10 +139,13 @@ async function executeRun({
         Number.isFinite(walletConfig.dailyCeilingUsd) && walletConfig.dailyCeilingUsd > 0 &&
         Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0
       ) {
+        // Spent is marked-up spend, so the prospective phase is marked up with the
+        // same applyMargin the debit uses; comparing raw cost would under-count.
+        const marginForCeiling = walletConfig.marginMultiplier >= 1 ? walletConfig.marginMultiplier : 1;
         const daily = evaluateDailyCeiling({
-          dailyCeilingUsd: walletConfig.dailyCeilingUsd,
-          spentTodayUsd: spentToday(baseRunsDir, tenantContext, now()),
-          prospectiveUsd: phaseEstimateUsd
+          dailyCeilingMicros: toMicros(walletConfig.dailyCeilingUsd),
+          spentTodayMicros: spentToday(baseRunsDir, tenantContext, now()),
+          prospectiveMicros: applyMargin(toMicros(phaseEstimateUsd), marginForCeiling)
         });
         if (!daily.proceed) {
           const report = cost.report();
@@ -219,7 +223,8 @@ async function executeRun({
         break;
       }
 
-      const agentCostUsd = cost.add(agentId, result.costEstimate);
+      const priorCostMicros = cost.totalMicros();
+      const agentCostMicros = cost.add(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
           agentId,
@@ -227,7 +232,7 @@ async function executeRun({
           tier:       result.costEstimate.tier      || 'unknown',
           tokens_in:  result.costEstimate.tokens_in  || 0,
           tokens_out: result.costEstimate.tokens_out || 0,
-          cost_usd:   agentCostUsd,
+          cost_usd:   Number(fromMicros(agentCostMicros)),
           status:     'ok'
         });
       }
@@ -251,7 +256,8 @@ async function executeRun({
             model: ce.model || null,
             tokensIn: ce.tokens_in || 0,
             tokensOut: ce.tokens_out || 0,
-            providerCostUsd: agentCostUsd,
+            providerCostMicros: agentCostMicros,
+            priorCumulativeMicros: priorCostMicros,
             runId
           },
           walletConfig.marginMultiplier

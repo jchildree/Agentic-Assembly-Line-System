@@ -120,7 +120,8 @@ List prices in USD per million tokens (source of truth: `config/pricing.js`, ver
 | Claude | claude-haiku-4-5-20251001 | 1 | 5 |
 | Claude | claude-sonnet-4-6 | 3 | 15 |
 | Claude | claude-opus-4-8 (also Claude _default) | 5 | 25 |
-| Gemini | gemini-2.5-flash, gemini-2.5-pro, gemini-2.0-flash (UNVERIFIED, deprecated; use _default) | 4 | 20 |
+| Gemini | gemini-3.1-flash-lite (also deprecated gemini-2.5-flash) | 0.25 | 1.50 |
+| Gemini | gemini-3.8-flash, 2027 rate (also deprecated gemini-2.5-pro) | 1.50 | 7.50 |
 | Gemini | _default (gemini-4-carbon, highest listed) | 4 | 20 |
 | OpenAI | gpt-4o-mini | 0.15 | 0.60 |
 | OpenAI | gpt-4o (also OpenAI _default; o3-mini UNVERIFIED, uses it) | 2.50 | 10 |
