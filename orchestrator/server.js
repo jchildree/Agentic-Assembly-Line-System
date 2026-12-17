@@ -12,12 +12,15 @@ const path = require('path');
 const { createApiRouter } = require('./api-router');
 const { createStripeWebhookHandler } = require('./stripe-webhook-endpoint');
 const { createJwtAuthenticator } = require('./jwt-verify');
+const { createJwksVerifier, createAuth0Authenticator } = require('./auth0-jwks');
 const { createServices } = require('./services');
 const { createTenantStore } = require('./tenant-store');
 const { createStripeAdapter } = require('../adapters/stripe');
 const wallet = require('./wallet');
 const { createStub } = require('../adapters/stub');
 const { executeRun, resumeRun } = require('./index');
+const { createStaticWeb, isWebPath } = require('./static-web');
+const pkg = require('../package.json');
 
 function stubAdapters() {
   return {
@@ -34,15 +37,69 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
-// Pure dispatch: split the raw HTTP request into the webhook edge (raw body +
-// signature) vs the JSON api-router. Returns { status, body }. Exported so the
-// routing contract is unit-testable without binding a socket.
-async function dispatch({ method, path: reqPath, headers = {}, rawBody = '' }, { apiRouter, webhookHandler }) {
+const WEB_ROOT = path.join(__dirname, '..', 'web');
+const GATEWAY_PROBE_TIMEOUT_MS = 3000;
+
+async function probeGateway(gatewayUrl, fetchImpl) {
+  if (!gatewayUrl) return 'unconfigured';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), GATEWAY_PROBE_TIMEOUT_MS);
+  try {
+    const r = await fetchImpl(gatewayUrl + '/health', { method: 'HEAD', signal: ctrl.signal });
+    return r.ok ? 'up' : 'down';
+  } catch {
+    return 'down';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function healthResponse(env, fetchImpl) {
+  const gateway = await probeGateway(env.GATEWAY_URL || '', fetchImpl);
+  return { status: 200, body: { ok: true, version: pkg.version, gateway } };
+}
+
+function webConfigResponse(env) {
+  const cfg = {
+    auth0Domain: env.AUTH0_DOMAIN || '',
+    auth0ClientId: env.AUTH0_CLIENT_ID || '',
+    auth0Audience: env.AUTH0_AUDIENCE || '',
+    apiBase: env.APP_BASE_URL || '',
+  };
+  return {
+    status: 200,
+    body: 'window.AAL_CONFIG = ' + JSON.stringify(cfg) + ';',
+    contentType: 'application/javascript; charset=utf-8',
+  };
+}
+
+const defaultStaticWeb = createStaticWeb({ webRoot: WEB_ROOT });
+
+// Pure dispatch: split the raw HTTP request into the GET edge (health, config,
+// static web), the webhook edge (raw body + signature) and the JSON api-router.
+// Returns { status, body, contentType? }; a contentType makes createServer write
+// the body raw. Exported so the routing contract is unit-testable without a socket.
+async function dispatch(
+  { method, path: reqPath, headers = {}, rawBody = '' },
+  {
+    apiRouter,
+    webhookHandler,
+    staticWeb = defaultStaticWeb,
+    env = process.env,
+    fetchImpl = globalThis.fetch,
+  }
+) {
   if (method === 'OPTIONS') return { status: 204, body: null };
 
   if (method === 'POST' && reqPath === '/stripe/webhook') {
     const sig = headers['stripe-signature'] || headers['Stripe-Signature'] || '';
     return webhookHandler(rawBody, sig);
+  }
+
+  if (method === 'GET') {
+    if (reqPath === '/health') return healthResponse(env, fetchImpl);
+    if (reqPath === '/web/config.js') return webConfigResponse(env);
+    if (isWebPath(reqPath)) return staticWeb(reqPath);
   }
 
   let body = {};
@@ -56,16 +113,29 @@ async function dispatch({ method, path: reqPath, headers = {}, rawBody = '' }, {
   return apiRouter({ method, path: reqPath, headers, body });
 }
 
-function buildDeps(env = process.env) {
+async function buildAuthenticate(env, fetchImpl) {
+  if (env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID) {
+    const verifier = createJwksVerifier({
+      domain: env.AUTH0_DOMAIN,
+      clientId: env.AUTH0_CLIENT_ID,
+      fetchImpl,
+    });
+    await verifier.load();
+    return createAuth0Authenticator(verifier).authenticate;
+  }
+  return createJwtAuthenticator({
+    secretOrPublicKey: env.JWT_SECRET || 'dev-insecure-secret',
+    algorithms: [env.JWT_ALG || 'HS256'],
+  }).authenticate;
+}
+
+async function buildDeps(env = process.env, { fetchImpl } = {}) {
   const runsDir = env.AAL_RUNS_DIR || 'runs';
   const tenantStore = createTenantStore(
     env.AAL_TENANT_STORE || path.join(runsDir, 'tenant-store.json')
   );
 
-  const authenticate = createJwtAuthenticator({
-    secretOrPublicKey: env.JWT_SECRET || 'dev-insecure-secret',
-    algorithms: [env.JWT_ALG || 'HS256'],
-  }).authenticate;
+  const authenticate = await buildAuthenticate(env, fetchImpl);
 
   let stripeAdapter = null;
   if (env.STRIPE_SECRET_KEY) {
@@ -128,19 +198,26 @@ function createServer(deps) {
       } catch (err) {
         out = { status: 500, body: { error: 'unhandled', detail: err.message } };
       }
-      res.writeHead(out.status, { 'Content-Type': 'application/json', ...CORS });
-      res.end(out.body == null ? '' : JSON.stringify(out.body));
+      res.writeHead(out.status, { 'Content-Type': out.contentType || 'application/json', ...CORS });
+      if (out.body == null) return res.end();
+      if (out.contentType) return res.end(out.body);
+      res.end(JSON.stringify(out.body));
     });
   });
 }
 
-function start(env = process.env) {
+async function start(env = process.env) {
   const port = Number(env.PORT) || 8080;
-  const server = createServer(buildDeps(env));
+  const server = createServer(await buildDeps(env));
   server.listen(port, () => console.log('[AAL] api listening on :' + port));
   return server;
 }
 
-if (require.main === module) start();
+if (require.main === module) {
+  start().catch(err => {
+    console.error('[AAL] startup failed: ' + err.message);
+    process.exit(1);
+  });
+}
 
 module.exports = { dispatch, buildDeps, createServer, start };

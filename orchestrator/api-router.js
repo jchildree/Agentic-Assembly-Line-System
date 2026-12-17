@@ -36,7 +36,7 @@ function createApiRouter({ authenticate, services } = {}) {
     // Authenticate first; a failed/missing token fails closed before any work.
     let tenantContext;
     try {
-      const result = authenticate(bearer(headers));
+      const result = await authenticate(bearer(headers));
       tenantContext = result.tenantContext;
     } catch (err) {
       return { status: 401, body: { error: 'unauthorized' } };
