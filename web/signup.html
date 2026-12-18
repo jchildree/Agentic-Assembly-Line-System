@@ -3,38 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Up -- Agentic Assembly Line</title>
-  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; base-uri 'none'; form-action 'self'">
+  <title>Sign In -- Agentic Assembly Line</title>
+  <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
   <nav class="container">
-    <a href="index.html" class="nav-brand">AAL</a>
+    <a href="/web/index.html" class="nav-brand">AAL</a>
   </nav>
   <div class="container" style="max-width:480px;margin-top:80px;">
+    <div id="alertBox" class="hidden"></div>
     <div class="card">
-      <h2>Create your account</h2>
+      <h2>Sign in or create your account</h2>
       <p style="font-size:14px;color:var(--text-2);margin-bottom:24px;">
-        Sign up with Google. You get $3 trial credit on first login.
+        New accounts get trial credit on first sign-in.
       </p>
-      <button class="btn btn-primary" style="width:100%;" id="loginBtn">
-        Continue with Google
-      </button>
-      <p style="font-size:12px;color:var(--muted);margin-top:16px;text-align:center;">
-        Already have an account? <a href="signup.html">Log in</a>
-      </p>
+      <button class="btn btn-primary" style="width:100%;" id="loginBtn">Continue</button>
     </div>
   </div>
-  <script src="/web/config.js" onerror="void 0"></script>
-  <script>
-    if (!window.AAL_CONFIG) {
-      window.AAL_CONFIG = { auth0Domain: '', auth0ClientId: '', auth0Audience: '', apiBase: '' };
-    }
-  </script>
-  <script src="app.js"></script>
-  <script>
-    document.getElementById('loginBtn').addEventListener('click', startLogin);
-    var token = getAccessToken();
-    if (token) window.location.href = 'dashboard.html';
-  </script>
+  <script src="/web/config.js"></script>
+  <script src="/web/lib/format.js"></script>
+  <script src="/web/lib/auth.js"></script>
+  <script src="/web/lib/api.js"></script>
+  <script src="/web/app.js"></script>
+  <script src="/web/signup.js"></script>
 </body>
 </html>

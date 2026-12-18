@@ -2,39 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; base-uri 'none'; form-action 'self'">
   <title>Signing in...</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
   <div class="container" style="margin-top:80px;text-align:center;">
     <p style="color:var(--text-2);" id="status">Completing sign-in...</p>
+    <p id="retry" class="hidden"><a class="btn btn-primary" href="/web/signup.html">Try again</a></p>
   </div>
-  <script src="/web/config.js" onerror="void 0"></script>
-  <script>
-    if (!window.AAL_CONFIG) {
-      window.AAL_CONFIG = { auth0Domain: '', auth0ClientId: '', auth0Audience: '', apiBase: '' };
-    }
-  </script>
-  <script src="app.js"></script>
-  <script>
-    (function () {
-      var params = new URLSearchParams(window.location.search);
-      var code = params.get('code');
-      var state = params.get('state');
-      var saved = sessionStorage.getItem('pkce_state');
-
-      if (!code || state !== saved) {
-        document.getElementById('status').textContent = 'Sign-in failed. State mismatch.';
-        return;
-      }
-
-      exchangeCode(code).then(function (tokens) {
-        saveTokens(tokens);
-        window.location.href = 'dashboard.html';
-      }).catch(function (err) {
-        document.getElementById('status').textContent = 'Sign-in failed: ' + err.message;
-      });
-    })();
-  </script>
+  <script src="/web/config.js"></script>
+  <script src="/web/lib/format.js"></script>
+  <script src="/web/lib/auth.js"></script>
+  <script src="/web/lib/api.js"></script>
+  <script src="/web/app.js"></script>
+  <script src="/web/callback.js"></script>
 </body>
 </html>
