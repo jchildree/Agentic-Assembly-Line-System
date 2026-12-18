@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
 const { runMigrations, getStatus } = require('../storage/migrator');
@@ -25,14 +26,17 @@ suite('storage migrations against a disposable Postgres', () => {
     if (client) await client.end();
   });
 
-  test('applies all four migrations once and is idempotent', async () => {
-    expect(await runMigrations(client, MIG_DIR)).toEqual(['0001', '0002', '0003', '0004']);
+  test('applies every migration once and is idempotent', async () => {
+    expect(await runMigrations(client, MIG_DIR)).toEqual(
+      fs.readdirSync(MIG_DIR).filter((f) => f.endsWith('.sql')).map((f) => f.slice(0, 4)).sort()
+    );
     expect(await runMigrations(client, MIG_DIR)).toEqual([]);
   });
 
   test('getStatus reports every migration applied', async () => {
     const rows = await getStatus(client, MIG_DIR);
-    expect(rows.map(r => r.state)).toEqual(['applied', 'applied', 'applied', 'applied']);
+    expect(rows.length).toBeGreaterThanOrEqual(7);
+    expect(rows.every(r => r.state === 'applied')).toBe(true);
   });
 
   test('ledger_entries rejects a duplicate (tenant_id, idem_key)', async () => {
