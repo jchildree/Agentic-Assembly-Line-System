@@ -13,11 +13,11 @@
 Run once after deploying to a new Stripe account:
 
 ```bash
-STRIPE_SECRET_KEY=sk_live_... APP_BASE_URL=https://your-app.onrender.com \
+STRIPE_SECRET_KEY=sk_live_... APP_BASE_URL=https://api.greensidegaming.org \
   node scripts/stripe-bootstrap.js
 ```
 
-Copy the printed webhook secret to `STRIPE_WEBHOOK_SECRET` in Render env vars.
+Copy the printed webhook secret to `STRIPE_WEBHOOK_SECRET` in the production env (Pi compose env file or Render).
 
 ## Key rotation
 

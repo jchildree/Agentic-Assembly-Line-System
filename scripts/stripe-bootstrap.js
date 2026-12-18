@@ -3,7 +3,7 @@
 const Stripe = require('stripe');
 
 const DRY_RUN = process.argv.includes('--dry-run');
-const APP_BASE_URL = process.env.APP_BASE_URL || 'https://your-app.onrender.com';
+const APP_BASE_URL = process.env.APP_BASE_URL || 'https://api.greensidegaming.org';
 
 async function run() {
   if (!process.env.STRIPE_SECRET_KEY && !DRY_RUN) {
@@ -15,7 +15,7 @@ async function run() {
     console.log('[dry-run] Would create:');
     console.log('  Product: Agentic Assembly Line Subscription');
     console.log('  Price: $15/month recurring');
-    console.log('  Webhook: ' + APP_BASE_URL + '/stripe/webhook');
+    console.log('  Webhook: ' + APP_BASE_URL + '/stripe/webhook (payment_intent.succeeded, checkout.session.completed, subscription and invoice events)');
     return;
   }
 
@@ -52,6 +52,7 @@ async function run() {
       url: webhookUrl,
       enabled_events: [
         'payment_intent.succeeded',
+        'checkout.session.completed',
         'customer.subscription.created',
         'customer.subscription.deleted',
         'invoice.payment_failed',
