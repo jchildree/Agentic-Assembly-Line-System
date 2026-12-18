@@ -205,7 +205,7 @@ Update after each plan. States: todo, running, done, stitched, blocked.
 | E3 | done | waves 4-5, 1521 tests green serially with real Postgres |
 | A5 | done | waves 4-5, 1521 tests green serially with real Postgres |
 | W1 | done | waves 4-5, 1521 tests green serially with real Postgres |
-| A6 | todo | |
+| A6 | done | wave 6 |
 | P1 | done | waves 4-5, 1521 tests green serially with real Postgres |
 
 ## Final verification (Step 4 of recursive-agentic-synthesis)
