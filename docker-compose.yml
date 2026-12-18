@@ -22,6 +22,23 @@ services:
     volumes:
       - aal-data:/data
 
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: aal
+      POSTGRES_PASSWORD: aal
+      POSTGRES_DB: aal_dev
+    ports:
+      - "${PG_HOST_PORT:-5433}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aal -d aal_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   web:
     build:
       context: .
@@ -35,3 +52,4 @@ services:
 
 volumes:
   aal-data:
+  pg-data:

@@ -169,6 +169,10 @@ function createFileBackend({
     async tierOf(tenantContext) {
       return store.tierOf(gate(tenantContext).tenantId);
     },
+
+    async customerIdFor(tenantContext) {
+      return store.customerIdFor(gate(tenantContext).tenantId) || null;
+    },
   };
 
   return assertStoreShape({ kind: 'file', ledger, tenants });

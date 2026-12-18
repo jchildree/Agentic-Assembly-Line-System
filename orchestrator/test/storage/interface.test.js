@@ -33,6 +33,7 @@ describe('storage interface', () => {
       'upsertStripeCustomer',
       'setTier',
       'tierOf',
+      'customerIdFor',
     ]);
   });
 

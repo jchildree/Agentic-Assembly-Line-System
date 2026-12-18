@@ -178,6 +178,13 @@ function defineStoreContract(label, makeBackend) {
         expect(resolved.tenantId).toBe('acme');
       });
 
+      test('customerIdFor returns the linked customer or null', async () => {
+        expect(await backend.tenants.customerIdFor(acme)).toBeNull();
+        await backend.tenants.upsertStripeCustomer(acme, 'cus_for');
+        expect(await backend.tenants.customerIdFor(acme)).toBe('cus_for');
+        expect(await backend.tenants.customerIdFor(globex)).toBeNull();
+      });
+
       test('upsertStripeCustomer rejects an empty customer id', async () => {
         await expect(backend.tenants.upsertStripeCustomer(acme, '')).rejects.toThrow();
       });
@@ -208,6 +215,7 @@ function defineStoreContract(label, makeBackend) {
         c => backend.tenants.upsertStripeCustomer(c, 'cus_bad'),
         c => backend.tenants.setTier(c, { status: 'active' }),
         c => backend.tenants.tierOf(c),
+        c => backend.tenants.customerIdFor(c),
       ];
       for (const call of calls) {
         for (const bad of badContexts) {

@@ -43,6 +43,7 @@
 //   upsertStripeCustomer(tenantCtx, customerId) -> { customerId, tenantId }.
 //   setTier(tenantCtx, { status, subscription }) -> { status, priceId, updatedAt }.
 //   tierOf(tenantCtx) -> { status, priceId, updatedAt } | null.
+//   customerIdFor(tenantCtx) -> Stripe customer id string | null.
 
 const LEDGER_METHODS = Object.freeze([
   'creditWallet',
@@ -62,6 +63,7 @@ const TENANT_METHODS = Object.freeze([
   'upsertStripeCustomer',
   'setTier',
   'tierOf',
+  'customerIdFor',
 ]);
 
 function assertStoreShape(backend) {
