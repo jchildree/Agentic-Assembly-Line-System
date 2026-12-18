@@ -193,20 +193,20 @@ Update after each plan. States: todo, running, done, stitched, blocked.
 | D5 | done | wave 3, repo module only; Task 6 (retire snapshot.js) deferred until server/ deleted (S1g) |
 | D8 | done | wave 3, 1220 tests green; pg suites skipped (Docker down) |
 | A3 | done | wave 3, 1220 tests green; pg suites skipped (Docker down) |
-| D7 | todo | |
-| D9 | todo | |
-| D6 | todo | |
-| D10 | todo | |
-| E1 | todo | |
-| S1g | todo | |
-| D11 | todo | |
-| I1 | todo | |
-| E2 | todo | |
-| E3 | todo | |
-| A5 | todo | |
-| W1 | todo | |
+| D7 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| D9 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| D6 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| D10 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| E1 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| S1g | done | waves 4-5, 1521 tests green serially with real Postgres |
+| D11 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| I1 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| E2 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| E3 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| A5 | done | waves 4-5, 1521 tests green serially with real Postgres |
+| W1 | done | waves 4-5, 1521 tests green serially with real Postgres |
 | A6 | todo | |
-| P1 | todo | wave 4 SERVER lane after D7, before D9; success/cancel URL default api.greensidegaming.org |
+| P1 | done | waves 4-5, 1521 tests green serially with real Postgres |
 
 ## Final verification (Step 4 of recursive-agentic-synthesis)
 
