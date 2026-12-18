@@ -15,6 +15,7 @@
     "!node_modules/.cache",
     "!**/*.map"
   ],
+  "artifactName": "Agentic-Assembly-Line-${version}-${arch}.${ext}",
   "win": {
     "target": [{ "target": "nsis", "arch": ["x64"] }],
     "icon": "build/icon.ico",
@@ -49,9 +50,9 @@
   },
   "publish": [
     {
-      "provider": "github",
-      "owner": "YOUR_GITHUB_ORG",
-      "repo": "Agentic-Assembly-Line-System"
+      "provider": "generic",
+      "url": "https://api.greensidegaming.org/releases",
+      "channel": "latest"
     }
   ]
 }

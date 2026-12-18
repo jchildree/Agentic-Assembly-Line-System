@@ -74,4 +74,16 @@ contextBridge.exposeInMainWorld('aal', {
     },
     balance: () => ipcRenderer.invoke('ledger:read'),
   },
+  updater: {
+    getState:    () => ipcRenderer.invoke('updater:get-state'),
+    checkNow:    () => ipcRenderer.invoke('updater:check'),
+    downloadNow: () => ipcRenderer.invoke('updater:download'),
+    installNow:  () => ipcRenderer.invoke('updater:install'),
+    onState: (cb) => {
+      const handler = (_e, state) => cb(state);
+      ipcRenderer.on('updater:state', handler);
+      return () => ipcRenderer.removeListener('updater:state', handler);
+    },
+    off: () => ipcRenderer.removeAllListeners('updater:state'),
+  },
 });

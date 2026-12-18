@@ -35,6 +35,9 @@ export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
     getRun: (runId) => call('/runs/' + encodeURIComponent(runId)),
     resumeRun: (runId) => call('/runs/' + encodeURIComponent(runId) + '/resume', { method: 'POST' }),
     listHistory: () => call('/runs'),
-    createTopUp: ({ amountUsd }) => call('/wallet/topup', { method: 'POST', body: { amountUsd } }),
+    createTopUp: ({ amountUsd, idempotencyKey }) => call('/wallet/topup', {
+      method: 'POST',
+      body: { amountUsd, idempotencyKey: idempotencyKey || globalThis.crypto.randomUUID().replace(/-/g, '') },
+    }),
   };
 }
