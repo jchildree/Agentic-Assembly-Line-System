@@ -1,5 +1,7 @@
 # Desktop Updater Client Implementation Plan
 
+> OVERRIDE (wave 3): the update feed is served by the canonical server at `https://api.greensidegaming.org/releases/` (shipped in A4, committed). Use that as the generic feed URL everywhere instead of greensidegaming.org. electron-builder `publish` block must use provider `generic` with that URL. Honor app/electron/config.js (API base already `https://api.greensidegaming.org`).
+
 > For agentic workers: execute task by task with TDD. Steps use checkbox (`- [ ]`) syntax.
 > Run all commands from the repo root `E:\repos\AALS` in PowerShell 7 unless noted.
 

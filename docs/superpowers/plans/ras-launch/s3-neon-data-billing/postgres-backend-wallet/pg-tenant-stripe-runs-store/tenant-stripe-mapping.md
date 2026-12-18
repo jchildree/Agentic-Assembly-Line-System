@@ -1,5 +1,7 @@
 # Postgres Tenant Store with Stripe Customer Mapping Implementation Plan
 
+> OVERRIDE (wave 3): runs in the SERVER lane after X1. `orchestrator/server.js`, `services.js`, `api-router.js` have changed (async buildDeps, auth routes, adapters, releases, tenant-scoped runs from X1). Adapt to current code. Do not add a migration; 0003_stripe_customers.sql exists. Money module is `orchestrator/money-math.js`.
+
 > For agentic workers: execute task by task with TDD. Steps use checkbox (`- [ ]`) syntax for tracking. Run every command from `E:\repos\AALS` in PowerShell 7. Stop and report if any pre-flight check in Task 0 fails.
 
 **Plan ID:** ras-launch / s3-neon-data-billing / postgres-backend-wallet / pg-tenant-stripe-runs-store / tenant-stripe-mapping

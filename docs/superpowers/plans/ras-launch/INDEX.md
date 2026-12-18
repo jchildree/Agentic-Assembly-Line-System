@@ -123,6 +123,13 @@ output (CLAUDE.md rule: exit 0 is not a pass).
     balanceOf; scripts/stripe-bootstrap.js prints stale /webhooks/stripe; real adapters now default, so
     prod needs GEMINI/ANTHROPIC/OPENAI keys or AAL_ADAPTERS=stub; server/index.js still exists (S1g deletes).
 
+11. Wave 3 carry-forward: Docker Desktop was down, so migrations 0005/0006 and all pg suites (D3-D5, D8)
+    have NOT run against real Postgres; run before wave 4. No createStore factory exists yet (D7 creates it;
+    swap the default in orchestrator/index.js). D5 Task 6 deferred. Auto tenant ids are now
+    `u-<slug>-<10hex sha256(sub)>` (D10 migration must map old ids). getRun keeps 200 found:false. File
+    wallet overdraft case still skipped. Prod env: NODE_ENV=production, JWT_SECRET or AUTH0_DOMAIN+AUTH0_AUDIENCE,
+    AAL_TRUST_PROXY=cloudflare, origin port reachable only via the Tunnel (I1).
+
 ## Owner decisions required before or during execution
 
 1. Debit idempotency key: plan sets `runId:phase:ordinal`. Confirm the re-debit rule when a
@@ -165,11 +172,11 @@ Update after each plan. States: todo, running, done, stitched, blocked.
 | D3 | done | wave 2, 1034 tests green |
 | M3 | done | wave 2, 1034 tests green |
 | A4 | done | wave 2, 1034 tests green |
-| X1 | todo | edit Task 3 first |
-| D4 | todo | |
-| D5 | todo | |
-| D8 | todo | |
-| A3 | todo | |
+| X1 | done | wave 3, Task 3 skipped (reused auth0-jwks.js) |
+| D4 | done | wave 3, 1220 tests green; pg suites skipped (Docker down) |
+| D5 | done | wave 3, repo module only; Task 6 (retire snapshot.js) deferred until server/ deleted (S1g) |
+| D8 | done | wave 3, 1220 tests green; pg suites skipped (Docker down) |
+| A3 | done | wave 3, 1220 tests green; pg suites skipped (Docker down) |
 | D7 | todo | |
 | D9 | todo | |
 | D6 | todo | |

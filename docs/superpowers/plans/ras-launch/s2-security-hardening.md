@@ -1,5 +1,13 @@
 # S2 Security Hardening Implementation Plan
 
+> OVERRIDE (wave 3, owner + stitch):
+> 1. SKIP Task 3 entirely. Auth0 RS256 verification already shipped in `orchestrator/auth0-jwks.js` (plan S1b, committed). Do NOT create `orchestrator/security/auth0-verifier.js`. Instead extend `auth0-jwks.js` minimally to enforce audience (AUTH0_AUDIENCE) and issuer (https://AUTH0_DOMAIN/) if it does not already, with tests. Keep the async authenticate (`await authenticate(...)`) change from Task 1.
+> 2. `buildDeps` in `orchestrator/server.js` is ASYNC and takes `(env, { fetchImpl, adapters })`; `server.js` already has auth routes, alerts, adapter factory, run wiring and `/releases/*` routing. Task 7 must adapt to the current file, not the plan's sketch. Do not remove those.
+> 3. CORS allow-list origins: `https://greensidegaming.org`, `https://api.greensidegaming.org`, plus the Electron app origin used by app/ (check app/electron/security.js). Env override `AAL_CORS_ORIGINS`.
+> 4. Production runs behind a Cloudflare Tunnel: rate-limit client IP must come from `CF-Connecting-IP` when `AAL_TRUST_PROXY=cloudflare`, else the socket address. Never trust `X-Forwarded-For` blindly.
+> 5. `/runs` tenant scoping: D5 (runs repository) runs later in this lane and rewires reads; here scope via the existing tenant-scope helpers only.
+> 6. Keep margin default 1.15; money module is `orchestrator/money-math.js`.
+
 > **For agentic workers:** Execute task by task. Steps use checkbox (`- [ ]`) syntax. Every task is TDD: write the failing test, run it and see it fail, implement, run it and see it pass, commit. Run all commands from `E:\repos\AALS` (Git Bash or pwsh; commands below are written to work in both). ASCII only in every file you write (a pre-commit hook and a global write guard block em-dashes, smart quotes, unicode).
 
 **Goal:** Make the canonical backend `orchestrator/server.js` safe to take real money on greensidegaming.org: fail-closed JWT config, correct Auth0 RS256 verification (audience, issuer, kid refresh), CORS allow-list, body size limit, rate limits on auth routes, generic error bodies, tenant-scoped run routes, validated and idempotent wallet top-up, security response headers.

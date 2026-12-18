@@ -1,5 +1,7 @@
 # Runs Repository on Postgres Implementation Plan
 
+> OVERRIDE (wave 3): runs after tenant-stripe-mapping in the SERVER lane. Owns migration `0005_runs_cost_micros.sql` (no other plan may use 0005). services.js, api-router.js and server.js changed in waves 1-3: adapt to current code and keep X1's tenant scoping and generic errors. Money module is `orchestrator/money-math.js`.
+
 > For agentic workers: execute task by task with TDD. Steps use checkbox (`- [ ]`) syntax for tracking. Stop and report if any seam contract below does not match the repo.
 
 **Plan ID:** ras-launch / s3-neon-data-billing / postgres-backend-wallet / pg-tenant-stripe-runs-store / runs-repository
