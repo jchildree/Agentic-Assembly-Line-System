@@ -66,6 +66,7 @@ function defineStoreContract(label, makeBackend) {
       test('debitWallet records the marked-up charge and lowers the balance', async () => {
         await backend.ledger.creditWallet(acme, { amountMicros: 5000000, idemKey: 'd0' });
         const result = await backend.ledger.debitWallet(acme, {
+          idemKey: 'run-1:build-ai:1',
           provider: 'claude',
           model: 'm',
           tokensIn: 10,
@@ -74,7 +75,7 @@ function defineStoreContract(label, makeBackend) {
           marginMultiplier: 1.5,
           runId: 'run-1',
         });
-        expect(result).toEqual({ balanceMicros: 3500000 });
+        expect(result).toEqual({ balanceMicros: 3500000, replayed: false });
         expect(await backend.ledger.balanceOf(acme)).toBe(3500000);
       });
 
@@ -85,6 +86,32 @@ function defineStoreContract(label, makeBackend) {
         await expect(
           backend.ledger.debitWallet(acme, { providerCostMicros: -1, marginMultiplier: 1 })
         ).rejects.toThrow();
+      });
+
+      test('debitWallet with a repeated idemKey charges once and reports replayed', async () => {
+        await backend.ledger.creditWallet(acme, { amountMicros: 5000000, idemKey: 'r0' });
+        const args = { idemKey: 'run-9:qa-ai:1', providerCostMicros: 1000000, marginMultiplier: 1, runId: 'run-9' };
+        const first = await backend.ledger.debitWallet(acme, args);
+        const again = await backend.ledger.debitWallet(acme, args);
+        expect(first).toEqual({ balanceMicros: 4000000, replayed: false });
+        expect(again).toEqual({ balanceMicros: 4000000, replayed: true });
+      });
+
+      test('debitWallet requires an idemKey', async () => {
+        await expect(
+          backend.ledger.debitWallet(acme, { providerCostMicros: 1, marginMultiplier: 1 })
+        ).rejects.toThrow(/idemKey/);
+      });
+
+      test('listDebits filters by runId and readTenantRows returns every row', async () => {
+        await backend.ledger.creditWallet(acme, { amountMicros: 5000000, idemKey: 'l0' });
+        const base = { providerCostMicros: 1, marginMultiplier: 1 };
+        await backend.ledger.debitWallet(acme, { ...base, idemKey: 'run-a:input-ai:1', runId: 'run-a' });
+        await backend.ledger.debitWallet(acme, { ...base, idemKey: 'run-b:input-ai:1', runId: 'run-b' });
+        const debits = await backend.ledger.listDebits(acme, { runId: 'run-a' });
+        expect(debits.map(r => r.idem_key)).toEqual(['run-a:input-ai:1']);
+        expect(await backend.ledger.listDebits(globex, { runId: 'run-a' })).toEqual([]);
+        expect(await backend.ledger.readTenantRows(acme)).toHaveLength(3);
       });
 
       test('hasSufficientBalance is inclusive at the boundary', async () => {
@@ -105,6 +132,7 @@ function defineStoreContract(label, makeBackend) {
         await backend.ledger.creditWallet(acme, { amountMicros: 3000000, idemKey: 'i1' });
         await backend.ledger.creditWallet(globex, { amountMicros: 1000000, idemKey: 'i2' });
         await backend.ledger.debitWallet(acme, {
+          idemKey: 'iso-1',
           provider: 'claude',
           model: 'm',
           providerCostMicros: 1000000,
@@ -169,7 +197,9 @@ function defineStoreContract(label, makeBackend) {
       const calls = [
         c => backend.ledger.balanceOf(c),
         c => backend.ledger.creditWallet(c, { amountMicros: 1, idemKey: 'x' }),
-        c => backend.ledger.debitWallet(c, { providerCostMicros: 1, marginMultiplier: 1 }),
+        c => backend.ledger.debitWallet(c, { idemKey: 'x', providerCostMicros: 1, marginMultiplier: 1 }),
+        c => backend.ledger.listDebits(c, { runId: 'r' }),
+        c => backend.ledger.readTenantRows(c),
         c => backend.ledger.hasSufficientBalance(c, 1),
         c => backend.ledger.appendLedger(c, { kind: 'x' }),
         c => backend.ledger.readLedger(c),

@@ -15,7 +15,7 @@ async function run() {
     console.log('[dry-run] Would create:');
     console.log('  Product: Agentic Assembly Line Subscription');
     console.log('  Price: $15/month recurring');
-    console.log('  Webhook: ' + APP_BASE_URL + '/webhooks/stripe');
+    console.log('  Webhook: ' + APP_BASE_URL + '/stripe/webhook');
     return;
   }
 
@@ -44,7 +44,7 @@ async function run() {
     console.log('Price exists:', price.id);
   }
 
-  const webhookUrl = APP_BASE_URL + '/webhooks/stripe';
+  const webhookUrl = APP_BASE_URL + '/stripe/webhook';
   const webhooks = await stripe.webhookEndpoints.list({ limit: 20 });
   const existing = webhooks.data.find(w => w.url === webhookUrl);
   if (!existing) {

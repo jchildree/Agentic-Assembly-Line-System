@@ -43,7 +43,7 @@ describe('debitWallet', () => {
     const bal = debitWallet(
       baseRunsDir,
       ctx,
-      {
+      { idemKey: 'k1',
         provider: 'anthropic',
         model: 'opus',
         tokensIn: 100,
@@ -63,13 +63,13 @@ describe('debitWallet', () => {
     debitWallet(
       baseRunsDir,
       ctx,
-      { provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 2.0 },
+      { idemKey: 'k2', provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 2.0 },
       1.5
     ); // -3.00
     debitWallet(
       baseRunsDir,
       ctx,
-      { provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 4.0 },
+      { idemKey: 'k3', provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 4.0 },
       1.25
     ); // -5.00
     expect(balanceOf(baseRunsDir, ctx)).toBe(92);
@@ -101,7 +101,7 @@ describe('tenant isolation', () => {
     debitWallet(
       baseRunsDir,
       a,
-      { provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 10 },
+      { idemKey: 'k4', provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 10 },
       1.0
     );
     expect(balanceOf(baseRunsDir, a)).toBe(40);
@@ -147,7 +147,7 @@ describe('validation', () => {
       debitWallet(
         baseRunsDir,
         ctx,
-        { provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 1 },
+        { idemKey: 'k5', provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 1 },
         0.5
       )
     ).toThrow();
@@ -159,7 +159,7 @@ describe('validation', () => {
       debitWallet(
         baseRunsDir,
         ctx,
-        { provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: -1 },
+        { idemKey: 'k6', provider: 'p', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: -1 },
         1.5
       )
     ).toThrow();
@@ -185,8 +185,8 @@ describe('micros API and telescoping debit', () => {
   test('two debits with prior cumulative sum to applyMargin of the total', () => {
     const ctx = createTenantContext('tel');
     const m = 1.37;
-    debitWalletMicros(baseRunsDir, ctx, { ...base, providerCostMicros: 75000, priorCumulativeMicros: 0 }, m);
-    debitWalletMicros(baseRunsDir, ctx, { ...base, providerCostMicros: 3000, priorCumulativeMicros: 75000 }, m);
+    debitWalletMicros(baseRunsDir, ctx, { idemKey: 'k7', ...base, providerCostMicros: 75000, priorCumulativeMicros: 0 }, m);
+    debitWalletMicros(baseRunsDir, ctx, { idemKey: 'k8', ...base, providerCostMicros: 3000, priorCumulativeMicros: 75000 }, m);
     const debits = readTenantLedger(baseRunsDir, ctx).filter(r => r.kind === 'debit');
     expect(debits.reduce((a, r) => a + r.marked_up_price_micros, 0)).toBe(applyMargin(78000, m));
     expect(debits[1].cumulative_cost_micros).toBe(78000);
@@ -195,14 +195,48 @@ describe('micros API and telescoping debit', () => {
   test('default margin 1.15: balance falls by applyMargin of the cost', () => {
     const ctx = createTenantContext('m115');
     creditWalletMicros(baseRunsDir, ctx, { amountMicros: toMicros(10), idemKey: 'e1' });
-    debitWalletMicros(baseRunsDir, ctx, { ...base, providerCostMicros: 1000000 }, 1.15);
+    debitWalletMicros(baseRunsDir, ctx, { idemKey: 'k9', ...base, providerCostMicros: 1000000 }, 1.15);
     expect(balanceOfMicros(baseRunsDir, ctx)).toBe(10000000 - 1150000);
   });
 
   test('rejects non-integer providerCostMicros and margin below 1', () => {
     const ctx = createTenantContext('guard');
-    expect(() => debitWallet(baseRunsDir, ctx, { providerCostMicros: 1.5, priorCumulativeMicros: 0 }, 1.5)).toThrow();
-    expect(() => debitWallet(baseRunsDir, ctx, { providerCostMicros: 1, priorCumulativeMicros: 0 }, 0.9)).toThrow();
-    expect(() => debitWallet(baseRunsDir, ctx, { providerCostMicros: 1, priorCumulativeMicros: -1 }, 1.5)).toThrow();
+    expect(() => debitWallet(baseRunsDir, ctx, { idemKey: 'k10', providerCostMicros: 1.5, priorCumulativeMicros: 0 }, 1.5)).toThrow();
+    expect(() => debitWallet(baseRunsDir, ctx, { idemKey: 'k11', providerCostMicros: 1, priorCumulativeMicros: 0 }, 0.9)).toThrow();
+    expect(() => debitWallet(baseRunsDir, ctx, { idemKey: 'k12', providerCostMicros: 1, priorCumulativeMicros: -1 }, 1.5)).toThrow();
+  });
+});
+
+describe('debitWallet idemKey', () => {
+  const debitArgs = idemKey => ({
+    provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1,
+    providerCostUsd: 1, runId: 'run-a1', idemKey,
+  });
+
+  test('throws when idemKey is missing or empty', () => {
+    const ctx = createTenantContext('idem-t');
+    creditWallet(baseRunsDir, ctx, { amountUsd: 10, idemKey: 'seed' });
+    expect(() => debitWallet(baseRunsDir, ctx, debitArgs(undefined), 1)).toThrow(/idemKey is required/);
+    expect(() => debitWallet(baseRunsDir, ctx, debitArgs(''), 1)).toThrow(/idemKey is required/);
+    expect(readTenantLedger(baseRunsDir, ctx).filter(r => r.kind === 'debit')).toHaveLength(0);
+  });
+
+  test('a replayed key writes no second row and leaves the balance unchanged', () => {
+    const ctx = createTenantContext('idem-t');
+    creditWallet(baseRunsDir, ctx, { amountUsd: 10, idemKey: 'seed' });
+    const first = debitWallet(baseRunsDir, ctx, debitArgs('run-a1:build-ai:1'), 1);
+    const replay = debitWallet(baseRunsDir, ctx, debitArgs('run-a1:build-ai:1'), 1);
+    expect(replay).toBe(first);
+    const debits = readTenantLedger(baseRunsDir, ctx).filter(r => r.kind === 'debit');
+    expect(debits).toHaveLength(1);
+    expect(debits[0].idem_key).toBe('run-a1:build-ai:1');
+  });
+
+  test('distinct keys for the same run both debit', () => {
+    const ctx = createTenantContext('idem-t');
+    creditWallet(baseRunsDir, ctx, { amountUsd: 10, idemKey: 'seed' });
+    debitWallet(baseRunsDir, ctx, debitArgs('run-a1:input-ai:1'), 1);
+    debitWallet(baseRunsDir, ctx, debitArgs('run-a1:build-ai:1'), 1);
+    expect(readTenantLedger(baseRunsDir, ctx).filter(r => r.kind === 'debit')).toHaveLength(2);
   });
 });

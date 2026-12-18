@@ -65,9 +65,9 @@ test('a malformed JSON body fails closed with 400 before any service call', asyn
   expect(out.status).toBe(400);
   expect(d.seen.api).toBeNull();
 });
-function get(url) {
+function get(url, headers = {}) {
   return new Promise((resolve, reject) => {
-    http.get(url, (res) => {
+    http.get(url, { headers }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
@@ -186,12 +186,12 @@ test('GET /web/config.js returns window.AAL_CONFIG built from env', async () => 
   );
 });
 
-test('createServer writes a contentType body raw with its own Content-Type and CORS', async () => {
+test('createServer writes a contentType body raw with its own Content-Type and allow-listed CORS', async () => {
   const d = { ...deps(), env: { APP_BASE_URL: 'https://greensidegaming.org' } };
-  const res = await withServer(d, (base) => get(base + '/web/config.js'));
+  const res = await withServer(d, (base) => get(base + '/web/config.js', { Origin: 'https://greensidegaming.org' }));
   expect(res.status).toBe(200);
   expect(res.headers['content-type']).toBe('application/javascript; charset=utf-8');
-  expect(res.headers['access-control-allow-origin']).toBe('*');
+  expect(res.headers['access-control-allow-origin']).toBe('https://greensidegaming.org');
   expect(res.body.toString()).toContain('"apiBase":"https://greensidegaming.org"');
 });
 

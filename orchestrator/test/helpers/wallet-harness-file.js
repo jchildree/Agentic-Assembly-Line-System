@@ -6,13 +6,13 @@ const path = require('path');
 const wallet = require('../../wallet');
 const { createTenantContext } = require('../../tenant-scope');
 
-// The legacy file wallet ignores idemKey on debit and never rejects an
-// overdraft; the contract skips those two cases for this harness.
+// The file wallet dedupes debits on idemKey but never rejects an overdraft
+// (no balance check, by contract); the overdraft case is skipped here.
 function makeFileHarness() {
   let dir;
   return {
     enforcesOverdraft: false,
-    idempotentDebit: false,
+    idempotentDebit: true,
     async setup() {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wallet-contract-'));
     },

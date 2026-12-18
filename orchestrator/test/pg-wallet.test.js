@@ -105,6 +105,21 @@ describeIfDb('pg wallet (Postgres-specific behaviour)', () => {
     expect(bal).toBe(0.85);
   });
 
+  test('debits telescope over priorCumulativeMicros and persist usage columns', async () => {
+    const { applyMargin } = require('../money-math');
+    await wallet.creditWallet(pool, 'acme', { amountUsd: 5, idemKey: 'evt_seed' });
+    const base = { runId: 'run_t', marginMultiplier: 1.37, provider: 'claude', model: 'm', tokensIn: 3, tokensOut: 4 };
+    await wallet.debitWallet(pool, 'acme', { ...base, idemKey: 'run_t:input-ai:1', providerCostMicros: 75000, priorCumulativeMicros: 0 });
+    await wallet.debitWallet(pool, 'acme', { ...base, idemKey: 'run_t:build-ai:1', providerCostMicros: 3000, priorCumulativeMicros: 75000 });
+    const { rows } = await pool.query(
+      `SELECT amount_micros::text AS amount, provider, model, tokens_in::int AS tokens_in,
+              provider_cost_micros::text AS cost, cumulative_cost_micros::text AS cumulative
+         FROM ledger_entries WHERE tenant_id = 'acme' AND kind = 'debit' ORDER BY entry_id`
+    );
+    expect(rows.reduce((a, r) => a + Number(r.amount), 0)).toBe(applyMargin(78000, 1.37));
+    expect(rows[1]).toMatchObject({ provider: 'claude', model: 'm', tokens_in: 3, cost: '3000', cumulative: '78000' });
+  });
+
   test('concurrent debits cannot overdraft the wallet', async () => {
     await wallet.creditWallet(pool, 'acme', { amountUsd: 5, idemKey: 'evt_seed' });
     const attempts = Array.from({ length: 10 }, (_, i) =>

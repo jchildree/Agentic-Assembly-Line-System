@@ -13,6 +13,6 @@ test('unhandled error returns 500 with a generic body and no stack', async () =>
   const json = await res.json();
   await new Promise(r => srv.close(r));
   expect(res.status).toBe(500);
-  expect(json.error).toBe('unhandled');
+  expect(json).toEqual({ error: 'internal' });
   expect(JSON.stringify(json)).not.toMatch(/at .*\.js/);
 });

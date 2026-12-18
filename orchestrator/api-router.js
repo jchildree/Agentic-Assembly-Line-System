@@ -57,10 +57,11 @@ function createApiRouter({ authenticate, services } = {}) {
 
       return { status: 404, body: { error: 'not found', method, path } };
     } catch (err) {
-      if (err && err.name === 'ServiceError') {
+      if (err && err.expose === true && Number.isInteger(err.status)) {
         return { status: err.status, body: { error: err.message } };
       }
-      return { status: 500, body: { error: 'internal', detail: err.message } };
+      console.error('[AAL] route error:', err);
+      return { status: 500, body: { error: 'internal' } };
     }
   };
 }

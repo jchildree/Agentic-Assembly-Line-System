@@ -89,10 +89,23 @@ function createFileBackend({
     async debitWallet(tenantContext, args = {}) {
       const ctx = gate(tenantContext);
       const { marginMultiplier, ...cost } = args;
-      const balanceMicros = withLock(tenantLockDir(ctx), opts, () =>
-        wallet.debitWalletMicros(runsDir, ctx, cost, marginMultiplier)
-      );
-      return { balanceMicros };
+      return withLock(tenantLockDir(ctx), opts, () => {
+        const replayed =
+          typeof cost.idemKey === 'string' &&
+          tenantLedger.readTenantLedger(runsDir, ctx).some(row => row && row.idem_key === cost.idemKey);
+        const balanceMicros = wallet.debitWalletMicros(runsDir, ctx, cost, marginMultiplier);
+        return { balanceMicros, replayed };
+      });
+    },
+
+    async listDebits(tenantContext, { runId } = {}) {
+      return tenantLedger
+        .readTenantLedger(runsDir, gate(tenantContext))
+        .filter(row => row && row.kind === 'debit' && row.run_id === runId);
+    },
+
+    async readTenantRows(tenantContext) {
+      return tenantLedger.readTenantLedger(runsDir, gate(tenantContext));
     },
 
     async balanceOf(tenantContext) {

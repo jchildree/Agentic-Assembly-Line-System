@@ -1,6 +1,6 @@
 'use strict';
 
-const { toMicros, fromMicros, applyMargin } = require('../money-math');
+const { toMicros, fromMicros, applyMargin, isMicros } = require('../money-math');
 
 const usd = micros => Number(fromMicros(micros));
 
@@ -86,12 +86,30 @@ async function hasSufficientBalance(queryable, tenantId, requiredUsd) {
   return (await balanceMicros(queryable, tenantId)) >= requiredMicros;
 }
 
-// provider, model and token counts are accepted for call-site parity with the
-// file wallet but the current ledger_entries schema has no columns for them.
-async function debitWallet(pool, tenantId, { runId, idemKey, providerCostUsd, marginMultiplier } = {}) {
+// The debit is the margin DELTA over the run's cumulative provider cost, exactly
+// as the file wallet: applyMargin(prior + cost) - applyMargin(prior). Accepts
+// providerCostMicros (preferred) or providerCostUsd; priorCumulativeMicros
+// defaults to 0. Usage fields are persisted in the 0006 columns.
+async function debitWallet(
+  pool,
+  tenantId,
+  {
+    runId, idemKey, providerCostMicros, providerCostUsd, priorCumulativeMicros = 0, marginMultiplier,
+    provider, model, tokensIn, tokensOut,
+  } = {}
+) {
   requireTenantId(tenantId);
   requireIdemKey(idemKey);
-  const markedUpMicros = applyMargin(toMicros(providerCostUsd), marginMultiplier);
+  const costMicros = providerCostMicros !== undefined ? providerCostMicros : toMicros(providerCostUsd);
+  if (!isMicros(costMicros) || costMicros < 0) {
+    throw new RangeError('providerCostMicros must be a non-negative safe integer');
+  }
+  if (!isMicros(priorCumulativeMicros) || priorCumulativeMicros < 0) {
+    throw new RangeError('priorCumulativeMicros must be a non-negative safe integer');
+  }
+  const cumulativeMicros = priorCumulativeMicros + costMicros;
+  const markedUpMicros =
+    applyMargin(cumulativeMicros, marginMultiplier) - applyMargin(priorCumulativeMicros, marginMultiplier);
   if (markedUpMicros < 0) {
     throw new RangeError('providerCostUsd must be >= 0');
   }
@@ -121,10 +139,18 @@ async function debitWallet(pool, tenantId, { runId, idemKey, providerCostUsd, ma
     }
 
     await client.query(
-      `INSERT INTO ledger_entries (tenant_id, kind, amount_micros, idem_key, run_id)
-       VALUES ($1, 'debit', $2, $3, $4)
+      `INSERT INTO ledger_entries
+         (tenant_id, kind, amount_micros, idem_key, run_id,
+          provider, model, tokens_in, tokens_out, provider_cost_micros, cumulative_cost_micros)
+       VALUES ($1, 'debit', $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (tenant_id, idem_key) DO NOTHING`,
-      [tenantId, markedUpMicros, idemKey, runId || null]
+      [
+        tenantId, markedUpMicros, idemKey, runId || null,
+        provider || null, model || null,
+        Number.isSafeInteger(tokensIn) ? tokensIn : null,
+        Number.isSafeInteger(tokensOut) ? tokensOut : null,
+        costMicros, cumulativeMicros,
+      ]
     );
     return usd(balance - markedUpMicros);
   });

@@ -29,7 +29,7 @@ describe('file backend: legacy USD rows and micro rows', () => {
     legacy.debitWallet(
       runsDir,
       acme,
-      { provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 1, runId: 'r0' },
+      { idemKey: 'k1', provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 1, runId: 'r0' },
       1.5
     );
     const backend = createFileBackend({ runsDir, tenantStorePath: storePath });

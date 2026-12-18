@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const { createTenantContext } = require('../tenant-scope');
-const { appendTenantLedgerEntry } = require('../tenant-ledger');
+const { appendTenantLedgerEntry, readTenantLedger } = require('../tenant-ledger');
 const { spentToday, evaluateDailyCeiling } = require('../daily-ceiling');
 
 const NOW = '2026-06-18T14:03:11.000Z';
@@ -26,21 +26,21 @@ describe('spentToday', () => {
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 1500000, timestamp: '2026-06-18T01:00:00.000Z' });
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 2000000, timestamp: '2026-06-18T23:00:00.000Z' });
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 5000000, timestamp: '2026-06-17T12:00:00.000Z' });
-    expect(spentToday(baseRunsDir, ctx, NOW)).toBe(3500000);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(3500000);
   });
 
   test('legacy USD rows and the marked_up_micros field both count', () => {
     const ctx = createTenantContext('acme');
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_usd: 0.5, timestamp: '2026-06-18T01:00:00.000Z' });
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_micros: 250000, timestamp: '2026-06-18T02:00:00.000Z' });
-    expect(spentToday(baseRunsDir, ctx, NOW)).toBe(750000);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(750000);
   });
 
   test('ignores credit rows', () => {
     const ctx = createTenantContext('acme');
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'credit', amount_micros: 100000000, marked_up_price_micros: 100000000, timestamp: '2026-06-18T01:00:00.000Z' });
     appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 2000000, timestamp: '2026-06-18T05:00:00.000Z' });
-    expect(spentToday(baseRunsDir, ctx, NOW)).toBe(2000000);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(2000000);
   });
 
   test('ignores rows with missing or non-string timestamp', () => {
@@ -53,21 +53,21 @@ describe('spentToday', () => {
       { kind: 'debit', marked_up_price_micros: 3000000, timestamp: '2026-06-18T05:00:00.000Z', tenant_id: 'acme' },
     ].map(JSON.stringify).join('\n');
     fs.writeFileSync(path.join(dir, 'ledger.jsonl'), lines + '\n', 'utf8');
-    expect(spentToday(baseRunsDir, ctx, NOW)).toBe(3000000);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(3000000);
   });
 
   test('different tenant debits do not count; empty ledger is 0', () => {
     const ctxA = createTenantContext('alpha');
     const ctxB = createTenantContext('bravo');
-    expect(spentToday(baseRunsDir, ctxA, NOW)).toBe(0);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctxA), NOW)).toBe(0);
     appendTenantLedgerEntry(baseRunsDir, ctxB, { kind: 'debit', marked_up_price_micros: 9000000, timestamp: '2026-06-18T05:00:00.000Z' });
-    expect(spentToday(baseRunsDir, ctxA, NOW)).toBe(0);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctxA), NOW)).toBe(0);
   });
 
   test('throws when nowIso is missing or empty', () => {
     const ctx = createTenantContext('acme');
-    expect(() => spentToday(baseRunsDir, ctx)).toThrow();
-    expect(() => spentToday(baseRunsDir, ctx, '')).toThrow();
+    expect(() => spentToday([])).toThrow();
+    expect(() => spentToday([], '')).toThrow();
   });
 });
 

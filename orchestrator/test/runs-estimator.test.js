@@ -36,13 +36,13 @@ describe('runs-estimator', () => {
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 4, runId: 'r1' },
+        { idemKey: 'k1', providerCostUsd: 4, runId: 'r1' },
         1
       );
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 6, runId: 'r2' },
+        { idemKey: 'k2', providerCostUsd: 6, runId: 'r2' },
         1
       );
       expect(avgRunCost(baseRunsDir, ctx, 99)).toBe(5);
@@ -53,13 +53,13 @@ describe('runs-estimator', () => {
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 1.5, runId: 'r1' },
+        { idemKey: 'k3', providerCostUsd: 1.5, runId: 'r1' },
         1
       );
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 1.5, runId: 'r1' },
+        { idemKey: 'k4', providerCostUsd: 1.5, runId: 'r1' },
         1
       );
       expect(avgRunCost(baseRunsDir, ctx, 99)).toBe(3);
@@ -96,8 +96,8 @@ describe('runs-estimator', () => {
 
     test('two completed runs avg 5.00, balance 25.00 -> 5 runs', () => {
       wallet.creditWallet(baseRunsDir, ctx, { amountUsd: 35, idemKey: 'c1' });
-      wallet.debitWallet(baseRunsDir, ctx, { providerCostUsd: 4, runId: 'r1' }, 1);
-      wallet.debitWallet(baseRunsDir, ctx, { providerCostUsd: 6, runId: 'r2' }, 1);
+      wallet.debitWallet(baseRunsDir, ctx, { idemKey: 'k5', providerCostUsd: 4, runId: 'r1' }, 1);
+      wallet.debitWallet(baseRunsDir, ctx, { idemKey: 'k6', providerCostUsd: 6, runId: 'r2' }, 1);
       // balance = 35 - 4 - 6 = 25, avg = 5 -> 5
       expect(runsRemaining(baseRunsDir, ctx, 99)).toBe(5);
     });

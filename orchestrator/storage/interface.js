@@ -16,11 +16,19 @@
 //     -> { balanceMicros }. amountMicros: safe integer > 0. idemKey: non-empty
 //        string. A repeated idemKey for the same tenant is a no-op that returns
 //        the current balance (Stripe webhook retries).
-//   debitWallet(tenantCtx, { provider, model, tokensIn, tokensOut,
-//                            providerCostMicros, marginMultiplier, runId })
-//     -> { balanceMicros }. providerCostMicros: safe integer >= 0.
-//        marginMultiplier: finite number >= 1. Charge = Math.round(cost * margin).
-//        No balance check (same as the legacy wallet).
+//   debitWallet(tenantCtx, { idemKey, provider, model, tokensIn, tokensOut,
+//                            providerCostMicros, priorCumulativeMicros,
+//                            marginMultiplier, runId })
+//     -> { balanceMicros, replayed }. providerCostMicros: safe integer >= 0.
+//        priorCumulativeMicros: safe integer >= 0 (default 0), the run's provider
+//        cost before this phase. marginMultiplier: finite number >= 1.
+//        Charge telescopes: applyMargin(prior + cost) - applyMargin(prior).
+//        idemKey is REQUIRED (non-empty string; orchestrator uses
+//        runId:phase:ordinal, see debit-key.js). A repeated idemKey for the same
+//        tenant writes nothing and returns replayed: true.
+//        No balance check on the file backend.
+//   listDebits(tenantCtx, { runId }) -> debit rows of that run, append order.
+//   readTenantRows(tenantCtx) -> every tenant ledger row (flat file shape).
 //   balanceOf(tenantCtx) -> integer micros. 0 when the tenant has no rows.
 //   hasSufficientBalance(tenantCtx, requiredMicros) -> boolean (inclusive).
 //   appendLedger(tenantCtx, entry) -> undefined. tenant_id is forced from ctx.
@@ -39,6 +47,8 @@
 const LEDGER_METHODS = Object.freeze([
   'creditWallet',
   'debitWallet',
+  'listDebits',
+  'readTenantRows',
   'balanceOf',
   'hasSufficientBalance',
   'appendLedger',

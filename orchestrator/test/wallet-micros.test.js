@@ -59,7 +59,7 @@ describe('creditWalletMicros', () => {
 describe('debitWalletMicros', () => {
   test('charges round(cost * margin) micros', () => {
     creditWalletMicros(runsDir, acme, { amountMicros: 5000000, idemKey: 'd0' });
-    const bal = debitWalletMicros(runsDir, acme, { provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1, providerCostMicros: 1000000, runId: 'r1' }, 1.5);
+    const bal = debitWalletMicros(runsDir, acme, { idemKey: 'k1', provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1, providerCostMicros: 1000000, runId: 'r1' }, 1.5);
     expect(bal).toBe(3500000);
     const row = readTenantLedger(runsDir, acme).find(r => r.kind === 'debit');
     expect(row.provider_cost_micros).toBe(1000000);
@@ -67,23 +67,23 @@ describe('debitWalletMicros', () => {
   });
 
   test('rounds the marked-up charge to a whole micro', () => {
-    debitWalletMicros(runsDir, acme, { providerCostMicros: 333333, provider: 'p', model: 'm', tokensIn: 0, tokensOut: 0 }, 1.5);
+    debitWalletMicros(runsDir, acme, { idemKey: 'k2', providerCostMicros: 333333, provider: 'p', model: 'm', tokensIn: 0, tokensOut: 0 }, 1.5);
     const row = readTenantLedger(runsDir, acme).find(r => r.kind === 'debit');
     expect(row.marked_up_micros).toBe(Math.round(333333 * 1.5));
     expect(Number.isInteger(row.marked_up_micros)).toBe(true);
   });
 
   test('rejects a margin below 1 and a negative or fractional cost', () => {
-    expect(() => debitWalletMicros(runsDir, acme, { providerCostMicros: 1 }, 0.9)).toThrow(/marginMultiplier/);
-    expect(() => debitWalletMicros(runsDir, acme, { providerCostMicros: -1 }, 1)).toThrow(/providerCostMicros/);
-    expect(() => debitWalletMicros(runsDir, acme, { providerCostMicros: 1.5 }, 1)).toThrow(/providerCostMicros/);
+    expect(() => debitWalletMicros(runsDir, acme, { idemKey: 'k3', providerCostMicros: 1 }, 0.9)).toThrow(/marginMultiplier/);
+    expect(() => debitWalletMicros(runsDir, acme, { idemKey: 'k4', providerCostMicros: -1 }, 1)).toThrow(/providerCostMicros/);
+    expect(() => debitWalletMicros(runsDir, acme, { idemKey: 'k5', providerCostMicros: 1.5 }, 1)).toThrow(/providerCostMicros/);
   });
 });
 
 describe('balances mixing legacy USD rows and micro rows', () => {
   test('balanceOfMicros folds legacy amount_usd and marked_up_price_usd rows', () => {
     legacy.creditWallet(runsDir, acme, { amountUsd: 12.5, stripeRef: 'pi_l', idemKey: 'legacy-1' });
-    legacy.debitWallet(runsDir, acme, { provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 1, runId: 'r0' }, 1.5);
+    legacy.debitWallet(runsDir, acme, { idemKey: 'k6', provider: 'claude', model: 'm', tokensIn: 1, tokensOut: 1, providerCostUsd: 1, runId: 'r0' }, 1.5);
     creditWalletMicros(runsDir, acme, { amountMicros: 500000, idemKey: 'micro-1' });
     expect(balanceOfMicros(runsDir, acme)).toBe(11500000);
     expect(legacy.balanceOf(runsDir, acme)).toBe(11.5);

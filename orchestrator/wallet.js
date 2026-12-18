@@ -40,7 +40,10 @@ function appendCreditOnce(baseRunsDir, tenantContext, amountMicros, stripeRef, i
 // from the margin applied to the run total. Rows carry both marked_up_price_micros
 // (canonical) and marked_up_micros (kept for earlier readers).
 function appendDebit(baseRunsDir, tenantContext, args, marginMultiplier) {
-  const { provider, model, tokensIn, tokensOut, providerCostMicros, runId } = args;
+  const { provider, model, tokensIn, tokensOut, providerCostMicros, runId, idemKey } = args;
+  if (typeof idemKey !== 'string' || idemKey.length === 0) {
+    throw new Error('idemKey is required (non-empty string)');
+  }
   const priorCumulativeMicros = args.priorCumulativeMicros === undefined ? 0 : args.priorCumulativeMicros;
   if (!nonNegMicros(providerCostMicros)) {
     throw new Error('providerCostMicros must be a non-negative safe integer');
@@ -50,6 +53,12 @@ function appendDebit(baseRunsDir, tenantContext, args, marginMultiplier) {
   }
   if (!isFiniteNumber(marginMultiplier) || marginMultiplier < 1) {
     throw new Error('marginMultiplier must be a finite number >= 1');
+  }
+
+  // IDEMPOTENT: same key as pg (tenant_id, idem_key) uniqueness. A retried
+  // debit for the same phase execution must not charge twice.
+  if (readTenantLedger(baseRunsDir, tenantContext).some(row => row && row.idem_key === idemKey)) {
+    return false;
   }
 
   const cumulativeMicros = priorCumulativeMicros + providerCostMicros;
@@ -67,7 +76,9 @@ function appendDebit(baseRunsDir, tenantContext, args, marginMultiplier) {
     marked_up_price_micros: markedUpMicros,
     marked_up_micros: markedUpMicros,
     run_id: runId || null,
+    idem_key: idemKey,
   });
+  return true;
 }
 
 function balanceOfMicros(baseRunsDir, tenantContext) {

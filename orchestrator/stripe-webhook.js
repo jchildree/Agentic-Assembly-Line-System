@@ -10,7 +10,7 @@
 // tier-changing event whose customer maps to no tenant throws, so the endpoint
 // returns non-2xx and Stripe retries rather than silently dropping the event.
 
-function handleStripeEvent(event, deps = {}) {
+async function handleStripeEvent(event, deps = {}) {
   if (!event || typeof event.id !== 'string' || event.id.length === 0) {
     throw new Error('stripe event is missing a string id');
   }
@@ -29,7 +29,7 @@ function handleStripeEvent(event, deps = {}) {
     }
 
     const customerId = pi.customer;
-    const tenant = resolveTenant(customerId);
+    const tenant = await resolveTenant(customerId);
     if (!tenant) {
       throw new Error(
         'no tenant resolved for topup payment_intent customer (fail closed): ' +
@@ -43,7 +43,7 @@ function handleStripeEvent(event, deps = {}) {
     const cents = pi.amount_received != null ? pi.amount_received : pi.amount;
     const amountMicros = cents * 10000;
 
-    wallet.creditWallet(baseRunsDir, tenant, {
+    await wallet.creditWallet(baseRunsDir, tenant, {
       amountMicros,
       stripeRef: pi.id,
       idemKey: event.id,
@@ -54,7 +54,7 @@ function handleStripeEvent(event, deps = {}) {
 
   if (event.type.indexOf('customer.subscription.') === 0) {
     const sub = object;
-    const tenant = resolveTenant(sub.customer);
+    const tenant = await resolveTenant(sub.customer);
     if (!tenant) {
       throw new Error(
         'no tenant resolved for subscription event customer (fail closed): ' +
@@ -62,7 +62,7 @@ function handleStripeEvent(event, deps = {}) {
       );
     }
 
-    setTier(tenant, { status: sub.status, subscription: sub });
+    await setTier(tenant, { status: sub.status, subscription: sub });
 
     return { action: 'tier_updated', tenantId: tenant.tenantId, status: sub.status };
   }

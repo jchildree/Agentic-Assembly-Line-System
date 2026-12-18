@@ -70,3 +70,29 @@ test('a replayed delivery credits only once (idempotent on event id)', async () 
   await handler('{raw}', 'good-sig'); // same event id evt_1
   expect(wallet.balanceOf(runsDir, tenant)).toBeCloseTo(25); // not 50
 });
+
+test('a database error while resolving the tenant returns 500 and credits nothing', async () => {
+  const w = { creditWallet: jest.fn() };
+  const handler = createStripeWebhookHandler({
+    adapter: adapterReturning(topupEvent),
+    ...deps({ resolveTenant: async () => { throw new Error('connection reset'); }, wallet: w }),
+  });
+  const res = await handler('{raw}', 'good-sig');
+  expect(res.status).toBe(500);
+  expect(res.body.error).toBe('processing failed');
+  expect(w.creditWallet).not.toHaveBeenCalled();
+});
+
+test('a rejected setTier on a subscription event returns 500 (Stripe retries)', async () => {
+  const subEvent = {
+    id: 'evt_sub_fail',
+    type: 'customer.subscription.updated',
+    data: { object: { customer: 'cus_acme', status: 'active', items: { data: [] } } },
+  };
+  const handler = createStripeWebhookHandler({
+    adapter: adapterReturning(subEvent),
+    ...deps({ setTier: async () => { throw new Error('no tenant row for tier update'); } }),
+  });
+  const res = await handler('{raw}', 'good-sig');
+  expect(res.status).toBe(500);
+});

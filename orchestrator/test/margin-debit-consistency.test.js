@@ -28,12 +28,13 @@ function withTenant(fn) {
 
 // Mirrors orchestrator/index.js: capture prior total, accrue the phase, debit the delta.
 function runPhases(cost, dir, tenant, phases, margin) {
+  let ordinal = 0;
   for (const p of phases) {
     const priorCostMicros = cost.totalMicros();
     cost.addRaw(p.agent, toMicros(p.usd));
     const agentCostMicros = cost.totalMicros() - priorCostMicros;
     debitWallet(dir, tenant, {
-      provider: 'anthropic', model: 'm', tokensIn: 1, tokensOut: 1,
+      idemKey: 'run-1:' + p.agent + ':' + (++ordinal), provider: 'anthropic', model: 'm', tokensIn: 1, tokensOut: 1,
       providerCostMicros: agentCostMicros, priorCumulativeMicros: priorCostMicros, runId: 'run-1',
     }, margin);
   }

@@ -32,13 +32,10 @@ const { checkAndAlertBalance } = require('./alerts');
 const { createStaticWeb, isWebPath } = require('./static-web');
 const auth0Exchange = require('./auth0-exchange');
 const { createReleaseServer, ROUTE_PREFIX } = require('./release-static');
+const { resolveSecurityConfig } = require('./security/config');
+const { createRateLimiter } = require('./security/rate-limit');
+const { corsHeaders, securityHeaders, clientIp, readBodyLimited } = require('./security/http-guards');
 const pkg = require('../package.json');
-
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Stripe-Signature',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-};
 
 const WEB_ROOT = path.join(__dirname, '..', 'web');
 const GATEWAY_PROBE_TIMEOUT_MS = 3000;
@@ -147,30 +144,31 @@ async function dispatch(
   return apiRouter({ method, path: reqPath, headers, body });
 }
 
-async function buildAuthenticate(env, fetchImpl) {
-  if (env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID) {
+async function buildAuthenticate(security, fetchImpl) {
+  if (security.jwt.mode === 'auth0') {
     const verifier = createJwksVerifier({
-      domain: env.AUTH0_DOMAIN,
-      clientId: env.AUTH0_CLIENT_ID,
+      domain: security.jwt.domain,
+      audience: security.jwt.audience,
       fetchImpl,
     });
     await verifier.load();
     return createAuth0Authenticator(verifier).authenticate;
   }
   return createJwtAuthenticator({
-    secretOrPublicKey: env.JWT_SECRET || 'dev-insecure-secret',
-    algorithms: [env.JWT_ALG || 'HS256'],
+    secretOrPublicKey: security.jwt.secret,
+    algorithms: [security.jwt.alg],
   }).authenticate;
 }
 
 async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
+  const security = resolveSecurityConfig(env);
   const runsDir = env.AAL_RUNS_DIR || 'runs';
   const logsDir = env.AAL_LOGS_DIR || 'logs';
   const tenantStore = createTenantStore(
     env.AAL_TENANT_STORE || path.join(runsDir, 'tenant-store.json')
   );
 
-  const authenticate = await buildAuthenticate(env, fetchImpl);
+  const authenticate = await buildAuthenticate(security, fetchImpl);
 
   let stripeAdapter = null;
   if (env.STRIPE_SECRET_KEY) {
@@ -183,6 +181,7 @@ async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
   const config = {
     fleetDefaultRunCost: Number(env.AAL_FLEET_DEFAULT_RUN_COST) || 0.5,
     minTopUpUsd: Number(env.AAL_MIN_TOPUP_USD) || 5,
+    maxTopUpUsd: security.maxTopUpUsd,
     defaultCapUsd: Number(env.AAL_DEFAULT_CAP_USD) || 5,
     maxRunCapUsd: Number(env.AAL_MAX_RUN_CAP_USD) || 50,
     marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.15,
@@ -223,41 +222,77 @@ async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
     releasesDir: env.RELEASES_DIR || path.resolve(__dirname, '..', 'app', 'dist'),
   });
 
-  return { apiRouter, webhookHandler, tenantStore, releases };
+  return { apiRouter, webhookHandler, tenantStore, releases, security };
 }
 
-function createServer(deps) {
-  return http.createServer((req, res) => {
+const RATE_EXEMPT = new Set(['/stripe/webhook', '/health']);
+
+function createServer(deps, security = deps.security || resolveSecurityConfig({})) {
+  const routeLimiters = new Map(
+    Object.entries(security.rateLimits).map(([p, c]) => [p, createRateLimiter(c)])
+  );
+  const globalLimiter = createRateLimiter({ limit: security.globalRatePerMin, windowMs: 60000 });
+
+  return http.createServer(async (req, res) => {
     if (deps.releases && req.url.startsWith(ROUTE_PREFIX)) {
       const relPath = new URL(req.url, 'http://localhost').pathname;
       req.resume();
       deps.releases.serve(req.method, relPath, res).catch((err) => {
         Sentry.captureException(err);
         if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'unhandled' }));
+        res.end(JSON.stringify({ error: 'internal' }));
       });
       return;
     }
-    const chunks = [];
-    req.on('data', c => chunks.push(c));
-    req.on('end', async () => {
-      const rawBody = Buffer.concat(chunks).toString('utf8');
-      const url = new URL(req.url, 'http://localhost');
-      let out;
-      try {
-        out = await dispatch(
-          { method: req.method, path: url.pathname, headers: req.headers, rawBody },
-          deps
-        );
-      } catch (err) {
-        Sentry.captureException(err);
-        out = { status: 500, body: { error: 'unhandled', detail: err.message } };
+
+    const origin = req.headers.origin;
+    const url = new URL(req.url, 'http://localhost');
+
+    function send(status, body, extra = {}) {
+      const isRaw = typeof body === 'string' || Buffer.isBuffer(body);
+      const headers = { 'Content-Type': 'application/json', ...extra };
+      res.writeHead(status, {
+        ...securityHeaders({ isProd: security.isProd, contentType: headers['Content-Type'] }),
+        ...corsHeaders(origin, security.allowedOrigins),
+        ...headers,
+      });
+      if (body == null) return res.end();
+      res.end(isRaw ? body : JSON.stringify(body));
+    }
+
+    if (req.method !== 'OPTIONS' && !RATE_EXEMPT.has(url.pathname)) {
+      const ip = clientIp(req, security.trustProxy);
+      const route = routeLimiters.get(url.pathname);
+      const verdict = route ? route.check(ip) : { allowed: true };
+      const g = verdict.allowed ? globalLimiter.check(ip) : verdict;
+      if (!g.allowed) {
+        req.resume();
+        return send(429, { error: 'too many requests' }, { 'Retry-After': String(g.retryAfterSec) });
       }
-      res.writeHead(out.status, { 'Content-Type': out.contentType || 'application/json', ...CORS });
-      if (out.body == null) return res.end();
-      if (out.contentType) return res.end(out.body);
-      res.end(JSON.stringify(out.body));
-    });
+    }
+
+    let rawBody;
+    try {
+      rawBody = await readBodyLimited(req, security.maxBodyBytes);
+    } catch (err) {
+      const status = err && err.status === 413 ? 413 : 400;
+      return send(status, { error: status === 413 ? 'request body too large' : 'bad request' }, { Connection: 'close' });
+    }
+
+    let out;
+    try {
+      out = await dispatch(
+        { method: req.method, path: url.pathname, headers: req.headers, rawBody },
+        deps
+      );
+    } catch (err) {
+      Sentry.captureException(err);
+      console.error('[AAL] unhandled:', err);
+      out = { status: 500, body: { error: 'internal' } };
+    }
+    const extra = { ...(out.headers || {}) };
+    if (out.contentType) extra['Content-Type'] = out.contentType;
+    send(out.status, out.body, extra);
   });
 }
 

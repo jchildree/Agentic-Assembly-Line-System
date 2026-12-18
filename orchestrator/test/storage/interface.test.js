@@ -19,6 +19,8 @@ describe('storage interface', () => {
     expect(LEDGER_METHODS).toEqual([
       'creditWallet',
       'debitWallet',
+      'listDebits',
+      'readTenantRows',
       'balanceOf',
       'hasSufficientBalance',
       'appendLedger',

@@ -16,14 +16,15 @@ const { balanceOf } = require('./wallet');
 const { runsRemaining, avgRunCost } = require('./runs-estimator');
 const { readSnapshot } = require('./snapshot');
 const { TERMINAL } = require('./states');
+const { HttpError } = require('./security/http-error');
+const { parseTopUp } = require('./security/topup-parse');
 
 const RUN_ID = /^[A-Za-z0-9_-]+$/;
 
-class ServiceError extends Error {
+class ServiceError extends HttpError {
   constructor(status, message) {
-    super(message);
+    super(status, message);
     this.name = 'ServiceError';
-    this.status = status;
   }
 }
 
@@ -73,6 +74,7 @@ function createServices({
     ? config.fleetDefaultRunCost
     : 0.5;
   const minTopUpUsd = Number.isFinite(config.minTopUpUsd) ? config.minTopUpUsd : 5;
+  const maxTopUpUsd = Number.isFinite(config.maxTopUpUsd) ? config.maxTopUpUsd : 500;
   const defaultCapUsd = Number.isFinite(config.defaultCapUsd) ? config.defaultCapUsd : 5;
   const maxRunCapUsd = Number.isFinite(config.maxRunCapUsd) ? config.maxRunCapUsd : 50;
   const requireBalance = config.requireBalance !== false;
@@ -92,28 +94,26 @@ function createServices({
     };
   }
 
-  // The web client posts only { amountUsd }; the wallet is credited solely by
-  // the verified Stripe webhook (ADR-022), never here. This op creates the
-  // PaymentIntent whose payment_intent.succeeded webhook does the crediting.
-  function createTopUp(tenantContext, { amountUsd } = {}) {
-    if (!Number.isFinite(amountUsd) || amountUsd < minTopUpUsd) {
-      throw new Error('amountUsd must be a number >= the minimum top-up ($' + minTopUpUsd + ')');
-    }
+  // The wallet is credited solely by the verified Stripe webhook (ADR-022),
+  // never here. This op creates the PaymentIntent whose payment_intent.succeeded
+  // webhook does the crediting. The client supplies the idempotency key (reused
+  // on retry of the same pay action) so a retry never creates a second charge.
+  async function createTopUp(tenantContext, body) {
+    const { amountUsd, cents, idempotencyKey } = parseTopUp(body, { minTopUpUsd, maxTopUpUsd });
     if (!stripeAdapter || !tenantStore) {
-      throw new Error('top-up requires a Stripe adapter and tenant store at composition');
+      throw new ServiceError(503, 'top-ups are not available');
     }
     const customerId = tenantStore.customerIdFor
-      ? tenantStore.customerIdFor(tenantContext.tenantId)
+      ? await tenantStore.customerIdFor(tenantContext.tenantId)
       : null;
     if (!customerId) {
-      throw new Error('no Stripe customer mapped for tenant (link the customer first)');
+      throw new ServiceError(409, 'no payment customer is linked to this account yet');
     }
-    const idemKey = 'topup:' + tenantContext.tenantId + ':' + amountUsd + ':' + idGen();
-    return stripeAdapter.createTopUp({
+    return await stripeAdapter.createTopUp({
       customerId,
       amountUsd,
       paymentMethodId: stripeTestPaymentMethod,
-      idemKey,
+      idemKey: 'topup:' + tenantContext.tenantId + ':' + cents + ':' + idempotencyKey,
     });
   }
 
@@ -138,6 +138,9 @@ function createServices({
   function startRun(tenantContext, { prompt, capUsd } = {}) {
     if (typeof runExecutor !== 'function') {
       throw new Error('runExecutor is required to start a run');
+    }
+    if (prompt !== undefined && prompt !== null && (typeof prompt !== 'string' || prompt.length > 20000)) {
+      throw new ServiceError(400, 'prompt must be a string of at most 20000 characters');
     }
     if (capUsd !== undefined && capUsd !== null &&
         (!Number.isFinite(capUsd) || capUsd <= 0 || capUsd > maxRunCapUsd)) {

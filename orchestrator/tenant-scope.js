@@ -17,6 +17,8 @@ class TenantScopeError extends Error {
   }
 }
 
+const issued = new WeakSet();
+
 function createTenantContext(tenantId) {
   if (typeof tenantId !== 'string' || tenantId.length === 0) {
     throw new TenantScopeError('tenant id is required (fail closed)');
@@ -41,7 +43,13 @@ function createTenantContext(tenantId) {
     return tenantId + '/' + normalized;
   }
 
-  return Object.freeze({ tenantId, scopedPath });
+  const ctx = Object.freeze({ tenantId, scopedPath });
+  issued.add(ctx);
+  return ctx;
 }
 
-module.exports = { createTenantContext, TenantScopeError };
+function isTenantContext(value) {
+  return value !== null && typeof value === 'object' && issued.has(value);
+}
+
+module.exports = { createTenantContext, TenantScopeError, isTenantContext };

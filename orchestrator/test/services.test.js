@@ -25,13 +25,13 @@ test('getWallet derives balance and runs-remaining from the tenant ledger', () =
   expect(wallet.runsRemaining).toBe(4);
 });
 
-test('createTopUp rejects below the minimum top-up', () => {
+test('createTopUp rejects below the minimum top-up', async () => {
   const runsDir = tmpRunsDir();
   const services = createServices({ runsDir, config: { minTopUpUsd: 5 } });
-  expect(() => services.createTopUp(tenant, { amountUsd: 1 })).toThrow(/minimum top-up/);
+  await expect(services.createTopUp(tenant, { amountUsd: 1 })).rejects.toThrow(/minimum top-up/);
 });
 
-test('createTopUp calls the Stripe adapter for the mapped customer', () => {
+test('createTopUp calls the Stripe adapter for the mapped customer', async () => {
   const runsDir = tmpRunsDir();
   const calls = [];
   const stripeAdapter = { createTopUp: (args) => { calls.push(args); return { id: 'pi_1' }; } };
@@ -43,10 +43,20 @@ test('createTopUp calls the Stripe adapter for the mapped customer', () => {
     tenantStore,
   });
 
-  const out = services.createTopUp(tenant, { amountUsd: 10 });
+  const out = await services.createTopUp(tenant, { amountUsd: 10, idempotencyKey: 'abcd1234abcd1234' });
   expect(out.id).toBe('pi_1');
   expect(calls[0].customerId).toBe('cus_123');
   expect(calls[0].amountUsd).toBe(10);
+});
+
+test('createTopUp awaits an async customer lookup (no Promise leak to Stripe)', async () => {
+  const runsDir = tmpRunsDir();
+  const stripeAdapter = { createTopUp: jest.fn(async () => ({ id: 'pi_1' })) };
+  const tenantStore = { customerIdFor: async () => 'cus_async' };
+  const services = createServices({ runsDir, config: { minTopUpUsd: 5 }, stripeAdapter, tenantStore });
+  await services.createTopUp({ tenantId: 'acme' }, { amountUsd: 10, idempotencyKey: 'abcd1234abcd1234' });
+  expect(stripeAdapter.createTopUp).toHaveBeenCalledWith(expect.objectContaining({ customerId: 'cus_async' }));
+  expect(typeof stripeAdapter.createTopUp.mock.calls[0][0].customerId).toBe('string');
 });
 
 test('listRuns and getRun read tenant-scoped snapshots', () => {

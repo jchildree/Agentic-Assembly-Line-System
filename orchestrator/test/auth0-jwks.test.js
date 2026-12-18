@@ -57,7 +57,35 @@ describe('createJwksVerifier', () => {
     const v = createJwksVerifier({ domain: DOMAIN, clientId: CLIENT_ID, fetchImpl: fakeJwks(() => [kp]), now: () => 0 });
     await v.load();
     const claims = await v.verify(signToken(kp, { sub: '|Auth0|ABC_1' }));
-    expect(claims.tenant_id).toBe('auth0-abc_1');
+    expect(claims.tenant_id).toMatch(/^u-auth0-abc_1-[0-9a-f]{10}$/);
+  });
+
+  test('tenant ids never collide for different subs and are filesystem-safe', () => {
+    const { slugTenant } = require('../auth0-jwks');
+    const { createTenantContext } = require('../tenant-scope');
+    const ids = [slugTenant('google-oauth2|1'), slugTenant('google-oauth2-1'), slugTenant('Google-OAuth2|1')];
+    expect(new Set(ids).size).toBe(3);
+    for (const id of [...ids, slugTenant('|||')]) {
+      expect(() => createTenantContext(id)).not.toThrow();
+    }
+  });
+
+  test('audience option is enforced and a wrong issuer is rejected', async () => {
+    const kp = makeKey('k1');
+    const v = createJwksVerifier({ domain: DOMAIN, audience: 'https://api.greensidegaming.org', fetchImpl: fakeJwks(() => [kp]), now: () => 0 });
+    await v.load();
+    const good = await v.verify(signToken(kp, {}, { audience: 'https://api.greensidegaming.org' }));
+    expect(good.sub).toBe('google-oauth2|123');
+    await expect(v.verify(signToken(kp, {}, { audience: CLIENT_ID }))).rejects.toThrow(/audience/);
+    await expect(v.verify(signToken(kp, {}, { audience: 'https://api.greensidegaming.org', issuer: 'https://evil.example/' }))).rejects.toThrow(/issuer/);
+  });
+
+  test('a token without a string kid is malformed', async () => {
+    const kp = makeKey('k1');
+    const v = createJwksVerifier({ domain: DOMAIN, audience: CLIENT_ID, fetchImpl: fakeJwks(() => [kp]), now: () => 0 });
+    await v.load();
+    const noKid = jwt.sign({ sub: 'x' }, kp.privateKey, { algorithm: 'RS256', issuer: ISSUER, audience: CLIENT_ID, expiresIn: '5m' });
+    await expect(v.verify(noKid)).rejects.toThrow(/malformed/);
   });
 
   test('keeps an existing tenant_id claim', async () => {
@@ -159,7 +187,7 @@ describe('createAuth0Authenticator', () => {
     const out = await auth.authenticate(signToken(kp, { sub: 'Acme|Owner', sub_tier: 'pro' }));
     expect(out.tenantContext).toBeDefined();
     expect(out.tier).toBe('pro');
-    expect(out.claims.tenant_id).toBe('acme-owner');
+    expect(out.claims.tenant_id).toMatch(/^u-acme-owner-[0-9a-f]{10}$/);
   });
 
   test('rejects a token whose signature does not match the kid key', async () => {
@@ -221,7 +249,7 @@ describe('buildDeps Auth0 wiring', () => {
     const kp = makeKey('k1');
     const fetchImpl = fakeJwks(() => [kp]);
     const deps = await buildDeps(
-      { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AAL_RUNS_DIR: runsDir, AAL_ADAPTERS: 'stub' },
+      { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AUTH0_AUDIENCE: CLIENT_ID, AAL_RUNS_DIR: runsDir, AAL_ADAPTERS: 'stub' },
       { fetchImpl }
     );
     expect(fetchImpl).toHaveBeenCalledWith(JWKS_URL);
@@ -245,7 +273,7 @@ describe('buildDeps Auth0 wiring', () => {
     const { buildDeps } = require('../server');
     await expect(
       buildDeps(
-        { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AAL_RUNS_DIR: runsDir, AAL_ADAPTERS: 'stub' },
+        { AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: CLIENT_ID, AUTH0_AUDIENCE: CLIENT_ID, AAL_RUNS_DIR: runsDir, AAL_ADAPTERS: 'stub' },
         { fetchImpl: fakeJwks(() => [], { ok: false, status: 500 }) }
       )
     ).rejects.toThrow('JWKS fetch failed: 500');

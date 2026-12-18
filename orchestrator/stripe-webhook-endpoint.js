@@ -28,13 +28,14 @@ function createStripeWebhookHandler({ adapter, baseRunsDir, resolveTenant, walle
     try {
       event = adapter.verifyWebhook(rawBody, signatureHeader);
     } catch (err) {
-      return { status: 400, body: { error: 'invalid signature', detail: err.message } };
+      return { status: 400, body: { error: 'invalid signature' } };
     }
     try {
-      const result = handleStripeEvent(event, { baseRunsDir, resolveTenant, wallet, setTier });
+      const result = await handleStripeEvent(event, { baseRunsDir, resolveTenant, wallet, setTier });
       return { status: 200, body: result };
     } catch (err) {
-      return { status: 500, body: { error: 'processing failed', detail: err.message } };
+      console.error('[AAL] webhook processing failed:', err);
+      return { status: 500, body: { error: 'processing failed' } };
     }
   };
 }

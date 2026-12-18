@@ -101,17 +101,17 @@ describe('C10-03 wallet credited only via verified webhook; no double-credit on 
     setTier: jest.fn(),
   });
 
-  test('a replayed webhook event credits the wallet exactly once', () => {
+  test('a replayed webhook event credits the wallet exactly once', async () => {
     const ctx = createTenantContext('acme');
-    handleStripeEvent(topupEvent('evt_42'), deps());
-    handleStripeEvent(topupEvent('evt_42'), deps());
+    await handleStripeEvent(topupEvent('evt_42'), deps());
+    await handleStripeEvent(topupEvent('evt_42'), deps());
     expect(balanceOf(baseRunsDir, ctx)).toBe(25);
   });
 
-  test('an unresolved customer fails closed (throws, no credit)', () => {
+  test('an unresolved customer fails closed (throws, no credit)', async () => {
     const ev = topupEvent('evt_x');
     ev.data.object.customer = 'cus_unknown';
-    expect(() => handleStripeEvent(ev, deps())).toThrow();
+    await expect(handleStripeEvent(ev, deps())).rejects.toThrow();
   });
 });
 
@@ -153,9 +153,9 @@ describe('C10-06 sub price >= computed infra floor; included quota guard holds',
 describe('C10-07 per-provider attribution reconciles against provider invoices', () => {
   test('summing real debit rows by provider matches the provider invoices', () => {
     const ctx = createTenantContext('acme');
-    debitWallet(baseRunsDir, ctx, { provider: 'anthropic', providerCostUsd: 15, runId: 'r1' }, 1);
-    debitWallet(baseRunsDir, ctx, { provider: 'google', providerCostUsd: 35, runId: 'r1' }, 1);
-    debitWallet(baseRunsDir, ctx, { provider: 'openai', providerCostUsd: 50, runId: 'r1' }, 1);
+    debitWallet(baseRunsDir, ctx, { idemKey: 'k1', provider: 'anthropic', providerCostUsd: 15, runId: 'r1' }, 1);
+    debitWallet(baseRunsDir, ctx, { idemKey: 'k2', provider: 'google', providerCostUsd: 35, runId: 'r1' }, 1);
+    debitWallet(baseRunsDir, ctx, { idemKey: 'k3', provider: 'openai', providerCostUsd: 50, runId: 'r1' }, 1);
 
     const rows = readTenantLedger(baseRunsDir, ctx);
     const report = reconcileByProvider(rows, { anthropic: 15, google: 35, openai: 50 });

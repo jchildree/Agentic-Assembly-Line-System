@@ -51,8 +51,8 @@ describe('handleStripeEvent -- topup credit path', () => {
     };
   });
 
-  test('topup succeeded credits the wallet (amount_received 2500 -> 25.00)', () => {
-    const result = handleStripeEvent(
+  test('topup succeeded credits the wallet (amount_received 2500 -> 25.00)', async () => {
+    const result = await handleStripeEvent(
       topupEvent('evt_1', 'cus_acme', { amount_received: 2500 }),
       deps
     );
@@ -60,8 +60,8 @@ describe('handleStripeEvent -- topup credit path', () => {
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(25);
   });
 
-  test('uses amount when amount_received is absent', () => {
-    const result = handleStripeEvent(
+  test('uses amount when amount_received is absent', async () => {
+    const result = await handleStripeEvent(
       topupEvent('evt_2', 'cus_acme', { amount: 1000 }),
       deps
     );
@@ -69,30 +69,30 @@ describe('handleStripeEvent -- topup credit path', () => {
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(10);
   });
 
-  test('idempotent replay: same event.id credits only once', () => {
+  test('idempotent replay: same event.id credits only once', async () => {
     const evt = topupEvent('evt_dup', 'cus_acme', { amount_received: 2500 });
-    handleStripeEvent(evt, deps);
-    handleStripeEvent(evt, deps);
+    await handleStripeEvent(evt, deps);
+    await handleStripeEvent(evt, deps);
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(25);
   });
 
-  test('two different events for same tenant both credit (sum)', () => {
-    handleStripeEvent(topupEvent('evt_a', 'cus_acme', { amount_received: 2500 }), deps);
-    handleStripeEvent(topupEvent('evt_b', 'cus_acme', { amount_received: 1000 }), deps);
+  test('two different events for same tenant both credit (sum)', async () => {
+    await handleStripeEvent(topupEvent('evt_a', 'cus_acme', { amount_received: 2500 }), deps);
+    await handleStripeEvent(topupEvent('evt_b', 'cus_acme', { amount_received: 1000 }), deps);
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(35);
   });
 
-  test('run_hold payment_intent.succeeded is ignored, wallet not credited', () => {
+  test('run_hold payment_intent.succeeded is ignored, wallet not credited', async () => {
     const evt = topupEvent('evt_hold', 'cus_acme', { amount_received: 9999 });
     evt.data.object.metadata.kind = 'run_hold';
-    const result = handleStripeEvent(evt, deps);
+    const result = await handleStripeEvent(evt, deps);
     expect(result.action).toBe('ignored');
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(0);
   });
 
-  test('credit-worthy event with no resolvable tenant throws (fail closed)', () => {
+  test('credit-worthy event with no resolvable tenant throws (fail closed)', async () => {
     const evt = topupEvent('evt_notenant', 'cus_unknown', { amount_received: 2500 });
-    expect(() => handleStripeEvent(evt, deps)).toThrow();
+    await expect(handleStripeEvent(evt, deps)).rejects.toThrow();
     expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(0);
   });
 });
@@ -113,9 +113,9 @@ describe('handleStripeEvent -- subscription + misc', () => {
     };
   });
 
-  test('customer.subscription.updated calls setTier and reports tier_updated', () => {
+  test('customer.subscription.updated calls setTier and reports tier_updated', async () => {
     const sub = { customer: 'cus_acme', status: 'active' };
-    const result = handleStripeEvent(
+    const result = await handleStripeEvent(
       { id: 'evt_sub', type: 'customer.subscription.updated', data: { object: sub } },
       deps
     );
@@ -124,19 +124,19 @@ describe('handleStripeEvent -- subscription + misc', () => {
     expect(result).toEqual({ action: 'tier_updated', tenantId: 'acme', status: 'active' });
   });
 
-  test('subscription event with no resolvable tenant throws (fail closed)', () => {
+  test('subscription event with no resolvable tenant throws (fail closed)', async () => {
     const sub = { customer: 'cus_unknown', status: 'active' };
-    expect(() =>
+    await expect(
       handleStripeEvent(
         { id: 'evt_sub2', type: 'customer.subscription.deleted', data: { object: sub } },
         deps
       )
-    ).toThrow();
+    ).rejects.toThrow();
     expect(setTier).not.toHaveBeenCalled();
   });
 
-  test('unknown event type is ignored, nothing credited, setTier not called', () => {
-    const result = handleStripeEvent(
+  test('unknown event type is ignored, nothing credited, setTier not called', async () => {
+    const result = await handleStripeEvent(
       { id: 'evt_x', type: 'invoice.finalized', data: { object: {} } },
       deps
     );
@@ -148,13 +148,13 @@ describe('handleStripeEvent -- subscription + misc', () => {
     expect(setTier).not.toHaveBeenCalled();
   });
 
-  test('missing event.id throws', () => {
-    expect(() =>
+  test('missing event.id throws', async () => {
+    await expect(
       handleStripeEvent({ type: 'payment_intent.succeeded', data: { object: {} } }, deps)
-    ).toThrow();
+    ).rejects.toThrow();
   });
 
-  test('missing event.type throws', () => {
-    expect(() => handleStripeEvent({ id: 'evt_noid', data: { object: {} } }, deps)).toThrow();
+  test('missing event.type throws', async () => {
+    await expect(handleStripeEvent({ id: 'evt_noid', data: { object: {} } }, deps)).rejects.toThrow();
   });
 });

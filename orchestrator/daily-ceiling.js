@@ -6,7 +6,6 @@
 // Callers pass prospectiveMicros already marked up with applyMargin, because spent
 // is marked-up spend.
 
-const { readTenantLedger } = require('./tenant-ledger');
 const { isMicros } = require('./money-math');
 const { markedUpMicrosOf } = require('./ledger-micros');
 
@@ -16,13 +15,15 @@ function utcDay(iso) {
   return iso.slice(0, 10);
 }
 
-function spentToday(baseRunsDir, tenantContext, nowIso) {
+function spentToday(rows, nowIso) {
   if (typeof nowIso !== 'string' || nowIso.length === 0) {
     throw new Error('nowIso is required (non-empty ISO 8601 string)');
   }
+  if (!Array.isArray(rows)) {
+    throw new Error('rows must be an array of tenant ledger rows');
+  }
 
   const today = utcDay(nowIso);
-  const rows = readTenantLedger(baseRunsDir, tenantContext);
 
   let total = 0;
   for (const row of rows) {

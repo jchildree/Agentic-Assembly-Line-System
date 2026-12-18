@@ -1,21 +1,29 @@
 'use strict';
 
-const { createPublicKey } = require('crypto');
+const { createPublicKey, createHash } = require('crypto');
 const jwt = require('jsonwebtoken');
 const { createTokenAuthenticator } = require('./auth');
 
 const REFRESH_MIN_INTERVAL_MS = 60 * 1000;
 
+// The bare slug collides ("a|1" vs "a-1" share a directory), so append a hash of
+// the exact sub. Readable prefix, unique suffix.
 function slugTenant(sub) {
-  return sub.replace(/[^a-z0-9_-]/gi, '-').replace(/^-+/, '').toLowerCase();
+  const slug = sub.replace(/[^a-z0-9_-]/gi, '-').replace(/^-+/, '').toLowerCase().slice(0, 40);
+  const hash = createHash('sha256').update(sub).digest('hex').slice(0, 10);
+  return 'u-' + slug + '-' + hash;
 }
 
-function createJwksVerifier({ domain, clientId, fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
+// audience is the Auth0 API identifier (AUTH0_AUDIENCE), not the client id.
+// clientId is accepted as a deprecated alias so older callers keep working.
+function createJwksVerifier({ domain, audience, clientId, fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
   if (!domain) throw new Error('domain is required');
-  if (!clientId) throw new Error('clientId is required');
+  const expectedAudience = audience || clientId;
+  if (!expectedAudience) throw new Error('audience is required');
   if (typeof fetchImpl !== 'function') throw new Error('fetchImpl is required');
 
-  const jwksUrl = `https://${domain}/.well-known/jwks.json`;
+  const issuer = `https://${domain}/`;
+  const jwksUrl = issuer + '.well-known/jwks.json';
   let keys = new Map();
   let lastAttemptAt = -Infinity;
   let inflight = null;
@@ -58,8 +66,14 @@ function createJwksVerifier({ domain, clientId, fetchImpl = globalThis.fetch, no
   async function verify(token) {
     const decoded = jwt.decode(token, { complete: true });
     if (!decoded || !decoded.header) throw new Error('malformed JWT');
+    if (typeof decoded.header.kid !== 'string') throw new Error('malformed JWT');
     const key = await keyFor(decoded.header.kid);
-    const claims = jwt.verify(token, key, { algorithms: ['RS256'], audience: clientId });
+    const claims = jwt.verify(token, key, {
+      algorithms: ['RS256'],
+      audience: expectedAudience,
+      issuer,
+      clockTolerance: 5,
+    });
     if (!claims.tenant_id && typeof claims.sub === 'string') {
       claims.tenant_id = slugTenant(claims.sub);
     }
@@ -81,4 +95,4 @@ function createAuth0Authenticator(verifier) {
   };
 }
 
-module.exports = { createJwksVerifier, createAuth0Authenticator };
+module.exports = { createJwksVerifier, createAuth0Authenticator, slugTenant };
