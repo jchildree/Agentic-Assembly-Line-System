@@ -85,7 +85,7 @@ HTTP -> orchestrator/server.js (dispatch, health, static web)
 Stripe webhook entry: `POST /stripe/webhook` is handled in `orchestrator/server.js` dispatch (raw body,
 signature verified) by `orchestrator/stripe-webhook-endpoint.js`, which calls `stripe-webhook.js` to
 credit the tenant ledger (`ledger.js`, `tenant-ledger.js`, `tenant-store.js`). Ledger and tenant state
-move to Postgres on Neon for production (ADR 0002). Alerts: `server/alerts.js` until ported.
+move to Postgres on Neon for production (ADR 0002). Low-balance alerts: `orchestrator/alerts.js`.
 <!-- deploy-notes -->
 
 ### Handover Envelope Protocol (ADR-003)

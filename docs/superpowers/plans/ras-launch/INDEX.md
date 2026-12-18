@@ -130,6 +130,21 @@ output (CLAUDE.md rule: exit 0 is not a pass).
     wallet overdraft case still skipped. Prod env: NODE_ENV=production, JWT_SECRET or AUTH0_DOMAIN+AUTH0_AUDIENCE,
     AAL_TRUST_PROXY=cloudflare, origin port reachable only via the Tunnel (I1).
 
+12. STITCH (waves 0-3) scars still open:
+    a. NEW PLAN NEEDED (P1, before W1 in wave 5): no working production top-up path. `services.createTopUp`
+       confirms an off-session PaymentIntent with `stripeTestPaymentMethod` (default `pm_card_visa`, a Stripe TEST
+       token) for a customer that nothing ever creates or links (`tenantStore.customerIdFor` is always null for
+       new users). The old `server/index.js` used Checkout Sessions, which is not ported. Needed: Stripe customer
+       creation + link to tenant, Checkout Session (mode payment) with `payment_intent_data.metadata.kind=topup`
+       and tenant id, return `session.url`, webhook crediting by `event.id`, success/cancel pages, E1 replay test.
+    b. Orphaned `server/` (index.js, alerts.js, list-runs.js, auth.js, render.yaml) duplicates orchestrator/ code
+       and still routes the stale `/webhooks/stripe`; also `.projects/state.local.json` start_command
+       `node server/index.js`. Deleted by S1g (wave 5); update that file too.
+    c. Half-migration: `wallet.js` USD wrappers (`balanceOf`) still read by services.js and runs-estimator.js;
+       debit rows carry both `marked_up_price_micros` and `marked_up_micros`. Finish in D9.
+    d. CORS allow-list includes the literal `null` origin for the Electron file:// renderer. Auth is Bearer
+       tokens (no cookies), so risk is low; revisit when the app loads via a custom protocol.
+
 ## Owner decisions required before or during execution
 
 1. Debit idempotency key: plan sets `runId:phase:ordinal`. Confirm the re-debit rule when a
