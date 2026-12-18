@@ -1,5 +1,7 @@
 # Migration Dry-Run and Reconciliation Zero-Drift (Case 4) Implementation Plan
 
+> OVERRIDE (wave 5): D10 shipped as `orchestrator/migration/flat-file-migration.js`, `pg-target.js` and `scripts/migrate-flat-files-to-pg.js` (npm run migrate:flat-files, dry-run default, explicit tenant mapping file). Consume those real modules instead of the plan's pinned contract. DB tests use TEST_DATABASE_URL=postgres://postgres:test@localhost:55432/aals_test PG_SSL=disable (disposable); never run against Neon.
+
 > Leaf plan (depth 5, max depth). Execute task by task with TDD. Steps use checkbox syntax.
 > Stop and report if any seam input listed below does not match the repo.
 

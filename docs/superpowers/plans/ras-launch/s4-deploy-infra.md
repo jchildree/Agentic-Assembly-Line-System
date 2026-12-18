@@ -1,5 +1,13 @@
 # S4 Deploy and Infra Implementation Plan
 
+> OVERRIDE (wave 5, owner): production target is a RASPBERRY PI behind a Cloudflare Tunnel (cloudflared) at https://api.greensidegaming.org, not Render. Render is optional/secondary: keep one root `render.yaml` only if the plan already creates it, do not invest more.
+> 1. Docker image must build for linux/arm64 (and amd64): multi-stage, node:20 slim/alpine arm64-safe, non-root, HEALTHCHECK, includes `web/`, `orchestrator`, `adapters`, `config`, `schemas`, `scripts`, `hooks`, `app` NOT included; .dockerignore. Check for native deps that break on arm64.
+> 2. Pi runbook (docs/deploy/pi-cloudflare.md): install docker, compose file for the Pi (`infra/docker-compose.pi.yml`) binding the container port to 127.0.0.1 ONLY so the origin is reachable solely through the tunnel (required: the server trusts CF-Connecting-IP when AAL_TRUST_PROXY=cloudflare), cloudflared tunnel config for api.greensidegaming.org -> http://localhost:8080, restart policies, persistent volumes for RUNS_DIR and RELEASES_DIR on the Pi disk, run `npm run db:migrate` against Neon DATABASE_URL on deploy, log rotation, backup note for runs/ and Neon, firewall (ufw deny incoming except ssh).
+> 3. Production env list (document in .env.example and runbook): NODE_ENV=production, PORT, DATABASE_URL (Neon, pooled, sslmode=require), STORAGE_BACKEND=postgres, JWT_SECRET or AUTH0_DOMAIN+AUTH0_AUDIENCE, AUTH0_CLIENT_ID/SECRET, AAL_TRUST_PROXY=cloudflare, AAL_CORS_ORIGINS, APP_BASE_URL=https://api.greensidegaming.org, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, AAL_MARGIN_MULTIPLIER=1.15, RELEASES_DIR, SENTRY_DSN.
+> 4. Cloudflare notes: tunnel instead of port forwarding, TLS mode Full, WAF/rate rules, cache rules already in config/cloudflare (from A4), real client IP header.
+> 5. CI: add web build/static check, validate:* scripts, scripts/secret-scan.js, jest with a Postgres service container, and a docker buildx arm64 build (no push). Do NOT add a deploy-on-push step.
+> 6. Money module orchestrator/money-math.js; do not touch application code except what the plan lists.
+
 > For agentic workers: execute task by task. Steps use checkbox (`- [ ]`) syntax. Run every command from `E:\repos\AALS` (PowerShell 7 shown). ASCII only in every file you write.
 
 **Goal:** Make `orchestrator/server.js` deployable as one portable Docker image (Render, or Docker behind Cloudflare, on greensidegaming.org) with a verified web build, non-root runtime, healthcheck, Neon-aware config, Sentry, expanded CI, and a written deploy runbook.

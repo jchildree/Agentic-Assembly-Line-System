@@ -1,5 +1,7 @@
 # Health DB Probe, Env Docs and render.yaml DATABASE_URL Wiring Implementation Plan
 
+> OVERRIDE (wave 5, owner): deploy target is a Raspberry Pi behind a Cloudflare Tunnel (see s4-deploy-infra.md override), Render optional. /health must ping the store (SELECT 1 via the store/pool when postgres, cheap no-op when file) and stay cheap (<1s timeout, no secrets in the body). Prefer deploy-agnostic env docs in .env.example; only touch render.yaml if it exists at the repo root. The store comes from deps.store (createStore, wired in D9). Money module orchestrator/money-math.js.
+
 > For agentic workers: execute task by task. Steps use checkbox (`- [ ]`) syntax. Run every command from `E:\repos\AALS` (PowerShell 7 shown). ASCII only in every file you write. Do not start until Task 0 passes; if an input is missing, STOP and report which upstream plan has not landed.
 
 **Goal:** Make `GET /health` in `orchestrator/server.js` report database connectivity when `STORAGE_BACKEND=postgres` (bounded `SELECT 1` through the storage factory, 200 when up, generic 503 when down), keep the file backend reporting `db: skipped`, document `STORAGE_BACKEND` / `DATABASE_URL` / the `TENANT_MAP` removal in `.env.example`, and wire `STORAGE_BACKEND=postgres` plus a `sync: false` `DATABASE_URL` into the root `render.yaml`.

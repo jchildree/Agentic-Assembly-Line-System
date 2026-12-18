@@ -1,5 +1,7 @@
 # Release CI Workflow, Version Helper, and Feed Upload - Implementation Plan
 
+> OVERRIDE (wave 5, owner): no Render, no R2. The update feed is served by the canonical server from RELEASES_DIR on the Raspberry Pi (https://api.greensidegaming.org/releases/). CI cannot reach the Pi: the workflow builds signed artifacts (needs the owner's certs; unsigned must fail closed on tags), validates them with scripts/upload-release.js --dry-run, and attaches them to a draft GitHub Release; document the owner step to publish to the Pi (run scripts/upload-release.js on the Pi against the downloaded release assets, or scp/rsync). Do not add SSH deploy secrets to CI.
+
 Plan ID: s6-desktop-release/release-ci-download-docs/release-workflow
 Parent: ADR-0002 (docs/superpowers/adrs/0002-launch-readiness-scope.md), section 6 (Desktop app release)
 Size: leaf, ~100k execution tokens

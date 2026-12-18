@@ -1,5 +1,7 @@
 # Delete server/ and Ship Single-Backend Deploy Config Implementation Plan
 
+> OVERRIDE (wave 5, owner): production is a Raspberry Pi + Cloudflare Tunnel; the infra plan (s4) owns Dockerfile, docker-compose and CI, so here ONLY: delete `server/` (index.js, alerts.js, list-runs.js, auth.js, render.yaml and their remaining tests), remove references in package.json scripts, `vite.web.config.js`, .gitignore, `.projects/state.local.json` (only if tracked by git; otherwise leave and report), and docs; do NOT rewrite the Dockerfile or create render.yaml (s4 does). Verify nothing imports server/ before deleting (grep), and run the full suite. Note: `orchestrator/snapshot.js` is still imported by services.js; leave it (runs-repository retirement is deferred).
+
 > For agentic workers: execute task by task. Steps use checkbox (`- [ ]`) syntax. Run every command from `E:\repos\AALS` (PowerShell 7 shown). ASCII only in every file you write. Do not run `git rm -r` (recursive deletes are blocked by auto mode; delete the listed files by name).
 
 **Goal:** Make `orchestrator/server.js` the only backend: delete the legacy `server/` tree after the edge-port plan has ported its behavior, repoint the start script, Dockerfile, docker-compose, and Vite web outDir away from `server/`, and add a root `render.yaml` that boots the canonical server with `/health` as its health check.

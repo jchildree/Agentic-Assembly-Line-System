@@ -1,5 +1,7 @@
 # Download Page, Install Docs and Release Runbook - Execution Plan
 
+> OVERRIDE (wave 5, owner): there is no web host plan for greensidegaming.org beyond a static download page: produce `web/download.html` (served at https://api.greensidegaming.org/web/download.html) and a copy-ready snippet for the marketing site; links point to https://api.greensidegaming.org/releases/<file>. Pending owner decision (note, do not block): electron-builder latest.yml uses SHA-512 not SHA-256; macOS updater artifact is .zip while a .dmg is the installer.
+
 > For agentic workers: execute task-by-task with TDD. Steps use checkbox syntax.
 > Leaf plan. Sized for one execution session (~100k tokens).
 
