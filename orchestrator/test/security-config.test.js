@@ -48,6 +48,7 @@ test('limits have sane defaults and env overrides', () => {
   expect(d.maxTopUpUsd).toBe(500);
   expect(d.rateLimits['/auth/callback']).toEqual({ limit: 10, windowMs: 60000 });
   expect(d.rateLimits['/auth/refresh']).toEqual({ limit: 30, windowMs: 60000 });
+  expect(d.rateLimits['/wallet/topup']).toEqual({ limit: 10, windowMs: 60000 });
   expect(d.globalRatePerMin).toBe(300);
   const o = resolveSecurityConfig({ AAL_MAX_BODY_BYTES: '2048', AAL_MAX_TOPUP_USD: '100', AAL_GLOBAL_RATE_PER_MIN: '5', AAL_TRUST_PROXY: 'cloudflare' });
   expect(o).toMatchObject({ maxBodyBytes: 2048, maxTopUpUsd: 100, globalRatePerMin: 5, trustProxy: 'cloudflare' });

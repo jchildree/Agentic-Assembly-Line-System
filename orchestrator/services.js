@@ -6,14 +6,15 @@
 //
 // Run execution (startRun/resumeRun) is fired in the background through an
 // injected executor so the HTTP response returns immediately; the wallet/run
-// reads (getWallet/getRun/listRuns/createTopUp) are synchronous over the
-// tenant-scoped ledger and filesystem.
+// reads (getWallet/getRun/listRuns) are tenant-scoped; money and tenant state
+// go through the single storage-factory store (async, integer micro-dollars),
+// run snapshots stay on the filesystem.
 
 const fs = require('fs');
 const path = require('path');
 
-const { balanceOf } = require('./wallet');
-const { runsRemaining, avgRunCost } = require('./runs-estimator');
+const { round2, toMicros, fromMicros } = require('./money-math');
+const { avgRunCostFromRows, runsRemainingFromMicros } = require('./runs-estimator');
 const { readSnapshot } = require('./snapshot');
 const { TERMINAL } = require('./states');
 const { HttpError } = require('./security/http-error');
@@ -64,7 +65,7 @@ function createServices({
   config = {},
   adapters = {},
   stripeAdapter = null,
-  tenantStore = null,
+  store = null,
   runExecutor,
   runResumer,
   onBalance = () => {},
@@ -78,10 +79,21 @@ function createServices({
   const defaultCapUsd = Number.isFinite(config.defaultCapUsd) ? config.defaultCapUsd : 5;
   const maxRunCapUsd = Number.isFinite(config.maxRunCapUsd) ? config.maxRunCapUsd : 50;
   const requireBalance = config.requireBalance !== false;
-  const stripeTestPaymentMethod = config.stripeTestPaymentMethod || 'pm_card_visa';
+  const returnBaseUrl = String(config.returnBaseUrl || 'https://api.greensidegaming.org').replace(/\/+$/, '');
 
-  function getWallet(tenantContext) {
-    const balanceUsd = balanceOf(runsDir, tenantContext);
+  function requireStore() {
+    if (!store) throw new ServiceError(503, 'storage is not available');
+    return store;
+  }
+
+  async function getWallet(tenantContext) {
+    const s = requireStore();
+    const [balanceMicros, rows] = await Promise.all([
+      s.ledger.balanceOf(tenantContext),
+      s.ledger.readLedger(tenantContext),
+    ]);
+    const balanceUsd = round2(Number(fromMicros(balanceMicros)));
+    const avgRunCostUsd = avgRunCostFromRows(rows, fleetDefaultRunCost);
     try {
       onBalance(tenantContext.tenantId, balanceUsd);
     } catch {
@@ -89,32 +101,45 @@ function createServices({
     }
     return {
       balanceUsd,
-      avgRunCostUsd: avgRunCost(runsDir, tenantContext, fleetDefaultRunCost),
-      runsRemaining: runsRemaining(runsDir, tenantContext, fleetDefaultRunCost),
+      avgRunCostUsd,
+      runsRemaining: runsRemainingFromMicros(balanceMicros, avgRunCostUsd),
     };
   }
 
   // The wallet is credited solely by the verified Stripe webhook (ADR-022),
-  // never here. This op creates the PaymentIntent whose payment_intent.succeeded
-  // webhook does the crediting. The client supplies the idempotency key (reused
-  // on retry of the same pay action) so a retry never creates a second charge.
+  // never here. This op links (or creates) the tenant's Stripe customer and opens
+  // a Checkout Session; payment_intent.succeeded then credits the wallet. The
+  // client idempotency key is reused on retry so a retry returns the same Session.
   async function createTopUp(tenantContext, body) {
-    const { amountUsd, cents, idempotencyKey } = parseTopUp(body, { minTopUpUsd, maxTopUpUsd });
-    if (!stripeAdapter || !tenantStore) {
+    const { cents, idempotencyKey } = parseTopUp(body, { minTopUpUsd, maxTopUpUsd });
+    if (!stripeAdapter || !store) {
       throw new ServiceError(503, 'top-ups are not available');
     }
-    const customerId = tenantStore.customerIdFor
-      ? await tenantStore.customerIdFor(tenantContext.tenantId)
-      : null;
-    if (!customerId) {
-      throw new ServiceError(409, 'no payment customer is linked to this account yet');
+    const tenantId = tenantContext.tenantId;
+    let session;
+    try {
+      let customerId = await store.tenants.customerIdFor(tenantContext);
+      if (!customerId) {
+        const customer = await stripeAdapter.createCustomer({ tenantId, idemKey: 'cust:' + tenantId });
+        customerId = customer.id;
+        await store.tenants.upsertStripeCustomer(tenantContext, customerId);
+      }
+      session = await stripeAdapter.createTopUpCheckoutSession({
+        tenantId,
+        customerId,
+        cents,
+        successUrl: returnBaseUrl + '/topup/success?session_id={CHECKOUT_SESSION_ID}',
+        cancelUrl: returnBaseUrl + '/topup/cancel',
+        idemKey: 'topup:' + tenantId + ':' + cents + ':' + idempotencyKey,
+      });
+    } catch (err) {
+      console.error('[AAL] top-up checkout failed for ' + tenantId + ': ' + (err && err.message));
+      throw new ServiceError(502, 'could not start checkout');
     }
-    return await stripeAdapter.createTopUp({
-      customerId,
-      amountUsd,
-      paymentMethodId: stripeTestPaymentMethod,
-      idemKey: 'topup:' + tenantContext.tenantId + ':' + cents + ':' + idempotencyKey,
-    });
+    if (!session || typeof session.url !== 'string' || session.url.length === 0) {
+      throw new ServiceError(502, 'could not start checkout');
+    }
+    return { ok: true, url: session.url, checkoutUrl: session.url, sessionId: session.id };
   }
 
   function listRuns(tenantContext) {
@@ -135,7 +160,7 @@ function createServices({
     return { ...run, found: true };
   }
 
-  function startRun(tenantContext, { prompt, capUsd } = {}) {
+  async function startRun(tenantContext, { prompt, capUsd } = {}) {
     if (typeof runExecutor !== 'function') {
       throw new Error('runExecutor is required to start a run');
     }
@@ -147,7 +172,7 @@ function createServices({
       throw new ServiceError(400, 'capUsd must be a number > 0 and <= ' + maxRunCapUsd);
     }
     const cap = Number.isFinite(capUsd) ? capUsd : defaultCapUsd;
-    if (requireBalance && balanceOf(runsDir, tenantContext) < cap) {
+    if (requireBalance && !(await requireStore().ledger.hasSufficientBalance(tenantContext, toMicros(cap)))) {
       throw new ServiceError(402, 'insufficient wallet balance to hold the run cap');
     }
     const runId = idGen();
@@ -160,6 +185,7 @@ function createServices({
         logsDir,
         tenantContext,
         walletConfig: config.walletConfig || null,
+        store,
         prompt,
       }))
       .catch(err => { console.error('[AAL] run ' + runId + ' failed: ' + err.message); });
@@ -173,7 +199,7 @@ function createServices({
     const refusal = resumeRefusal(path.join(runsDir, tenantContext.tenantId), runId);
     if (refusal) throw refusal;
     Promise.resolve()
-      .then(() => runResumer({ runId, newCapUsd: defaultCapUsd, adapters, runsDir, logsDir, tenantContext }))
+      .then(() => runResumer({ runId, newCapUsd: defaultCapUsd, adapters, runsDir, logsDir, tenantContext, store }))
       .catch(err => { console.error('[AAL] resume ' + runId + ' failed: ' + err.message); });
     return { runId, resuming: true };
   }

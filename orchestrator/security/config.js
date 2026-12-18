@@ -60,6 +60,7 @@ function resolveSecurityConfig(env = process.env) {
     rateLimits: {
       '/auth/callback': { limit: 10, windowMs: 60000 },
       '/auth/refresh': { limit: 30, windowMs: 60000 },
+      '/wallet/topup': { limit: 10, windowMs: 60000 },
     },
   };
 }

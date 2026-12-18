@@ -35,9 +35,15 @@ export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
     getRun: (runId) => call('/runs/' + encodeURIComponent(runId)),
     resumeRun: (runId) => call('/runs/' + encodeURIComponent(runId) + '/resume', { method: 'POST' }),
     listHistory: () => call('/runs'),
-    createTopUp: ({ amountUsd, idempotencyKey }) => call('/wallet/topup', {
-      method: 'POST',
-      body: { amountUsd, idempotencyKey: idempotencyKey || globalThis.crypto.randomUUID().replace(/-/g, '') },
-    }),
+    createTopUp: async ({ amountUsd, idempotencyKey }) => {
+      const out = await call('/wallet/topup', {
+        method: 'POST',
+        body: { amountUsd, idempotencyKey: idempotencyKey || globalThis.crypto.randomUUID().replace(/-/g, '') },
+      });
+      if (!out || typeof out.url !== 'string' || !/^https:\/\//.test(out.url)) {
+        throw new Error('backend /wallet/topup returned no checkout url');
+      }
+      return out;
+    },
   };
 }

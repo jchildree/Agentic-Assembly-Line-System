@@ -37,33 +37,16 @@ test('a non-object body is rejected', () => {
   expect(() => parseTopUp(null, lim)).toThrow(expect.objectContaining({ status: 400 }));
 });
 
-test('services.createTopUp passes a client-derived, stable idempotency key to Stripe', async () => {
-  const calls = [];
-  const stripeAdapter = { createTopUp: (a) => { calls.push(a); return { id: 'pi_1' }; } };
-  const services = createServices({
-    runsDir: 'runs-unused',
-    config: { minTopUpUsd: 5, maxTopUpUsd: 500 },
-    stripeAdapter,
-    tenantStore: { customerIdFor: () => 'cus_1' },
-  });
-  const tenant = createTenantContext('tenant-a');
-  await services.createTopUp(tenant, { amountUsd: 12.5, idempotencyKey: KEY });
-  await services.createTopUp(tenant, { amountUsd: 12.5, idempotencyKey: KEY });
-  expect(calls[0].idemKey).toBe('topup:tenant-a:1250:' + KEY);
-  expect(calls[1].idemKey).toBe(calls[0].idemKey);
-  expect(calls[0].amountUsd).toBe(12.5);
-});
-
 test('services.createTopUp rejects Infinity and over-cap before calling Stripe', async () => {
-  const stripeAdapter = { createTopUp: jest.fn() };
+  const stripeAdapter = { createCustomer: jest.fn(), createTopUpCheckoutSession: jest.fn() };
   const services = createServices({
     runsDir: 'runs-unused',
     config: { minTopUpUsd: 5, maxTopUpUsd: 500 },
     stripeAdapter,
-    tenantStore: { customerIdFor: () => 'cus_1' },
+    store: { ledger: {}, tenants: { customerIdFor: async () => 'cus_1' } },
   });
   const tenant = createTenantContext('tenant-a');
   await expect(services.createTopUp(tenant, { amountUsd: Infinity, idempotencyKey: KEY })).rejects.toThrow();
   await expect(services.createTopUp(tenant, { amountUsd: 100000, idempotencyKey: KEY })).rejects.toThrow();
-  expect(stripeAdapter.createTopUp).not.toHaveBeenCalled();
+  expect(stripeAdapter.createTopUpCheckoutSession).not.toHaveBeenCalled();
 });

@@ -52,3 +52,14 @@ test('createBackendClient rejects a non-https remote base URL before any request
     .toThrow(/https/);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+test('createTopUp resolves the Checkout url and rejects a response without one', async () => {
+  const fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ok: true, url: 'https://checkout.stripe.com/c/pay/x', sessionId: 'cs_1' }) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  const client = createBackendClient({ fetch, baseUrl: 'https://api.greensidegaming.org', getToken: () => 'jwt' });
+  const out = await client.createTopUp({ amountUsd: 10, idempotencyKey: 'abcd1234abcd1234' });
+  expect(out.url).toBe('https://checkout.stripe.com/c/pay/x');
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ amountUsd: 10, idempotencyKey: 'abcd1234abcd1234' });
+  await expect(client.createTopUp({ amountUsd: 10 })).rejects.toThrow(/checkout url/);
+});

@@ -23,9 +23,8 @@ const { createStripeWebhookHandler } = require('./stripe-webhook-endpoint');
 const { createJwtAuthenticator } = require('./jwt-verify');
 const { createJwksVerifier, createAuth0Authenticator } = require('./auth0-jwks');
 const { createServices } = require('./services');
-const { createTenantStore } = require('./tenant-store');
+const { createStore } = require('./storage');
 const { createStripeAdapter } = require('../adapters/stripe');
-const wallet = require('./wallet');
 const { createAdapters } = require('./adapter-factory');
 const { executeRun, resumeRun } = require('./index');
 const { checkAndAlertBalance } = require('./alerts');
@@ -101,6 +100,11 @@ async function authRoute(reqPath, body, { auth, env }) {
   }
 }
 
+const TOPUP_PAGES = {
+  '/topup/success': '/web/topup-success.html',
+  '/topup/cancel': '/web/topup-cancel.html',
+};
+
 // Pure dispatch: split the raw HTTP request into the GET edge (health, config,
 // static web), the webhook edge (raw body + signature) and the JSON api-router.
 // Returns { status, body, contentType? }; a contentType makes createServer write
@@ -124,6 +128,7 @@ async function dispatch(
   }
 
   if (method === 'GET') {
+    if (TOPUP_PAGES[reqPath]) return staticWeb(TOPUP_PAGES[reqPath]);
     if (reqPath === '/health') return healthResponse(env, fetchImpl);
     if (reqPath === '/web/config.js') return webConfigResponse(env);
     if (isWebPath(reqPath)) return staticWeb(reqPath);
@@ -160,20 +165,34 @@ async function buildAuthenticate(security, fetchImpl) {
   }).authenticate;
 }
 
-async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
+function resolveReturnBase(env) {
+  const base = String(env.APP_BASE_URL || 'https://api.greensidegaming.org').replace(/\/+$/, '');
+  let u;
+  try { u = new URL(base); } catch { throw new Error('APP_BASE_URL is not a valid URL'); }
+  const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) {
+    throw new Error('APP_BASE_URL must be https (http only for localhost)');
+  }
+  return base;
+}
+
+async function buildDeps(env = process.env, { fetchImpl, adapters, stripeClient } = {}) {
   const security = resolveSecurityConfig(env);
   const runsDir = env.AAL_RUNS_DIR || 'runs';
   const logsDir = env.AAL_LOGS_DIR || 'logs';
-  const tenantStore = createTenantStore(
-    env.AAL_TENANT_STORE || path.join(runsDir, 'tenant-store.json')
-  );
 
   const authenticate = await buildAuthenticate(security, fetchImpl);
 
+  const store = await createStore({
+    env,
+    runsDir,
+    tenantStorePath: env.AAL_TENANT_STORE || path.join(runsDir, 'tenant-store.json'),
+  });
+
   let stripeAdapter = null;
-  if (env.STRIPE_SECRET_KEY) {
+  if (env.STRIPE_SECRET_KEY || stripeClient) {
     const Stripe = require('stripe');
-    stripeAdapter = createStripeAdapter(new Stripe(env.STRIPE_SECRET_KEY), {
+    stripeAdapter = createStripeAdapter(stripeClient || new Stripe(env.STRIPE_SECRET_KEY), {
       webhookSecret: env.STRIPE_WEBHOOK_SECRET,
     });
   }
@@ -189,7 +208,7 @@ async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
       marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.15,
       dailyCeilingUsd: Number(env.AAL_DAILY_CEILING_USD) || 0,
     },
-    stripeTestPaymentMethod: env.STRIPE_TEST_PM || 'pm_card_visa',
+    returnBaseUrl: resolveReturnBase(env),
   };
 
   const services = createServices({
@@ -198,7 +217,7 @@ async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
     config,
     adapters: adapters || createAdapters(env),
     stripeAdapter,
-    tenantStore,
+    store,
     runExecutor: executeRun,
     runResumer: resumeRun,
     onBalance: (tenantId, balanceUsd) => {
@@ -209,20 +228,14 @@ async function buildDeps(env = process.env, { fetchImpl, adapters } = {}) {
   const apiRouter = createApiRouter({ authenticate, services });
 
   const webhookHandler = stripeAdapter
-    ? createStripeWebhookHandler({
-        adapter: stripeAdapter,
-        baseRunsDir: runsDir,
-        resolveTenant: tenantStore.resolveTenant,
-        wallet,
-        setTier: tenantStore.setTier,
-      })
+    ? createStripeWebhookHandler({ adapter: stripeAdapter, store })
     : async () => ({ status: 503, body: { error: 'stripe not configured (set STRIPE_SECRET_KEY)' } });
 
   const releases = createReleaseServer({
     releasesDir: env.RELEASES_DIR || path.resolve(__dirname, '..', 'app', 'dist'),
   });
 
-  return { apiRouter, webhookHandler, tenantStore, releases, security };
+  return { apiRouter, webhookHandler, store, releases, security };
 }
 
 const RATE_EXEMPT = new Set(['/stripe/webhook', '/health']);

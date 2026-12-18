@@ -54,16 +54,17 @@ test('router hides the message of an unexpected error', async () => {
 test('webhook bad signature and processing failure return generic bodies', async () => {
   const bad = createStripeWebhookHandler({
     adapter: { verifyWebhook: () => { throw new Error('No signatures found matching expected whsec_abc'); } },
-    baseRunsDir: 'x', resolveTenant: () => null, wallet: { creditWallet: () => {} }, setTier: () => {},
+    store: { ledger: { creditWallet: async () => {} }, tenants: { resolveTenantByStripeCustomer: async () => null, setTier: async () => {} } },
   });
   const r1 = await bad('{}', 'sig');
   expect(r1).toEqual({ status: 400, body: { error: 'invalid signature' } });
 
   const boom = createStripeWebhookHandler({
-    adapter: { verifyWebhook: () => ({ id: 'evt_1', type: 'payment_intent.succeeded', data: { object: { metadata: { kind: 'topup' }, customer: 'cus_1' } } }) },
-    baseRunsDir: 'x',
-    resolveTenant: () => { throw new Error('db password=hunter2'); },
-    wallet: { creditWallet: () => {} }, setTier: () => {},
+    adapter: { verifyWebhook: () => ({ id: 'evt_1', type: 'payment_intent.succeeded', data: { object: { currency: 'usd', metadata: { kind: 'topup', tenant_id: 'tenant-a' }, customer: 'cus_1' } } }) },
+    store: {
+      ledger: { creditWallet: async () => {} },
+      tenants: { resolveTenantByStripeCustomer: async () => { throw new Error('db password=hunter2'); }, setTier: async () => {} },
+    },
   });
   const r2 = await boom('{}', 'sig');
   expect(r2.status).toBe(500);

@@ -12,6 +12,7 @@ const { createServices } = require('../services');
 const { createJwtAuthenticator } = require('../jwt-verify');
 const { createTenantContext } = require('../tenant-scope');
 const { creditWallet } = require('../wallet');
+const { createFileBackend } = require('../storage/file-backend');
 const { writeSnapshot } = require('../snapshot');
 
 const WIRE_SECRET = 'wire-test-secret-0123456789abcdef';
@@ -333,8 +334,10 @@ function wire({ credit = 100, runExecutor, runResumer, config = {} } = {}) {
   if (credit > 0) {
     creditWallet(runsDir, createTenantContext('tenant-a'), { amountUsd: credit, idemKey: 'seed-' + credit });
   }
+  const store = createFileBackend({ runsDir, tenantStorePath: path.join(runsDir, 'tenant-store.json') });
   const services = createServices({
     runsDir,
+    store,
     config: { defaultCapUsd: 5, maxRunCapUsd: 50, ...config },
     runExecutor: runExecutor || jest.fn(async () => {}),
     runResumer: runResumer || jest.fn(async () => {}),
@@ -492,4 +495,14 @@ describe('POST /runs/:id/resume wiring: tenant scope, state, runId shape', () =>
     expect(out.status).toBe(200);
     expect(out.body).toEqual({ runId: 'run-a', state: null, found: false });
   });
+});
+
+test('GET /topup/success and /topup/cancel alias to the static pages', async () => {
+  const staticWeb = jest.fn((p) => ({ status: 200, body: p, contentType: 'text/html; charset=utf-8' }));
+  const dd = { apiRouter: jest.fn(), webhookHandler: jest.fn(), staticWeb, env: {} };
+  const ok = await dispatch({ method: 'GET', path: '/topup/success', headers: {}, rawBody: '' }, dd);
+  const cx = await dispatch({ method: 'GET', path: '/topup/cancel', headers: {}, rawBody: '' }, dd);
+  expect(ok.body).toBe('/web/topup-success.html');
+  expect(cx.body).toBe('/web/topup-cancel.html');
+  expect(dd.apiRouter).not.toHaveBeenCalled();
 });

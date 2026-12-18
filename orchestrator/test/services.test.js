@@ -6,64 +6,53 @@ const path = require('path');
 
 const { createServices } = require('../services');
 const { createTenantContext } = require('../tenant-scope');
-const { creditWallet } = require('../wallet');
 const { writeSnapshot } = require('../snapshot');
-
-function tmpRunsDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'aal-svc-'));
-}
+const { makeFileStore } = require('./helpers/store-fixture');
 
 const tenant = createTenantContext('tenant-a');
 
-test('getWallet derives balance and runs-remaining from the tenant ledger', () => {
-  const runsDir = tmpRunsDir();
-  creditWallet(runsDir, tenant, { amountUsd: 20, idemKey: 'seed-1' });
-  const services = createServices({ runsDir, config: { fleetDefaultRunCost: 5 } });
+async function setup(config = {}, extra = {}) {
+  const { store, dir: runsDir } = await makeFileStore('aal-svc-');
+  const services = createServices({ runsDir, store, config, ...extra });
+  return { services, store, runsDir };
+}
 
-  const wallet = services.getWallet(tenant);
+test('getWallet derives balance and runs-remaining from the store', async () => {
+  const { services, store } = await setup({ fleetDefaultRunCost: 5 });
+  await store.ledger.creditWallet(tenant, { amountMicros: 20000000, idemKey: 'seed-1' });
+
+  const wallet = await services.getWallet(tenant);
   expect(wallet.balanceUsd).toBe(20);
+  expect(wallet.avgRunCostUsd).toBe(5);
   expect(wallet.runsRemaining).toBe(4);
 });
 
+test('getWallet averages run cost from micro-native debit rows', async () => {
+  const { services, store } = await setup({ fleetDefaultRunCost: 5 });
+  await store.ledger.creditWallet(tenant, { amountMicros: 10000000, idemKey: 'seed-2' });
+  await store.ledger.debitWallet(tenant, {
+    idemKey: 'run-a:build:1', runId: 'run-a', providerCostMicros: 1000000, marginMultiplier: 1,
+  });
+  const wallet = await services.getWallet(tenant);
+  expect(wallet.balanceUsd).toBe(9);
+  expect(wallet.avgRunCostUsd).toBe(1);
+  expect(wallet.runsRemaining).toBe(9);
+});
+
+test('getWallet without a store is a 503, not a crash', async () => {
+  const services = createServices({ runsDir: 'r' });
+  await expect(services.getWallet(tenant)).rejects.toMatchObject({ status: 503 });
+});
+
 test('createTopUp rejects below the minimum top-up', async () => {
-  const runsDir = tmpRunsDir();
-  const services = createServices({ runsDir, config: { minTopUpUsd: 5 } });
+  const { services } = await setup({ minTopUpUsd: 5 });
   await expect(services.createTopUp(tenant, { amountUsd: 1 })).rejects.toThrow(/minimum top-up/);
 });
 
-test('createTopUp calls the Stripe adapter for the mapped customer', async () => {
-  const runsDir = tmpRunsDir();
-  const calls = [];
-  const stripeAdapter = { createTopUp: (args) => { calls.push(args); return { id: 'pi_1' }; } };
-  const tenantStore = { customerIdFor: () => 'cus_123' };
-  const services = createServices({
-    runsDir,
-    config: { minTopUpUsd: 5 },
-    stripeAdapter,
-    tenantStore,
-  });
-
-  const out = await services.createTopUp(tenant, { amountUsd: 10, idempotencyKey: 'abcd1234abcd1234' });
-  expect(out.id).toBe('pi_1');
-  expect(calls[0].customerId).toBe('cus_123');
-  expect(calls[0].amountUsd).toBe(10);
-});
-
-test('createTopUp awaits an async customer lookup (no Promise leak to Stripe)', async () => {
-  const runsDir = tmpRunsDir();
-  const stripeAdapter = { createTopUp: jest.fn(async () => ({ id: 'pi_1' })) };
-  const tenantStore = { customerIdFor: async () => 'cus_async' };
-  const services = createServices({ runsDir, config: { minTopUpUsd: 5 }, stripeAdapter, tenantStore });
-  await services.createTopUp({ tenantId: 'acme' }, { amountUsd: 10, idempotencyKey: 'abcd1234abcd1234' });
-  expect(stripeAdapter.createTopUp).toHaveBeenCalledWith(expect.objectContaining({ customerId: 'cus_async' }));
-  expect(typeof stripeAdapter.createTopUp.mock.calls[0][0].customerId).toBe('string');
-});
-
-test('listRuns and getRun read tenant-scoped snapshots', () => {
-  const runsDir = tmpRunsDir();
+test('listRuns and getRun read tenant-scoped snapshots', async () => {
+  const { services, runsDir } = await setup();
   const scoped = path.join(runsDir, tenant.tenantId);
   writeSnapshot(scoped, 'run-1', { state: 'BUILD_RUNNING', totalCostUsd: 1, reason: null });
-  const services = createServices({ runsDir });
 
   expect(services.listRuns(tenant).runs).toEqual([
     { runId: 'run-1', state: 'BUILD_RUNNING', reason: null },
@@ -72,16 +61,14 @@ test('listRuns and getRun read tenant-scoped snapshots', () => {
   expect(services.getRun(tenant, 'missing').found).toBe(false);
 });
 
-test('getRun/listRuns fall back to cost-report finalState for a snapshot-less completed run', () => {
-  const runsDir = tmpRunsDir();
-  const scoped = path.join(runsDir, tenant.tenantId);
-  const runDir = path.join(scoped, 'run-done');
+test('getRun/listRuns fall back to cost-report finalState for a snapshot-less completed run', async () => {
+  const { services, runsDir } = await setup();
+  const runDir = path.join(runsDir, tenant.tenantId, 'run-done');
   fs.mkdirSync(runDir, { recursive: true });
   fs.writeFileSync(
     path.join(runDir, 'cost-report.json'),
     JSON.stringify({ runId: 'run-done', finalState: 'OWNER_UAT', total_usd: 0.06 })
   );
-  const services = createServices({ runsDir });
 
   const got = services.getRun(tenant, 'run-done');
   expect(got.found).toBe(true);
@@ -92,46 +79,56 @@ test('getRun/listRuns fall back to cost-report finalState for a snapshot-less co
   ]);
 });
 
-test('startRun fires the injected executor with the base runsDir + tenantContext (executor owns scoping) and returns a runId', async () => {
-  const runsDir = tmpRunsDir();
+test('startRun fires the injected executor with the base runsDir, tenantContext and store and returns a runId', async () => {
   let received = null;
   const runExecutor = async (args) => { received = args; };
-  const services = createServices({
-    runsDir,
-    config: { defaultCapUsd: 7, requireBalance: false },
-    runExecutor,
-    idGen: () => 'run-fixed',
-  });
+  const { services, store, runsDir } = await setup(
+    { defaultCapUsd: 7, requireBalance: false },
+    { runExecutor, idGen: () => 'run-fixed' }
+  );
 
-  const out = services.startRun(tenant, { prompt: 'build X' });
+  const out = await services.startRun(tenant, { prompt: 'build X' });
   expect(out.runId).toBe('run-fixed');
   expect(out.capUsd).toBe(7);
   await new Promise(r => setImmediate(r));
   expect(received.runsDir).toBe(runsDir);
   expect(received.tenantContext).toBe(tenant);
+  expect(received.store).toBe(store);
 });
 
-test('getWallet reports the balance to onBalance and still returns the wallet', () => {
-  const runsDir = tmpRunsDir();
-  creditWallet(runsDir, tenant, { amountUsd: 3, idemKey: 'seed-onbalance' });
+test('startRun holds the cap against the store balance (402 when short, ok when equal)', async () => {
+  const { services, store } = await setup(
+    { defaultCapUsd: 5 },
+    { runExecutor: jest.fn(async () => {}), idGen: () => 'run-cap' }
+  );
+  await expect(services.startRun(tenant, {})).rejects.toMatchObject({ status: 402 });
+  await store.ledger.creditWallet(tenant, { amountMicros: 5000000, idemKey: 'seed-cap' });
+  expect((await services.startRun(tenant, {})).runId).toBe('run-cap');
+});
+
+test('startRun validation errors still reject before any balance read', async () => {
+  const { services } = await setup({}, { runExecutor: jest.fn() });
+  await expect(services.startRun(tenant, { prompt: { a: 1 } })).rejects.toMatchObject({ status: 400 });
+  await expect(services.startRun(tenant, { capUsd: -1 })).rejects.toMatchObject({ status: 400 });
+});
+
+test('getWallet reports the balance to onBalance and still returns the wallet', async () => {
   const seen = [];
-  const services = createServices({
-    runsDir,
-    config: { fleetDefaultRunCost: 5 },
-    onBalance: (tenantId, balanceUsd) => seen.push([tenantId, balanceUsd]),
-  });
-  const wallet = services.getWallet(tenant);
+  const { services, store } = await setup(
+    { fleetDefaultRunCost: 5 },
+    { onBalance: (tenantId, balanceUsd) => seen.push([tenantId, balanceUsd]) }
+  );
+  await store.ledger.creditWallet(tenant, { amountMicros: 3000000, idemKey: 'seed-onbalance' });
+  const wallet = await services.getWallet(tenant);
   expect(wallet.balanceUsd).toBe(3);
   expect(seen).toEqual([['tenant-a', 3]]);
 });
 
-test('getWallet is not broken by a throwing onBalance callback', () => {
-  const runsDir = tmpRunsDir();
-  creditWallet(runsDir, tenant, { amountUsd: 3, idemKey: 'seed-onbalance-throw' });
-  const services = createServices({
-    runsDir,
-    config: { fleetDefaultRunCost: 5 },
-    onBalance: () => { throw new Error('alert sink down'); },
-  });
-  expect(services.getWallet(tenant).balanceUsd).toBe(3);
+test('getWallet is not broken by a throwing onBalance callback', async () => {
+  const { services, store } = await setup(
+    { fleetDefaultRunCost: 5 },
+    { onBalance: () => { throw new Error('alert sink down'); } }
+  );
+  await store.ledger.creditWallet(tenant, { amountMicros: 3000000, idemKey: 'seed-onbalance-throw' });
+  expect((await services.getWallet(tenant)).balanceUsd).toBe(3);
 });

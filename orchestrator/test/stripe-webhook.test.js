@@ -1,20 +1,8 @@
 'use strict';
 
-// ADR-022 Phase 10 Task 4b: Stripe webhook handler tests.
-// The credit path exercises the REAL wallet module against a temp runs dir so
-// idempotency (keyed on the Stripe EVENT id) is genuinely verified end-to-end.
-
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-
 const { handleStripeEvent } = require('../stripe-webhook');
-const wallet = require('../wallet');
 const { createTenantContext } = require('../tenant-scope');
-
-function makeTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stripe-webhook-'));
-}
+const { makeFileStore } = require('./helpers/store-fixture');
 
 function topupEvent(id, customerId, amounts) {
   return {
@@ -25,7 +13,8 @@ function topupEvent(id, customerId, amounts) {
         {
           id: 'pi_' + id,
           customer: customerId,
-          metadata: { kind: 'topup' },
+          currency: 'usd',
+          metadata: { kind: 'topup', tenant_id: 'acme' },
         },
         amounts
       ),
@@ -33,128 +22,118 @@ function topupEvent(id, customerId, amounts) {
   };
 }
 
-describe('handleStripeEvent -- topup credit path', () => {
-  let baseRunsDir;
+describe('handleStripeEvent -- topup credit path (store-backed)', () => {
+  let store;
   let tenant;
-  let deps;
-  let setTier;
 
-  beforeEach(() => {
-    baseRunsDir = makeTmpDir();
+  beforeEach(async () => {
+    ({ store } = await makeFileStore('stripe-webhook-'));
     tenant = createTenantContext('acme');
-    setTier = jest.fn();
-    deps = {
-      baseRunsDir,
-      resolveTenant: customerId => (customerId === 'cus_acme' ? tenant : null),
-      wallet,
-      setTier,
-    };
+    await store.tenants.upsertStripeCustomer(tenant, 'cus_acme');
   });
 
-  test('topup succeeded credits the wallet (amount_received 2500 -> 25.00)', async () => {
+  test('topup succeeded credits the wallet in micros (amount_received 2500 -> 25.00)', async () => {
     const result = await handleStripeEvent(
       topupEvent('evt_1', 'cus_acme', { amount_received: 2500 }),
-      deps
+      { store }
     );
     expect(result).toEqual({ action: 'credited', tenantId: 'acme', amountMicros: 25000000 });
-    expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(25);
+    expect(await store.ledger.balanceOf(tenant)).toBe(25000000);
+    const rows = await store.ledger.readLedger(tenant);
+    expect(rows.some(r => r.idem_key === 'evt_1')).toBe(true);
   });
 
   test('uses amount when amount_received is absent', async () => {
-    const result = await handleStripeEvent(
-      topupEvent('evt_2', 'cus_acme', { amount: 1000 }),
-      deps
-    );
+    const result = await handleStripeEvent(topupEvent('evt_2', 'cus_acme', { amount: 1000 }), { store });
     expect(result).toEqual({ action: 'credited', tenantId: 'acme', amountMicros: 10000000 });
-    expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(10);
+    expect(await store.ledger.balanceOf(tenant)).toBe(10000000);
   });
 
-  test('idempotent replay: same event.id credits only once', async () => {
+  test('a replayed event id leaves the balance unchanged', async () => {
     const evt = topupEvent('evt_dup', 'cus_acme', { amount_received: 2500 });
-    await handleStripeEvent(evt, deps);
-    await handleStripeEvent(evt, deps);
-    expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(25);
+    await handleStripeEvent(evt, { store });
+    await handleStripeEvent(evt, { store });
+    expect(await store.ledger.balanceOf(tenant)).toBe(25000000);
   });
 
-  test('two different events for same tenant both credit (sum)', async () => {
-    await handleStripeEvent(topupEvent('evt_a', 'cus_acme', { amount_received: 2500 }), deps);
-    await handleStripeEvent(topupEvent('evt_b', 'cus_acme', { amount_received: 1000 }), deps);
-    expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(35);
+  test('two different events for the same tenant both credit (sum)', async () => {
+    await handleStripeEvent(topupEvent('evt_a', 'cus_acme', { amount_received: 2500 }), { store });
+    await handleStripeEvent(topupEvent('evt_b', 'cus_acme', { amount_received: 1000 }), { store });
+    expect(await store.ledger.balanceOf(tenant)).toBe(35000000);
   });
 
   test('run_hold payment_intent.succeeded is ignored, wallet not credited', async () => {
     const evt = topupEvent('evt_hold', 'cus_acme', { amount_received: 9999 });
     evt.data.object.metadata.kind = 'run_hold';
-    const result = await handleStripeEvent(evt, deps);
+    const result = await handleStripeEvent(evt, { store });
     expect(result.action).toBe('ignored');
-    expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(0);
+    expect(await store.ledger.balanceOf(tenant)).toBe(0);
   });
 
   test('credit-worthy event with no resolvable tenant throws (fail closed)', async () => {
     const evt = topupEvent('evt_notenant', 'cus_unknown', { amount_received: 2500 });
-    await expect(handleStripeEvent(evt, deps)).rejects.toThrow();
-    expect(wallet.balanceOf(baseRunsDir, tenant)).toBe(0);
+    await expect(handleStripeEvent(evt, { store })).rejects.toThrow(/no tenant resolved/);
+    expect(await store.ledger.balanceOf(tenant)).toBe(0);
+  });
+
+  test('a missing or NaN amount fails closed and credits nothing', async () => {
+    const evt = topupEvent('evt_nan', 'cus_acme', {});
+    await expect(handleStripeEvent(evt, { store })).rejects.toThrow(/amount/);
+    evt.data.object.amount_received = NaN;
+    await expect(handleStripeEvent(evt, { store })).rejects.toThrow(/amount/);
+    expect(await store.ledger.balanceOf(tenant)).toBe(0);
+  });
+
+  test('requires a store with ledger and tenants', async () => {
+    await expect(
+      handleStripeEvent(topupEvent('e', 'cus_acme', { amount_received: 100 }), {})
+    ).rejects.toThrow(/store/);
   });
 });
 
-describe('handleStripeEvent -- subscription + misc', () => {
+describe('handleStripeEvent -- subscription + misc (store-backed)', () => {
+  let store;
   let tenant;
-  let deps;
-  let setTier;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    ({ store } = await makeFileStore('stripe-webhook-sub-'));
     tenant = createTenantContext('acme');
-    setTier = jest.fn();
-    deps = {
-      baseRunsDir: makeTmpDir(),
-      resolveTenant: customerId => (customerId === 'cus_acme' ? tenant : null),
-      wallet,
-      setTier,
-    };
+    await store.tenants.upsertStripeCustomer(tenant, 'cus_acme');
   });
 
-  test('customer.subscription.updated calls setTier and reports tier_updated', async () => {
+  test('customer.subscription.updated sets the tier through the store and reports tier_updated', async () => {
     const sub = { customer: 'cus_acme', status: 'active' };
     const result = await handleStripeEvent(
       { id: 'evt_sub', type: 'customer.subscription.updated', data: { object: sub } },
-      deps
+      { store }
     );
-    expect(setTier).toHaveBeenCalledTimes(1);
-    expect(setTier).toHaveBeenCalledWith(tenant, { status: 'active', subscription: sub });
     expect(result).toEqual({ action: 'tier_updated', tenantId: 'acme', status: 'active' });
+    expect((await store.tenants.tierOf(tenant)).status).toBe('active');
   });
 
   test('subscription event with no resolvable tenant throws (fail closed)', async () => {
     const sub = { customer: 'cus_unknown', status: 'active' };
     await expect(
-      handleStripeEvent(
-        { id: 'evt_sub2', type: 'customer.subscription.deleted', data: { object: sub } },
-        deps
-      )
-    ).rejects.toThrow();
-    expect(setTier).not.toHaveBeenCalled();
+      handleStripeEvent({ id: 'evt_sub2', type: 'customer.subscription.deleted', data: { object: sub } }, { store })
+    ).rejects.toThrow(/no tenant resolved/);
+    expect(await store.tenants.tierOf(tenant)).toBeNull();
   });
 
-  test('unknown event type is ignored, nothing credited, setTier not called', async () => {
+  test('unknown event type is ignored', async () => {
     const result = await handleStripeEvent(
       { id: 'evt_x', type: 'invoice.finalized', data: { object: {} } },
-      deps
+      { store }
     );
-    expect(result).toEqual({
-      action: 'ignored',
-      reason: 'unhandled type',
-      type: 'invoice.finalized',
-    });
-    expect(setTier).not.toHaveBeenCalled();
+    expect(result).toEqual({ action: 'ignored', reason: 'unhandled type', type: 'invoice.finalized' });
   });
 
   test('missing event.id throws', async () => {
     await expect(
-      handleStripeEvent({ type: 'payment_intent.succeeded', data: { object: {} } }, deps)
-    ).rejects.toThrow();
+      handleStripeEvent({ type: 'payment_intent.succeeded', data: { object: {} } }, { store })
+    ).rejects.toThrow(/id/);
   });
 
   test('missing event.type throws', async () => {
-    await expect(handleStripeEvent({ id: 'evt_noid', data: { object: {} } }, deps)).rejects.toThrow();
+    await expect(handleStripeEvent({ id: 'evt_noid', data: { object: {} } }, { store })).rejects.toThrow(/type/);
   });
 });

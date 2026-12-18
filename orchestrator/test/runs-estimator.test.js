@@ -7,7 +7,7 @@ const path = require('path');
 const wallet = require('../wallet');
 const { appendTenantLedgerEntry } = require('../tenant-ledger');
 const { createTenantContext } = require('../tenant-scope');
-const { avgRunCost, runsRemaining } = require('../runs-estimator');
+const { avgRunCost, runsRemaining, avgRunCostFromRows, runsRemainingFromMicros } = require('../runs-estimator');
 
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'runs-estimator-'));
@@ -110,5 +110,37 @@ describe('runs-estimator', () => {
       wallet.creditWallet(baseRunsDir, ctx, { amountUsd: 100, idemKey: 'c1' });
       expect(runsRemaining(baseRunsDir, ctx, 0)).toBe(0);
     });
+  });
+});
+
+describe('pure estimator helpers (store-fed)', () => {
+  test('avgRunCostFromRows falls back to the fleet default with no attributable runs', () => {
+    expect(avgRunCostFromRows([], 0.5)).toBe(0.5);
+    expect(avgRunCostFromRows([{ kind: 'credit', amount_micros: 10000000 }], 0.5)).toBe(0.5);
+  });
+
+  test('avgRunCostFromRows averages per-run debit totals from micro rows', () => {
+    const rows = [
+      { kind: 'debit', run_id: 'r1', marked_up_price_micros: 1000000 },
+      { kind: 'debit', run_id: 'r1', marked_up_price_micros: 1000000 },
+      { kind: 'debit', run_id: 'r2', marked_up_price_micros: 4000000 },
+    ];
+    expect(avgRunCostFromRows(rows, 0.5)).toBe(3);
+  });
+
+  test('avgRunCostFromRows still reads the legacy marked_up_micros and USD fields', () => {
+    expect(avgRunCostFromRows([{ kind: 'debit', run_id: 'm1', marked_up_micros: 2000000 }], 0.5)).toBe(2);
+    expect(avgRunCostFromRows([{ kind: 'debit', run_id: 'u1', marked_up_price_usd: 3 }], 0.5)).toBe(3);
+  });
+
+  test('avgRunCostFromRows rejects a bad fleet default', () => {
+    expect(() => avgRunCostFromRows([], -1)).toThrow();
+  });
+
+  test('runsRemainingFromMicros floors balance over average and guards zero', () => {
+    expect(runsRemainingFromMicros(10000000, 3)).toBe(3);
+    expect(runsRemainingFromMicros(10000000, 0)).toBe(0);
+    expect(runsRemainingFromMicros(0, 3)).toBe(0);
+    expect(runsRemainingFromMicros(-1000000, 3)).toBe(0);
   });
 });

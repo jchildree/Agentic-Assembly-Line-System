@@ -10,7 +10,7 @@ const { cleanupVault } = require('./vault-cleanup');
 const { appendLedgerEntry } = require('./ledger');
 const { envelopeRoutesToQa } = require('./media-classify');
 const { evaluateCapBoundary } = require('./cap-guard');
-const { createFileBackend } = require('./storage/file-backend');
+const { createStore } = require('./storage');
 const { buildDebitIdemKey, nextDebitOrdinal, lastDebitOrdinalIfPhase } = require('./debit-key');
 const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
 const { synthesizeBuildIssueHandover } = require('./build-issue-handover');
@@ -45,7 +45,8 @@ async function executeRun({
   const runsDir = tenantContext && tenantContext.tenantId
     ? path.join(baseRunsDir, tenantContext.tenantId)
     : baseRunsDir;
-  const store = injectedStore || createFileBackend({
+  const store = injectedStore || await createStore({
+    env: { ...process.env, STORAGE_BACKEND: process.env.STORAGE_BACKEND || 'file' },
     runsDir: baseRunsDir,
     tenantStorePath: path.join(baseRunsDir, 'tenant-store.json')
   });

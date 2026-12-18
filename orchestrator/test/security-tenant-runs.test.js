@@ -67,7 +67,7 @@ test('unauthenticated requests never reach the run services', async () => {
 test('startRun rejects a non-string or oversized prompt', async () => {
   const { runsDir } = setup();
   const services = createServices({ runsDir, runExecutor: jest.fn(), config: { requireBalance: false } });
-  expect(() => services.startRun(A, { prompt: { a: 1 } })).toThrow(/prompt/);
-  expect(() => services.startRun(A, { prompt: 'x'.repeat(20001) })).toThrow(/prompt/);
-  expect(services.startRun(A, { prompt: 'ok' }).runId).toBeTruthy();
+  await expect(services.startRun(A, { prompt: { a: 1 } })).rejects.toThrow(/prompt/);
+  await expect(services.startRun(A, { prompt: 'x'.repeat(20001) })).rejects.toThrow(/prompt/);
+  expect((await services.startRun(A, { prompt: 'ok' })).runId).toBeTruthy();
 });

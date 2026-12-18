@@ -37,8 +37,8 @@ function appendCreditOnce(baseRunsDir, tenantContext, amountMicros, stripeRef, i
 // The debit is the margin DELTA over the run's cumulative provider cost:
 // applyMargin(prior + cost) - applyMargin(prior). Summed over a run it telescopes
 // to applyMargin(total) - applyMargin(start), so per-phase rounding cannot drift
-// from the margin applied to the run total. Rows carry both marked_up_price_micros
-// (canonical) and marked_up_micros (kept for earlier readers).
+// from the margin applied to the run total. Rows carry marked_up_price_micros
+// (canonical); readers still accept the legacy marked_up_micros (ledger-micros.js).
 function appendDebit(baseRunsDir, tenantContext, args, marginMultiplier) {
   const { provider, model, tokensIn, tokensOut, providerCostMicros, runId, idemKey } = args;
   if (typeof idemKey !== 'string' || idemKey.length === 0) {
@@ -74,7 +74,6 @@ function appendDebit(baseRunsDir, tenantContext, args, marginMultiplier) {
     provider_cost_micros: providerCostMicros,
     cumulative_cost_micros: cumulativeMicros,
     marked_up_price_micros: markedUpMicros,
-    marked_up_micros: markedUpMicros,
     run_id: runId || null,
     idem_key: idemKey,
   });

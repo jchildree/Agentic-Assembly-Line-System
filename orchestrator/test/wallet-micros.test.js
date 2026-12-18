@@ -63,14 +63,15 @@ describe('debitWalletMicros', () => {
     expect(bal).toBe(3500000);
     const row = readTenantLedger(runsDir, acme).find(r => r.kind === 'debit');
     expect(row.provider_cost_micros).toBe(1000000);
-    expect(row.marked_up_micros).toBe(1500000);
+    expect(row.marked_up_price_micros).toBe(1500000);
   });
 
   test('rounds the marked-up charge to a whole micro', () => {
     debitWalletMicros(runsDir, acme, { idemKey: 'k2', providerCostMicros: 333333, provider: 'p', model: 'm', tokensIn: 0, tokensOut: 0 }, 1.5);
     const row = readTenantLedger(runsDir, acme).find(r => r.kind === 'debit');
-    expect(row.marked_up_micros).toBe(Math.round(333333 * 1.5));
-    expect(Number.isInteger(row.marked_up_micros)).toBe(true);
+    expect(row.marked_up_price_micros).toBe(Math.round(333333 * 1.5));
+    expect(Number.isInteger(row.marked_up_price_micros)).toBe(true);
+    expect(row).not.toHaveProperty('marked_up_micros');
   });
 
   test('rejects a margin below 1 and a negative or fractional cost', () => {

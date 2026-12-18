@@ -181,11 +181,20 @@ describe('stripe webhook over the Postgres tenant store', () => {
           id: 'pi_' + eventId,
           customer,
           amount_received: cents,
-          metadata: { kind: 'topup' },
+          currency: 'usd',
+          metadata: { kind: 'topup', tenant_id: customer === 'cus_b' ? 'tenant-b' : 'tenant-a' },
         },
       },
     };
   }
+
+  const asStore = (pgTenantStore, ledger) => ({
+    ledger,
+    tenants: {
+      resolveTenantByStripeCustomer: pgTenantStore.resolveTenantByStripeCustomer,
+      setTier: pgTenantStore.setTier,
+    },
+  });
 
   test('a top-up from customer A credits tenant A only', async () => {
     const { pool } = createFakeDb();
@@ -193,15 +202,10 @@ describe('stripe webhook over the Postgres tenant store', () => {
     await store.linkCustomer('cus_a', 'tenant-a');
     await store.linkCustomer('cus_b', 'tenant-b');
     const credits = [];
-    const wallet = {
-      creditWallet: (dir, ctx, opts) => credits.push({ tenant: ctx.tenantId, ...opts }),
+    const ledger = {
+      creditWallet: async (ctx, opts) => { credits.push({ tenant: ctx.tenantId, ...opts }); return { balanceMicros: opts.amountMicros }; },
     };
-    const result = await handleStripeEvent(topup('evt_1', 'cus_a', 2500), {
-      baseRunsDir: '/unused',
-      resolveTenant: store.resolveTenant,
-      wallet,
-      setTier: store.setTier,
-    });
+    const result = await handleStripeEvent(topup('evt_1', 'cus_a', 2500), { store: asStore(store, ledger) });
     expect(result).toEqual({ action: 'credited', tenantId: 'tenant-a', amountMicros: 25000000 });
     expect(credits).toHaveLength(1);
     expect(credits[0].tenant).toBe('tenant-a');
@@ -212,16 +216,11 @@ describe('stripe webhook over the Postgres tenant store', () => {
     const { pool } = createFakeDb();
     const store = createPgTenantStore(pool);
     await store.linkCustomer('cus_a', 'tenant-a');
-    const wallet = { creditWallet: jest.fn() };
+    const ledger = { creditWallet: jest.fn() };
     await expect(
-      handleStripeEvent(topup('evt_2', 'cus_stranger', 1000), {
-        baseRunsDir: '/unused',
-        resolveTenant: store.resolveTenant,
-        wallet,
-        setTier: store.setTier,
-      })
+      handleStripeEvent(topup('evt_2', 'cus_stranger', 1000), { store: asStore(store, ledger) })
     ).rejects.toThrow(/no tenant resolved/);
-    expect(wallet.creditWallet).not.toHaveBeenCalled();
+    expect(ledger.creditWallet).not.toHaveBeenCalled();
   });
 
   test('a subscription event for customer B updates tenant B tier and leaves tenant A untouched', async () => {
@@ -234,12 +233,7 @@ describe('stripe webhook over the Postgres tenant store', () => {
       type: 'customer.subscription.updated',
       data: { object: { customer: 'cus_b', status: 'past_due', items: { data: [] } } },
     };
-    const result = await handleStripeEvent(evt, {
-      baseRunsDir: '/unused',
-      resolveTenant: store.resolveTenant,
-      wallet: { creditWallet: jest.fn() },
-      setTier: store.setTier,
-    });
+    const result = await handleStripeEvent(evt, { store: asStore(store, { creditWallet: jest.fn() }) });
     expect(result).toEqual({ action: 'tier_updated', tenantId: 'tenant-b', status: 'past_due' });
     expect((await store.tierOf('tenant-b')).status).toBe('past_due');
     expect((await store.tierOf('tenant-a')).status).toBe('trial');

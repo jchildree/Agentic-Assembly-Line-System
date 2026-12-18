@@ -15,6 +15,7 @@ const { createTokenAuthenticator } = require('../auth');
 const { creditWallet, debitWallet, balanceOf } = require('../wallet');
 const { readTenantLedger } = require('../tenant-ledger');
 const { handleStripeEvent } = require('../stripe-webhook');
+const { createFileBackend } = require('../storage/file-backend');
 const { evaluateCapBoundary } = require('../cap-guard');
 const { evaluateDailyCeiling } = require('../daily-ceiling');
 const { createGatewayAdapter } = require('../../adapters/gateway');
@@ -91,15 +92,14 @@ describe('C10-03 wallet credited only via verified webhook; no double-credit on 
     return {
       id,
       type: 'payment_intent.succeeded',
-      data: { object: { id: 'pi_1', customer: 'cus_1', amount_received: 2500, metadata: { kind: 'topup' } } },
+      data: { object: { id: 'pi_1', customer: 'cus_1', amount_received: 2500, currency: 'usd', metadata: { kind: 'topup', tenant_id: 'acme' } } },
     };
   }
-  const deps = () => ({
-    baseRunsDir,
-    wallet: { creditWallet },
-    resolveTenant: (cus) => (cus === 'cus_1' ? createTenantContext('acme') : null),
-    setTier: jest.fn(),
-  });
+  const deps = () => {
+    const store = createFileBackend({ runsDir: baseRunsDir, tenantStorePath: path.join(baseRunsDir, 'tenant-store.json') });
+    store.tenants.resolveTenantByStripeCustomer = async (cus) => (cus === 'cus_1' ? createTenantContext('acme') : null);
+    return { store };
+  };
 
   test('a replayed webhook event credits the wallet exactly once', async () => {
     const ctx = createTenantContext('acme');

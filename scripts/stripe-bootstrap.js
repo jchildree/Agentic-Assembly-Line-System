@@ -51,7 +51,7 @@ async function run() {
     const wh = await stripe.webhookEndpoints.create({
       url: webhookUrl,
       enabled_events: [
-        'checkout.session.completed',
+        'payment_intent.succeeded',
         'customer.subscription.created',
         'customer.subscription.deleted',
         'invoice.payment_failed',
