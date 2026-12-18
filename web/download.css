@@ -1,0 +1,10 @@
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d1d1f; background: #fafafa; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 1.9rem; margin: 0 0 16px; }
+h2 { font-size: 1.2rem; margin-top: 32px; }
+.status, .note { color: #555; }
+.installer { background: #fff; border: 1px solid #e2e2e2; border-radius: 10px; padding: 18px 20px; margin: 16px 0; }
+.installer h2 { margin: 0 0 8px; }
+.installer code { word-break: break-all; font-size: 0.85rem; }
+.button { display: inline-block; background: #2f6fed; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; }
+.button:focus-visible, a:focus-visible { outline: 3px solid #9ec1ff; outline-offset: 2px; }

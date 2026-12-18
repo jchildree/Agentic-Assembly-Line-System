@@ -54,6 +54,8 @@ jobs:
       - run: node scripts/validate-project-yaml.js
       - name: Web static check
         run: npm run build:web
+      - name: Download feed parser tests
+        run: node --test web/test/download-feed.test.mjs
       - name: Secret scan (all tracked files)
         run: node scripts/secret-scan.js --all
 

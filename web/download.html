@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; base-uri 'none'; form-action 'self'">
+  <title>Download the Agentic Assembly Line</title>
+  <meta name="update-feed-base" content="https://api.greensidegaming.org/releases/">
+  <link rel="stylesheet" href="/web/download.css">
+</head>
+<body>
+  <main class="wrap">
+    <h1>Download the Agentic Assembly Line</h1>
+    <p id="status" class="status">Checking the latest release...</p>
+    <div id="installers"></div>
+    <p id="unsupported" class="note" hidden>The desktop app is available for Windows and macOS only.</p>
+
+    <h2>System requirements</h2>
+    <ul>
+      <li>Windows: Windows 10 or later, 64-bit (x64).</li>
+      <li>macOS: Apple silicon (arm64) and Intel (x64) builds are provided. Pick the one that matches your Mac.</li>
+      <li>4 GB RAM minimum, 500 MB free disk space.</li>
+      <li>Internet connection required for sign-in and hosted runs.</li>
+    </ul>
+
+    <h2>First-run warnings on Windows (SmartScreen)</h2>
+    <ol>
+      <li>Run the installer. If Windows shows "Windows protected your PC", click <strong>More info</strong>.</li>
+      <li>Click <strong>Run anyway</strong>. Only do this for the installer you downloaded from this page.</li>
+      <li>Warnings appear for new or unsigned builds. Signed releases show them less often as reputation builds.</li>
+    </ol>
+
+    <h2>First-run warnings on macOS (Gatekeeper)</h2>
+    <ol>
+      <li>Open the .dmg and drag the app into Applications.</li>
+      <li>If macOS says the app cannot be opened, open <strong>System Settings</strong>, then <strong>Privacy and Security</strong>, scroll to the Security section, and click <strong>Open Anyway</strong>.</li>
+      <li>Notarized releases open without this step. The message means the build is not notarized.</li>
+    </ol>
+
+    <p>Verify your download: compare the SHA-512 value shown above with the hash of your file. Steps are in docs/install.md in the project repository.</p>
+  </main>
+  <script type="module" src="/web/download.js"></script>
+</body>
+</html>
