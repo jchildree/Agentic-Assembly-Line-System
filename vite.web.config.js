@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   root: 'app',
   build: {
-    outDir: '../server/public',
+    outDir: '../dist/web',
     emptyOutDir: true,
   },
 });

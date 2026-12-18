@@ -17,7 +17,7 @@ Input AI (Gemini) -> Build AI (Claude) -> QA AI (OpenAI) -> UAT Create (determin
 
 Two delivery surfaces ship on greensidegaming.org: the hosted service (Docker image, `render.yaml`,
 behind the Cloudflare proxy) and the signed Electron app. `orchestrator/server.js` is the single
-canonical backend. `server/` is legacy and is being removed (ADR 0002).
+canonical backend. The legacy `server/` tree has been deleted (ADR 0002).
 
 ## Repository Layout
 
@@ -38,7 +38,6 @@ orchestrator/      State machine, agent loops, hosted layer, cost tracker, telem
 runs/              Run snapshots and cost reports -- NOT committed
 schemas/           handover.schema.json, project.schema.json, signals.js
 scripts/           validate-handovers.js, validate-project-yaml.js, secret-scan.js, check-pins.js, mint-dev-jwt.js
-server/            Legacy server (superseded by orchestrator/server.js; see ADR 0002)
 skills/            Repo-shipped skill sources (54 skills) injected into pipeline agent prompts
 tests/             Root-level Jest tests (telemetry, pricing, signal-extractor, run-recovery, ...)
 the-question/      Claude Code plugin (Vic Sage investigator persona: BOARD.md, QUESTION.md, skills/)
@@ -142,7 +141,7 @@ Platform is Windows 11 with PowerShell 7+ (Git Bash also available). Hook and pa
 older docs that says Linux is stale.
 
 ```bash
-npm test                         # full Jest suite: orchestrator/test/ (49 files), tests/ (8 files), server/*.test.js
+npm test                         # full Jest suite: orchestrator/test/ (49 files), tests/ (8 files)
 npm run test:wire                # wire-proof tests only (hit real provider SDKs; need keys)
 npx jest orchestrator/test/wallet.test.js            # one test file
 npx jest orchestrator/test/wallet.test.js -t "name"  # one test by name

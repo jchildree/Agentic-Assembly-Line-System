@@ -28,7 +28,7 @@ describe('repo hygiene', () => {
   });
 
   test('every top-level dir in CLAUDE.md layout exists', () => {
-    const dirs = ['app', 'web', 'ds-kit', 'server', 'infra', 'tests', 'skills', 'the-question',
+    const dirs = ['app', 'web', 'ds-kit', 'infra', 'tests', 'skills', 'the-question',
       'adapters', 'cli', 'config', 'docs', 'hooks', 'orchestrator', 'schemas', 'scripts'];
     for (const d of dirs) {
       expect(exists(d)).toBe(true);
