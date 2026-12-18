@@ -15,7 +15,8 @@
     "build:electron": "node scripts/write-config.js && electron-builder --dir",
     "dist:unsigned": "node scripts/write-config.js && node scripts/build-dist.js --platform win --unsigned && node scripts/build-dist.js --platform mac --unsigned",
     "verify:signature": "node scripts/verify-signature.js",
-    "icons": "node scripts/generate-icons.js"
+    "icons": "node scripts/generate-icons.js",
+    "release:bump": "node scripts/bump-version.js"
   },
   "dependencies": {
     "chokidar": "^3.6.0",

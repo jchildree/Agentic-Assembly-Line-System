@@ -46,9 +46,30 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
 
-      - run: npm ci
+      - name: Install root dependencies (Jest)
+        working-directory: .
+        run: npm ci
+
+      - name: Release gate tests
+        working-directory: .
+        run: npx jest app/scripts --runInBand
+
+      - name: Check tag matches app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./package.json').version")"
+          if [ "$tag" != "$pkg" ]; then
+            echo "tag v$tag does not match app/package.json version $pkg" >&2
+            exit 1
+          fi
+
+      - name: Install app dependencies
+        run: npm ci
 
       - name: Write App Store Connect API key
         if: matrix.platform == 'mac'
@@ -88,3 +109,55 @@ jobs:
             app/dist/*.zip
             app/dist/*.yml
             app/dist/*.blockmap
+
+  release:
+    name: Draft GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: app/dist-release
+
+      - name: Validate feed against artifacts (dry run, no publish)
+        run: node scripts/upload-release.js --artifacts app/dist-release --channel latest
+
+      - name: Write SHA256SUMS.txt
+        working-directory: app/dist-release
+        run: sha256sum -- * > ../SHA256SUMS.tmp && mv ../SHA256SUMS.tmp SHA256SUMS.txt
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$RUNNER_TEMP/release-notes.md"
+          {
+            echo "Desktop build for $GITHUB_REF_NAME."
+            echo
+            echo "Draft only. The update feed is published to the Raspberry Pi by the owner (see docs/release/desktop-release.md)."
+            echo
+            echo "## SHA256 checksums"
+            echo
+            echo '```'
+            cat app/dist-release/SHA256SUMS.txt
+            echo '```'
+          } > "$notes"
+          gh release create "$GITHUB_REF_NAME" app/dist-release/* \
+            --draft \
+            --verify-tag \
+            --title "Agentic Assembly Line $GITHUB_REF_NAME" \
+            --notes-file "$notes"
