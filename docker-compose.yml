@@ -4,52 +4,35 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
+      NODE_ENV: ${NODE_ENV:-production}
       PORT: "8080"
       AAL_RUNS_DIR: /data/runs
-      AAL_TENANT_STORE: /data/runs/tenant-store.json
-      JWT_SECRET: ${JWT_SECRET:-change-me}
-      JWT_ALG: ${JWT_ALG:-HS256}
+      RELEASES_DIR: /data/releases
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-postgres}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to the Neon pooled connection string}
+      AAL_TRUST_PROXY: ${AAL_TRUST_PROXY:-}
+      AAL_CORS_ORIGINS: ${AAL_CORS_ORIGINS:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      JWT_SECRET: ${JWT_SECRET:-}
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
+      AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
+      AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      STRIPE_TEST_PM: ${STRIPE_TEST_PM:-pm_card_visa}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      AAL_MARGIN_MULTIPLIER: ${AAL_MARGIN_MULTIPLIER:-1.15}
       AAL_MIN_TOPUP_USD: ${AAL_MIN_TOPUP_USD:-5}
       AAL_DEFAULT_CAP_USD: ${AAL_DEFAULT_CAP_USD:-5}
-      AAL_FLEET_DEFAULT_RUN_COST: ${AAL_FLEET_DEFAULT_RUN_COST:-0.5}
-      AAL_MARGIN_MULTIPLIER: ${AAL_MARGIN_MULTIPLIER:-1.5}
       AAL_DAILY_CEILING_USD: ${AAL_DAILY_CEILING_USD:-0}
     volumes:
       - aal-data:/data
-
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: aal
-      POSTGRES_PASSWORD: aal
-      POSTGRES_DB: aal_dev
-    ports:
-      - "${PG_HOST_PORT:-5433}:5432"
-    volumes:
-      - pg-data:/var/lib/postgresql/data
-      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aal -d aal_dev"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  web:
-    build:
-      context: .
-      dockerfile: app/Dockerfile
-      args:
-        VITE_API_BASE: ${VITE_API_BASE:-http://localhost:8080}
-    ports:
-      - "5173:5173"
-    depends_on:
-      - api
+    restart: unless-stopped
 
 volumes:
   aal-data:
-  pg-data:

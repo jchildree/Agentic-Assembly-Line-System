@@ -5,23 +5,108 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   test:
-    name: Unit tests + pin check
+    name: Tests, validators, secret scan
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: aals_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/aals_test
+      DATABASE_URL_TEST: postgres://postgres:test@127.0.0.1:5432/aals_test
+      PG_SSL: disable
+      AAL_ADAPTERS: stub
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
-      - name: Install dependencies
-        run: npm ci
-      - name: Run unit tests (no API keys required)
-        run: npm test
+      - run: npm ci
+      - name: Unit tests (no API keys required)
+        run: npx jest --runInBand
         env:
           GEMINI_API_KEY: ''
           ANTHROPIC_API_KEY: ''
           OPENAI_API_KEY: ''
-      - name: Check provider SDK pins
-        run: node scripts/check-pins.js
+      - run: node scripts/check-pins.js
+      - run: npm run validate:handover
+      - run: npm run validate:acl
+      - run: node scripts/validate-handovers.js
+      - run: node scripts/validate-project-yaml.js
+      - name: Web static check
+        run: npm run build:web
+      - name: Secret scan (all tracked files)
+        run: node scripts/secret-scan.js --all
+
+  docker:
+    name: Docker build (amd64 + arm64, no push) and smoke
+    needs: [test]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/aal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build linux/arm64 (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false
+      - name: Build linux/amd64 and load for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: aal-server:ci
+      - name: Run migrations in the image
+        run: docker run --rm --network host -e DATABASE_URL="$CI_DATABASE_URL" -e PG_SSL=disable aal-server:ci npm run db:migrate
+      - name: Boot container
+        run: |
+          docker run -d --name aal --network host \
+            -e PORT=8080 -e NODE_ENV=production \
+            -e STORAGE_BACKEND=postgres -e PG_SSL=disable -e AAL_ADAPTERS=stub \
+            -e DATABASE_URL="$CI_DATABASE_URL" \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            aal-server:ci
+      - name: Smoke /health
+        run: |
+          node scripts/smoke-health.js http://127.0.0.1:8080 --require-db --retries 20 \
+            || { docker logs aal; exit 1; }
+      - name: Container process is non-root
+        run: test "$(docker exec aal id -u)" != "0"

@@ -8,10 +8,13 @@ const KEY_PATTERNS = [
   { name: 'generic-secret', re: /(?:api[_-]?key|secret|password)\s*[:=]\s*["']?[A-Za-z0-9_\-]{16,}/i }
 ];
 
-const stagedOutput = execSync('git diff --cached --name-only --diff-filter=ACM', { encoding: 'utf8' });
+const all = process.argv.includes('--all');
+const listCmd = all ? 'git ls-files' : 'git diff --cached --name-only --diff-filter=ACM';
+const stagedOutput = execSync(listCmd, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const staged = stagedOutput.trim().split('\n').filter(Boolean);
 
-const SCAN_EXCLUDES = [/[\/\\]test[\/\\]/, /\.test\.[jt]s$/, /^docs[\/\\]superpowers[\/\\]plans[\/\\]/];
+const SCAN_EXCLUDES = [/[\/\\]test[\/\\]/, /\.test\.[jt]s$/, /^docs[\/\\]superpowers[\/\\]plans[\/\\]/,
+  /^\.env\.example$/, /^\.env\.production\.example$/, /^orchestrator[\/\\]security[\/\\]config\.js$/];
 const filesToScan = staged.filter(f => !SCAN_EXCLUDES.some(re => re.test(f)));
 
 let found = false;

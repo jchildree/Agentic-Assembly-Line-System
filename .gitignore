@@ -44,3 +44,5 @@ ds-bundle/
 !.env.example
 app/dist/
 app/build/config.json
+dist/
+!.env.production.example
