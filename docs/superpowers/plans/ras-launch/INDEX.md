@@ -146,6 +146,12 @@ output (CLAUDE.md rule: exit 0 is not a pass).
     d. CORS allow-list includes the literal `null` origin for the Electron file:// renderer. Auth is Bearer
        tokens (no cookies), so risk is low; revisit when the app loads via a custom protocol.
 
+13. STITCH (waves 4-6) clean: S1a->W1/I1, D7->D8-D11, A2/A4->A5->A6, P1->W1 seams verified against the
+    tree (no stale server/ refs, feed layout matches download.js and electron-builder, release workflow
+    paths resolve). One scar fixed: migration-drift.test.js ensureSchema defaulted to TLS while the rest
+    default to PG_SSL=disable. Without TEST_DATABASE_URL, pg-contract.test.js throws by design (D6); set it
+    for the full suite (1515 pass, 13 skipped, 0 fail).
+
 ## Owner decisions required before or during execution
 
 1. Debit idempotency key: plan sets `runId:phase:ordinal`. Confirm the re-debit rule when a

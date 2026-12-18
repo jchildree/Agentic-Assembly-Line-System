@@ -57,7 +57,7 @@ function schemaPool() {
 }
 
 async function ensureSchema() {
-  const boot = new Pool({ connectionString: process.env.TEST_DATABASE_URL, ssl: process.env.PG_SSL === 'disable' ? false : { rejectUnauthorized: true } });
+  const boot = new Pool({ connectionString: process.env.TEST_DATABASE_URL, ssl: (process.env.PG_SSL || 'disable') === 'disable' ? false : { rejectUnauthorized: true } });
   try { await boot.query('CREATE SCHEMA IF NOT EXISTS ' + SCHEMA); } finally { await boot.end(); }
 }
 
