@@ -27,6 +27,7 @@ Plans in different lanes of the same wave are parallel-safe unless a collision i
 | E1 | s3-neon-data-billing/server-wiring-data-migration/e2e-billing-integration-test/stripe-webhook-replay-harness.md | s3 |
 | E2 | s3-neon-data-billing/server-wiring-data-migration/e2e-billing-integration-test/run-debit-idempotency-and-balance-guard.md | s3 |
 | E3 | s3-neon-data-billing/server-wiring-data-migration/e2e-billing-integration-test/migration-dry-run-zero-drift.md | s3 |
+| P1 | s2b-stripe-checkout-topup.md | s2 |
 | S1a | s1-server-consolidation/edge-port/web-health-static.md | s1 |
 | S1b | s1-server-consolidation/edge-port/jwks-auth.md | s1 |
 | S1c | s1-server-consolidation/edge-port/auth-exchange-routes.md | s1 |
@@ -205,6 +206,7 @@ Update after each plan. States: todo, running, done, stitched, blocked.
 | A5 | todo | |
 | W1 | todo | |
 | A6 | todo | |
+| P1 | todo | wave 4 SERVER lane after D7, before D9; success/cancel URL default api.greensidegaming.org |
 
 ## Final verification (Step 4 of recursive-agentic-synthesis)
 
