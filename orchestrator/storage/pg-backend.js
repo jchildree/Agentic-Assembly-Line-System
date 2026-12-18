@@ -236,6 +236,7 @@ function createPgBackend({ pool, ownsPool = false } = {}) {
 
   return assertStoreShape({
     kind: 'postgres',
+    ping: async () => { await pool.query('SELECT 1'); },
     ledger,
     tenants,
     close: async () => {

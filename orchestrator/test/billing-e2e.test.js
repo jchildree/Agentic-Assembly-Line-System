@@ -12,6 +12,10 @@ const {
   WEBHOOK_SECRET,
 } = require('./helpers/billing-harness');
 const { signStripePayload } = require('./helpers/stripe-signing');
+const { createServices } = require('../services');
+const { createApiRouter } = require('../api-router');
+const { createTenantContext } = require('../tenant-scope');
+const { toMicros } = require('../money-math');
 
 const TENANT = 'tenant-harness';
 const CUSTOMER = 'cus_harness_1';
@@ -107,6 +111,132 @@ function suite(name, makeHarness) {
       const res = await healthContract(h);
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ ok: true });
+    });
+
+    describe('run debit idempotency and balance guard', () => {
+      let executor;
+      let handle;
+      let n;
+      const ctx = () => createTenantContext(TENANT);
+      const fund = (usd, key = 'seed') =>
+        h.store.ledger.creditWallet(ctx(), { amountMicros: toMicros(usd), stripeRef: null, idemKey: key });
+      const debitArgs = (runId, usd, extra = {}) => ({
+        idemKey: runId + ':build-ai:1',
+        provider: 'p',
+        model: 'm',
+        tokensIn: 1,
+        tokensOut: 1,
+        providerCostMicros: toMicros(usd),
+        marginMultiplier: 1,
+        runId,
+        ...extra,
+      });
+      const debitRows = async () => (await h.store.ledger.readTenantRows(ctx())).filter(r => r.kind === 'debit');
+
+      beforeEach(() => {
+        n = 0;
+        executor = jest.fn(async () => ({}));
+        const services = createServices({
+          runsDir: h.runsDir,
+          store: h.store,
+          config: { runStartFeeUsd: 1, walletConfig: { marginMultiplier: 1.15 } },
+          runExecutor: executor,
+          idGen: () => 'run-e2-' + (++n),
+        });
+        handle = createApiRouter({
+          authenticate: async () => ({ tenantContext: ctx() }),
+          services,
+        });
+      });
+
+      test('case 2: the same debit key applied twice reduces the balance once and writes one row', async () => {
+        await fund(10);
+        const first = await h.store.ledger.debitWallet(ctx(), debitArgs('run-replay', 2));
+        const replay = await h.store.ledger.debitWallet(ctx(), debitArgs('run-replay', 2));
+        expect(first.replayed).toBe(false);
+        expect(replay.replayed).toBe(true);
+        expect(await h.balanceMicros(TENANT)).toBe(toMicros(8));
+        expect((await debitRows()).filter(r => r.run_id === 'run-replay')).toHaveLength(1);
+      });
+
+      test('a replay after the balance was drained still succeeds and writes nothing', async () => {
+        await fund(5);
+        await h.store.ledger.debitWallet(ctx(), debitArgs('run-drain', 5));
+        const replay = await h.store.ledger.debitWallet(ctx(), debitArgs('run-drain', 5));
+        expect(replay.replayed).toBe(true);
+        expect(await h.balanceMicros(TENANT)).toBe(0);
+        expect(await debitRows()).toHaveLength(1);
+      });
+
+      test('different phases of the same run are separate debits', async () => {
+        await fund(10);
+        await h.store.ledger.debitWallet(ctx(), debitArgs('run-p', 1, { idemKey: 'run-p:input-ai:1' }));
+        await h.store.ledger.debitWallet(ctx(), debitArgs('run-p', 1, { idemKey: 'run-p:build-ai:1' }));
+        expect(await h.balanceMicros(TENANT)).toBe(toMicros(8));
+      });
+
+      test('case 3 (hold): POST /runs below the cap answers a generic 402, no row, no executor', async () => {
+        await fund(0.5);
+        const out = await handle({ method: 'POST', path: '/runs', headers: {}, body: { prompt: 'x', capUsd: 5 } });
+        expect(out.status).toBe(402);
+        expect(JSON.stringify(out.body)).not.toMatch(/[0-9]/);
+        expect(await h.balanceMicros(TENANT)).toBe(toMicros(0.5));
+        expect(await debitRows()).toHaveLength(0);
+        expect(executor).not.toHaveBeenCalled();
+      });
+
+      test('funded POST /runs debits the marked-up start fee once and starts the executor', async () => {
+        await fund(10);
+        const out = await handle({ method: 'POST', path: '/runs', headers: {}, body: { prompt: 'x', capUsd: 5 } });
+        expect(out.status).toBe(200);
+        expect(out.body.runId).toBe('run-e2-1');
+        expect(await h.balanceMicros(TENANT)).toBe(toMicros(10) - toMicros(1.15));
+        const rows = await debitRows();
+        expect(rows).toHaveLength(1);
+        expect(rows[0].idem_key).toBe('run-e2-1:run-start:1');
+        expect(executor).toHaveBeenCalledTimes(1);
+      });
+
+      test('runStartFeeUsd of 0 (AAL_RUN_START_FEE_USD=0) writes no start debit', async () => {
+        const services = createServices({
+          runsDir: h.runsDir,
+          store: h.store,
+          config: { runStartFeeUsd: 0 },
+          runExecutor: executor,
+          idGen: () => 'run-free',
+        });
+        await fund(10);
+        await services.startRun(ctx(), { prompt: 'x', capUsd: 5 });
+        expect(await h.balanceMicros(TENANT)).toBe(toMicros(10));
+        expect(await debitRows()).toHaveLength(0);
+      });
+
+      if (name.includes('postgres')) {
+        test('postgres: an over-balance debit throws, writes no row; the HTTP layer answers a generic 402', async () => {
+          await fund(0.3);
+          let caught = null;
+          try {
+            await h.store.ledger.debitWallet(ctx(), debitArgs('run-over', 1));
+          } catch (err) {
+            caught = err;
+          }
+          expect(caught && caught.code).toBe('INSUFFICIENT_BALANCE');
+          const out = await handle({ method: 'POST', path: '/runs', headers: {}, body: { prompt: 'x', capUsd: 0.1 } });
+          expect(out.status).toBe(402);
+          expect(JSON.stringify(out.body)).toBe('{"error":"insufficient balance"}');
+          expect(await h.balanceMicros(TENANT)).toBe(toMicros(0.3));
+          expect(await debitRows()).toHaveLength(0);
+          expect(executor).not.toHaveBeenCalled();
+        });
+      } else {
+        test('file backend: no overdraft check by design (documented), debit is still idempotent', async () => {
+          await fund(0.3);
+          await h.store.ledger.debitWallet(ctx(), debitArgs('run-over', 1));
+          expect(await h.balanceMicros(TENANT)).toBe(toMicros(0.3) - toMicros(1));
+          await h.store.ledger.debitWallet(ctx(), debitArgs('run-over', 1));
+          expect(await debitRows()).toHaveLength(1);
+        });
+      }
     });
   });
 }

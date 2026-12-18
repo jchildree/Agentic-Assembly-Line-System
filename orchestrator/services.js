@@ -19,6 +19,7 @@ const { readSnapshot } = require('./snapshot');
 const { TERMINAL } = require('./states');
 const { HttpError } = require('./security/http-error');
 const { parseTopUp } = require('./security/topup-parse');
+const { buildDebitIdemKey } = require('./debit-key');
 
 const RUN_ID = /^[A-Za-z0-9_-]+$/;
 
@@ -79,6 +80,13 @@ function createServices({
   const defaultCapUsd = Number.isFinite(config.defaultCapUsd) ? config.defaultCapUsd : 5;
   const maxRunCapUsd = Number.isFinite(config.maxRunCapUsd) ? config.maxRunCapUsd : 50;
   const requireBalance = config.requireBalance !== false;
+  const runStartFeeUsd = Number.isFinite(config.runStartFeeUsd) && config.runStartFeeUsd >= 0
+    ? config.runStartFeeUsd
+    : 0.5;
+  const runStartMargin = config.walletConfig && Number.isFinite(config.walletConfig.marginMultiplier)
+    && config.walletConfig.marginMultiplier >= 1
+    ? config.walletConfig.marginMultiplier
+    : 1;
   const returnBaseUrl = String(config.returnBaseUrl || 'https://api.greensidegaming.org').replace(/\/+$/, '');
 
   function requireStore() {
@@ -176,6 +184,23 @@ function createServices({
       throw new ServiceError(402, 'insufficient wallet balance to hold the run cap');
     }
     const runId = idGen();
+    if (requireBalance && runStartFeeUsd > 0) {
+      try {
+        await requireStore().ledger.debitWallet(tenantContext, {
+          idemKey: buildDebitIdemKey({ runId, phase: 'run-start', ordinal: 1 }),
+          provider: 'run-start',
+          model: null,
+          tokensIn: 0,
+          tokensOut: 0,
+          providerCostMicros: toMicros(runStartFeeUsd),
+          marginMultiplier: runStartMargin,
+          runId,
+        });
+      } catch (err) {
+        if (err && err.code === 'INSUFFICIENT_BALANCE') throw new ServiceError(402, 'insufficient balance');
+        throw err;
+      }
+    }
     Promise.resolve()
       .then(() => runExecutor({
         runId,

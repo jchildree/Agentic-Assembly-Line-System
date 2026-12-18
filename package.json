@@ -20,7 +20,8 @@
     "app:dev": "npm --prefix app run dev",
     "server": "node orchestrator/server.js",
     "mint:jwt": "node scripts/mint-dev-jwt.js",
-    "build:web": "vite build --config vite.web.config.js"
+    "build:web": "node scripts/check-web.js",
+    "check:web": "node scripts/check-web.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.100.0",

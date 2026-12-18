@@ -34,6 +34,7 @@ const { createReleaseServer, ROUTE_PREFIX } = require('./release-static');
 const { resolveSecurityConfig } = require('./security/config');
 const { createRateLimiter } = require('./security/rate-limit');
 const { corsHeaders, securityHeaders, clientIp, readBodyLimited } = require('./security/http-guards');
+const { probeDb, buildHealthResult } = require('./health');
 const pkg = require('../package.json');
 
 const WEB_ROOT = path.join(__dirname, '..', 'web');
@@ -53,9 +54,12 @@ async function probeGateway(gatewayUrl, fetchImpl) {
   }
 }
 
-async function healthResponse(env, fetchImpl) {
-  const gateway = await probeGateway(env.GATEWAY_URL || '', fetchImpl);
-  return { status: 200, body: { ok: true, version: pkg.version, gateway } };
+async function healthResponse(env, fetchImpl, store) {
+  const [gateway, db] = await Promise.all([
+    probeGateway(env.GATEWAY_URL || '', fetchImpl),
+    probeDb(store),
+  ]);
+  return buildHealthResult({ version: pkg.version, gateway, db });
 }
 
 function webConfigResponse(env) {
@@ -114,6 +118,7 @@ async function dispatch(
   {
     apiRouter,
     webhookHandler,
+    store,
     staticWeb = defaultStaticWeb,
     env = process.env,
     fetchImpl = globalThis.fetch,
@@ -129,7 +134,7 @@ async function dispatch(
 
   if (method === 'GET') {
     if (TOPUP_PAGES[reqPath]) return staticWeb(TOPUP_PAGES[reqPath]);
-    if (reqPath === '/health') return healthResponse(env, fetchImpl);
+    if (reqPath === '/health') return healthResponse(env, fetchImpl, store);
     if (reqPath === '/web/config.js') return webConfigResponse(env);
     if (isWebPath(reqPath)) return staticWeb(reqPath);
   }
@@ -204,6 +209,9 @@ async function buildDeps(env = process.env, { fetchImpl, adapters, stripeClient 
     defaultCapUsd: Number(env.AAL_DEFAULT_CAP_USD) || 5,
     maxRunCapUsd: Number(env.AAL_MAX_RUN_CAP_USD) || 50,
     marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.15,
+    runStartFeeUsd: env.AAL_RUN_START_FEE_USD === undefined || env.AAL_RUN_START_FEE_USD === '' || !(Number(env.AAL_RUN_START_FEE_USD) >= 0)
+      ? 0.5
+      : Number(env.AAL_RUN_START_FEE_USD),
     walletConfig: {
       marginMultiplier: Number(env.AAL_MARGIN_MULTIPLIER) || 1.15,
       dailyCeilingUsd: Number(env.AAL_DAILY_CEILING_USD) || 0,

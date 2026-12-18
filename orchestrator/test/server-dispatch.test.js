@@ -93,7 +93,7 @@ test('GET /health reports gateway unconfigured when GATEWAY_URL is unset', async
   const d = { ...deps(), env: {} };
   const out = await dispatch({ method: 'GET', path: '/health', headers: {}, rawBody: '' }, d);
   expect(out.status).toBe(200);
-  expect(out.body).toEqual({ ok: true, version: PKG_VERSION, gateway: 'unconfigured' });
+  expect(out.body).toEqual({ ok: true, version: PKG_VERSION, gateway: 'unconfigured', db: 'skipped' });
   expect(d.seen.api).toBeNull();
 });
 
