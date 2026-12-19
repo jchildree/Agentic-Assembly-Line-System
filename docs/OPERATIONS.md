@@ -2,7 +2,7 @@
 
 ## Deploy
 
-1. Push to `main`. Render auto-deploys `aal-server` via `server/render.yaml`.
+1. Push to `main`. If Render is in use, it deploys `aal-backend` from the root `render.yaml` (Docker). Primary production is the Pi plus Cloudflare Tunnel; see docs/deploy.
 2. Verify: `curl https://your-app.onrender.com/health` returns `{ "ok": true }`.
    `gateway` is `"up"` (LiteLLM reachable), `"down"` (unreachable), or `"unconfigured"` (GATEWAY_URL not set -- not an alert condition).
 3. If `gateway` is `"down"`, SSH into the LiteLLM host and run:
