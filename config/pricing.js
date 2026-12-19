@@ -26,14 +26,14 @@ const RATES = {
     // 2026 rate is 0.75/3.75; the page lists 1.50/7.50 from 2027-01-01, used here.
     'gemini-3.8-flash':      { in: 1_500_000, out: 7_500_000 },
     // Deprecated ids still billed until routing ends 2026-12-31; they route to the models above.
-    'gemini-2.5-flash':      { in: 250_000,   out: 1_500_000 }, // routes to gemini-3.5-flash-lite (0.30/2.50); UNVERIFIED mapping
+    'gemini-2.5-flash':      { in: 300_000,   out: 2_500_000 }, // routes to gemini-3.5-flash-lite, verified 2026-12-19
     'gemini-2.5-pro':        { in: 1_500_000, out: 7_500_000 }, // routes to gemini-3.8-flash
     _default:                { in: 4_000_000, out: 20_000_000 }, // gemini-4-carbon, highest listed
   },
   openai: {
     'gpt-4o-mini': { in: 150_000,   out: 600_000 },
     'gpt-4o':      { in: 2_500_000, out: 10_000_000 },
-    'o3-mini':     { in: 2_500_000, out: 10_000_000 }, // UNVERIFIED at 2026-12-17; uses _default
+    'o3-mini':     { in: 2_500_000, out: 10_000_000 }, // list is 1.10/4.40 but model is shut down; kept at the over-estimate
     _default:      { in: 2_500_000, out: 10_000_000 },
   },
   stub:  { _default: { in: 10_000_000, out: 0 } },
