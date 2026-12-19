@@ -7,7 +7,7 @@ const SKIP = !process.env.OPENAI_API_KEY;
 (SKIP ? describe.skip : describe)('QA AI wire proof (requires OPENAI_API_KEY)', () => {
   function makeLiveChat() {
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+    const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
     return createChatInterface(client, model);
   }
 

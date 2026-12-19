@@ -70,6 +70,11 @@ describe('Gemini list prices (USD per MTok, verified)', () => {
 });
 
 describe('OpenAI list prices (USD per MTok, verified)', () => {
+  test('gpt-6-luna is $0.10 in / $0.50 out and gpt-6.1-terra is $1 in / $5 out', () => {
+    expect(rateFor('openai', 'gpt-6-luna')).toEqual({ in: 100_000, out: 500_000 });
+    expect(rateFor('openai', 'gpt-6.1-terra')).toEqual({ in: 1_000_000, out: 5_000_000 });
+  });
+
   test('gpt-4o-mini is $0.15 in / $0.60 out', () => {
     expect(rateFor('openai', 'gpt-4o-mini').in).toBe(150_000);
     expect(rateFor('openai', 'gpt-4o-mini').out).toBe(600_000);

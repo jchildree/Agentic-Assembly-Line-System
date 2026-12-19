@@ -123,8 +123,9 @@ List prices in USD per million tokens (source of truth: `config/pricing.js`, ver
 | Gemini | gemini-2.5-flash (deprecated, routes to gemini-3.5-flash-lite) | 0.30 | 2.50 |
 | Gemini | gemini-3.8-flash, 2027 rate (also deprecated gemini-2.5-pro) | 1.50 | 7.50 |
 | Gemini | _default (gemini-4-carbon, highest listed) | 4 | 20 |
-| OpenAI | gpt-4o-mini | 0.15 | 0.60 |
-| OpenAI | gpt-4o | 2.50 | 10 |
+| OpenAI | gpt-6-luna (QA Low/Normal) | 0.10 | 0.50 |
+| OpenAI | gpt-6.1-terra (QA High) | 1 | 5 |
+| OpenAI | gpt-4o-mini, gpt-4o (shut down 2027-01-14, historical rows only) | 0.15 / 2.50 | 0.60 / 10 |
 | OpenAI | gpt-5.6-sol (also OpenAI _default, QA Thinking mode) | 5 | 30 |
 | stub | (test fixture) | 10 | 0 |
 | local | (no cost) | 0 | 0 |

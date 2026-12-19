@@ -85,9 +85,9 @@ function createMediaChatInterface(client, modelName, { logRetry = null } = {}) {
 }
 
 const OPENAI_EFFORT_MODELS = {
-  Low:      'gpt-4o-mini',
-  Normal:   'gpt-4o-mini',
-  High:     'gpt-4o',
+  Low:      'gpt-6-luna',
+  Normal:   'gpt-6-luna',
+  High:     'gpt-6.1-terra',
   Thinking: 'gpt-5.6-sol',
 };
 
@@ -117,7 +117,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   }
 
   const effort = agentCfg.effort || 'Normal';
-  const modelName = process.env.OPENAI_MODEL || OPENAI_EFFORT_MODELS[effort] || 'gpt-4o-mini';
+  const modelName = process.env.OPENAI_MODEL || OPENAI_EFFORT_MODELS[effort] || 'gpt-6-luna';
   const client = new OpenAI({ apiKey });
 
   const MEDIA_TYPES = new Set(['image', 'gif']);

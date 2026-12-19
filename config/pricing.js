@@ -31,6 +31,9 @@ const RATES = {
     _default:                { in: 4_000_000, out: 20_000_000 }, // gemini-4-carbon, highest listed
   },
   openai: {
+    'gpt-6-luna':  { in: 100_000,   out: 500_000 },   // verified 2026-12-19; replaces gpt-4o-mini
+    'gpt-6.1-terra': { in: 1_000_000, out: 5_000_000 }, // verified 2026-12-19; replaces gpt-4o
+    // gpt-4o rows stay for historical ledger rows; both models shut down 2027-01-14
     'gpt-4o-mini': { in: 150_000,   out: 600_000 },
     'gpt-4o':      { in: 2_500_000, out: 10_000_000 },
     'gpt-5.6-sol': { in: 5_000_000, out: 30_000_000 }, // verified 2026-12-19, short context (over 272K input: 10/45)
