@@ -62,11 +62,11 @@ Render redeploys automatically. The wallet ledger is append-only -- no data-laye
 
 | ID | Criterion | Status |
 |----|-----------|--------|
-| C10-01 | Stranger can sign up via Google OAuth | Pending -- requires live Auth0 + deployed server |
-| C10-02 | Trial credit ($3) granted on first login | Pending -- requires live Auth0 + deployed server |
-| C10-03 | Wallet top-up via Stripe Checkout Session | Pending -- requires live Stripe + deployed server |
-| C10-04 | Run starts with tenant-scoped virtual key | Pending -- requires live GATEWAY_URL |
-| C10-05 | Cost cap enforced -- run aborts at cap | Pending -- requires live run |
-| C10-06 | Electron app logs in with same Auth0 JWT | Pending -- requires built Electron app + live Auth0 |
-| C10-07 | GET /health returns gateway: "up" | Verified locally (returns ok:true; gateway:up requires GATEWAY_URL) |
-| C10-08 | npm test from repo root: all suites green | Verified 2026-08-27 -- 688 passed, 4 skipped (wire proofs) |
+| C10-01 | Stranger can sign up via Google OAuth | Local: auth0-exchange.test.js, auth0-jwks.test.js pass. Live: pending (Auth0 + deployed server) |
+| C10-02 | Trial credit ($3) granted on first login | Local: trial-credit.test.js passes. Live: pending (Auth0 + deployed server) |
+| C10-03 | Wallet top-up via Stripe Checkout Session | Local: topup-flow.seam.test.js, stripe-webhook-topup.test.js, billing e2e on real Postgres pass. Live: pending (Stripe test mode + deployed server) |
+| C10-04 | Run starts with tenant-scoped virtual key | Local: tenant-run-integration.test.js, security-tenant-runs.test.js pass. Live: pending (GATEWAY_URL) |
+| C10-05 | Cost cap enforced -- run aborts at cap | Local: cap-guard.test.js, cost-tracker.test.js pass. Live: pending (real run) |
+| C10-06 | Electron app logs in with same Auth0 JWT | Local: app/electron token and backend client tests pass. Live: pending (signed build + Auth0) |
+| C10-07 | GET /health returns gateway: "up" | Verified locally 2026-12-19 (ok:true, db:up; gateway:up requires GATEWAY_URL) |
+| C10-08 | npm test from repo root: all suites green | Verified 2026-12-19 -- 1515 passed, 13 skipped, 0 failed (154 suites, real Postgres via TEST_DATABASE_URL) |
