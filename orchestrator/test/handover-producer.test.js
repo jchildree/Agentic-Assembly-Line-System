@@ -154,3 +154,24 @@ test('readHandoverBody returns the markdown body without the envelope', () => {
   writeHandover({ envelope: validEnvelope(), body: 'a cartoon hamburger with a smiling face', outPath });
   expect(readHandoverBody(outPath)).toBe('a cartoon hamburger with a smiling face');
 });
+
+describe('writeHandover outside the vault', () => {
+  test('a path on another drive is not ACL-checked (path.relative returns an absolute path there)', () => {
+    const dir = tmpDir();
+    const realRelative = path.relative;
+    const spy = jest.spyOn(path, 'relative').mockImplementation((from, to) => (String(to).includes('elsewhere') ? String(to).replace(/\\/g, '/') : realRelative(from, to)));
+    const saved = { v: process.env.AAL_VAULT_ROOT, a: process.env.AAL_AGENT_ID };
+    process.env.AAL_VAULT_ROOT = path.join(dir, 'vault');
+    process.env.AAL_AGENT_ID = 'no-such-agent';
+    try {
+      const out = path.join(dir, 'elsewhere', 'h.md');
+      expect(() => writeHandover({ envelope: validEnvelope(), body: 'x', outPath: out })).not.toThrow();
+      expect(fs.existsSync(out)).toBe(true);
+    } finally {
+      spy.mockRestore();
+      for (const [k, v] of [['AAL_VAULT_ROOT', saved.v], ['AAL_AGENT_ID', saved.a]]) {
+        if (v === undefined) delete process.env[k]; else process.env[k] = v;
+      }
+    }
+  });
+});

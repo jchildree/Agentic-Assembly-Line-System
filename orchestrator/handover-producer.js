@@ -33,7 +33,7 @@ function writeHandover({ envelope, body, outPath }) {
   const agentId = process.env.AAL_AGENT_ID || 'unknown';
   const vaultRoot = process.env.AAL_VAULT_ROOT || './vault';
   const relativePath = path.relative(vaultRoot, outPath).replace(/\\/g, '/');
-  if (!relativePath.startsWith('..')) {
+  if (!relativePath.startsWith('..') && !path.isAbsolute(relativePath)) {
     const aclResult = checkWritePermitted(agentId, relativePath);
     if (!aclResult.allowed) {
       recordViolation(agentId, relativePath, aclResult.reason);
@@ -46,7 +46,7 @@ function writeHandover({ envelope, body, outPath }) {
   fs.writeFileSync(outPath, content, 'utf8');
 
   const sha = crypto.createHash('sha256').update(content).digest('hex');
-  if (!relativePath.startsWith('..')) recordWrite(agentId, relativePath, sha);
+  if (!relativePath.startsWith('..') && !path.isAbsolute(relativePath)) recordWrite(agentId, relativePath, sha);
 
   return outPath;
 }
