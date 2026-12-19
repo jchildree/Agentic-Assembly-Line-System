@@ -1,20 +1,20 @@
 const { imageCostUsd, imageCostMicros, costUsd, costMicros, pricingFor, rateFor } = require('../pricing');
 
 describe('imageCostUsd', () => {
-  test('prices a single 1024x1024 gpt-image-1 render', () => {
-    expect(imageCostUsd('gpt-image-1', '1024x1024', 1)).toBeCloseTo(0.04, 6);
+  test('prices a single 1024x1024 gpt-image-2.5-sunburst render', () => {
+    expect(imageCostUsd('gpt-image-2.5-sunburst', '1024x1024', 1)).toBeCloseTo(0.1248, 6);
   });
 
   test('multiplies by image count', () => {
-    expect(imageCostUsd('gpt-image-1', '1024x1024', 3)).toBeCloseTo(0.12, 6);
+    expect(imageCostUsd('gpt-image-2.5-sunburst', '1024x1024', 3)).toBeCloseTo(0.3744, 6);
   });
 
   test('falls back to the default rate for an unknown size', () => {
-    expect(imageCostUsd('gpt-image-1', '4096x4096', 1)).toBeCloseTo(0.04, 6);
+    expect(imageCostUsd('gpt-image-2.5-sunburst', '4096x4096', 1)).toBeCloseTo(0.1872, 6);
   });
 
   test('imageCostMicros is the exact integer view', () => {
-    expect(imageCostMicros('gpt-image-1', '1536x1024', 2)).toBe(120_000);
+    expect(imageCostMicros('gpt-image-2.5-sunburst', '1536x1024', 2)).toBe(372_480);
   });
 });
 

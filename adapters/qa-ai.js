@@ -88,7 +88,7 @@ const OPENAI_EFFORT_MODELS = {
   Low:      'gpt-4o-mini',
   Normal:   'gpt-4o-mini',
   High:     'gpt-4o',
-  Thinking: 'o3-mini',
+  Thinking: 'gpt-5.6-sol',
 };
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, skillContext = '' }) {
@@ -124,7 +124,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   if (MEDIA_TYPES.has(productType)) {
     const chat = createMediaChatInterface(client, modelName, { logRetry });
     chat.modelName = modelName;
-    const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1';
+    const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.5-sunburst';
     return runQAMedia({
       chat,
       generateImages: (opts) => generateImages({ client, ...opts }),

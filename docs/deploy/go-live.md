@@ -32,7 +32,7 @@ Do the steps in order. Detailed procedures are in `docs/deploy/pi-cloudflare.md`
 - Real Gemini model behaviour (`googleSearch` grounding, thinking config on `gemini-3.1-flash-lite` and
   `gemini-3.8-flash`): run `orchestrator/test/gemini-wire-proof.test.js` with a real key. `gemini-3.8-flash`
   is priced at its 2027 rate.
-- Shut-down models still referenced in code (OpenAI list prices verified 2026-12-19): `o3-mini` (QA Thinking mode, adapters/qa-ai.js) and `gpt-image-1` (shut down 2026-10-23; default in adapters/openai-image.js, adapters/qa-ai.js, orchestrator/qa-media-loop.js). Pick replacements and price them before launch.
+- OpenAI models replaced 2026-12-19: `o3-mini` -> `gpt-5.6-sol` ($5/$30), `gpt-image-1` -> `gpt-image-2.5-sunburst`. Image cost is an ESTIMATE (no published per-image price; $30/MTok at high-quality token counts). Check real spend on the first QA image runs and tighten `IMAGE_RATES_MICROS`.
 
 ## 4. Verify before taking money
 

@@ -6,7 +6,7 @@
 // OpenAI API pricing (https://developers.openai.com/api/docs/pricing) on 2026-12-17.
 // If a provider changes its list price, update this file in the same commit as config/pricing.js
 // and bump the verifiedOn date. A failing test here is a pricing change, not a flaky test.
-// gemini-2.5-* (deprecated routing ids), o3-mini and gpt-image-1 sizes were UNVERIFIED and are not pinned.
+// gemini-2.5-* (deprecated routing ids), the image rate is an ESTIMATE (no published per-image price).
 
 const { costMicros, costUsd, imageCostMicros, rateFor } = require('../../config/pricing');
 
@@ -80,8 +80,13 @@ describe('OpenAI list prices (USD per MTok, verified)', () => {
     expect(rateFor('openai', 'gpt-4o').out).toBe(10_000_000);
   });
 
-  test('gpt-image-1 1024x1024 is $0.04 per image (unverified carry-over)', () => {
-    expect(imageCostMicros('gpt-image-1', '1024x1024', 1)).toBe(40_000);
+  test('gpt-5.6-sol is $5 in / $30 out and is the OpenAI _default', () => {
+    expect(rateFor('openai', 'gpt-5.6-sol')).toEqual({ in: 5_000_000, out: 30_000_000 });
+    expect(rateFor('openai', 'no-such-model')).toEqual(rateFor('openai', 'gpt-5.6-sol'));
+  });
+
+  test('gpt-image-2.5-sunburst 1024x1024 is $0.1248 per image (estimate, high quality at $30/MTok)', () => {
+    expect(imageCostMicros('gpt-image-2.5-sunburst', '1024x1024', 1)).toBe(124_800);
   });
 });
 

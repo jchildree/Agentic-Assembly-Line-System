@@ -33,23 +33,24 @@ const RATES = {
   openai: {
     'gpt-4o-mini': { in: 150_000,   out: 600_000 },
     'gpt-4o':      { in: 2_500_000, out: 10_000_000 },
-    'o3-mini':     { in: 2_500_000, out: 10_000_000 }, // list is 1.10/4.40 but model is shut down; kept at the over-estimate
-    _default:      { in: 2_500_000, out: 10_000_000 },
+    'gpt-5.6-sol': { in: 5_000_000, out: 30_000_000 }, // verified 2026-12-19, short context (over 272K input: 10/45)
+    _default:      { in: 5_000_000, out: 30_000_000 },
   },
   stub:  { _default: { in: 10_000_000, out: 0 } },
   local: { _default: { in: 0, out: 0 } },
 };
 
 // Per-image micro-USD for OpenAI image generation, keyed by model then size.
-// UNVERIFIED at 2026-12-17: gpt-image-1 sizes not on the current OpenAI pricing page.
+// ESTIMATE 2026-12-19: OpenAI publishes no per-image price for gpt-image-2.5-sunburst, only $30/MTok image output.
+// Priced at high quality using the legacy output token counts (4160 square, 6240 portrait, 6208 landscape), so it over-estimates.
 const IMAGE_RATES_MICROS = {
-  'gpt-image-1': {
-    '1024x1024': 40_000,
-    '1024x1536': 60_000,
-    '1536x1024': 60_000,
-    _default:    40_000,
+  'gpt-image-2.5-sunburst': {
+    '1024x1024': 124_800,
+    '1024x1536': 187_200,
+    '1536x1024': 186_240,
+    _default:    187_200,
   },
-  _default: { _default: 40_000 },
+  _default: { _default: 187_200 },
 };
 
 function rateFor(provider, model) {
