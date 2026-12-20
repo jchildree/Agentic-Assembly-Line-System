@@ -7,12 +7,15 @@ const { runContractSuite } = require('./contract');
 const { runConcurrencySuite } = require('./concurrency');
 const { runMigrations } = require('../../storage/migrator');
 
-const backend = selectTestBackend();
+const hasDb = Boolean(process.env.TEST_DATABASE_URL);
+const backend = hasDb ? selectTestBackend() : { kind: 'skipped: TEST_DATABASE_URL unset' };
+const describeDb = hasDb ? describe : describe.skip;
 const MIGRATIONS_DIR = path.join(__dirname, '..', '..', 'storage', 'migrations');
 
 let handle;
 
 beforeAll(async () => {
+  if (!hasDb) return;
   handle = await openTestPool(backend);
   const client = await handle.pool.connect();
   try {
@@ -28,10 +31,10 @@ afterAll(async () => {
 
 const makeAdapter = () => makePgAdapter(handle.pool);
 
-describe(`storage contract [${backend.kind}]`, () => {
+describeDb(`storage contract [${backend.kind}]`, () => {
   runContractSuite(makeAdapter, PG_CAPS);
 });
 
-describe(`storage concurrency [${backend.kind}]`, () => {
+describeDb(`storage concurrency [${backend.kind}]`, () => {
   runConcurrencySuite(makeAdapter);
 });
