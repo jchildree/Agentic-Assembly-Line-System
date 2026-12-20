@@ -9,9 +9,14 @@
     "start": "npm run build && electron .",
     "preview": "vite preview",
     "postinstall": "electron-builder install-app-deps",
-    "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac",
-    "build:electron": "electron-builder --dir"
+    "write-config": "node scripts/write-config.js",
+    "dist:win": "node scripts/write-config.js && node scripts/build-dist.js --platform win",
+    "dist:mac": "node scripts/write-config.js && node scripts/build-dist.js --platform mac",
+    "build:electron": "node scripts/write-config.js && electron-builder --dir",
+    "dist:unsigned": "node scripts/write-config.js && node scripts/build-dist.js --platform win --unsigned && node scripts/build-dist.js --platform mac --unsigned",
+    "verify:signature": "node scripts/verify-signature.js",
+    "icons": "node scripts/generate-icons.js",
+    "release:bump": "node scripts/bump-version.js"
   },
   "dependencies": {
     "chokidar": "^3.6.0",
@@ -25,6 +30,8 @@
     "concurrently": "^9.0.0",
     "electron": "^31.0.0",
     "electron-builder": "^26.15.3",
+    "png-to-ico": "^2.1.8",
+    "sharp": "^0.33.5",
     "vite": "^5.4.0",
     "wait-on": "^8.0.0"
   }

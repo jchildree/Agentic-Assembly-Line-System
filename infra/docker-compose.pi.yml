@@ -1,0 +1,31 @@
+# Raspberry Pi production stack. The origin is bound to 127.0.0.1 ONLY: it is
+# reachable solely through the cloudflared tunnel, which is what makes
+# AAL_TRUST_PROXY=cloudflare (trusting CF-Connecting-IP) safe.
+# Usage (from the repo root, with an env file at /opt/aal/aal.env, mode 0600):
+#   docker compose -f infra/docker-compose.pi.yml --env-file /opt/aal/aal.env up -d --build
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: aal-server:pi
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - ${AAL_ENV_FILE:-/opt/aal/aal.env}
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      AAL_RUNS_DIR: /data/runs
+      RELEASES_DIR: /data/releases
+      STORAGE_BACKEND: postgres
+      AAL_TRUST_PROXY: cloudflare
+    volumes:
+      - /opt/aal/runs:/data/runs
+      - /opt/aal/releases:/data/releases
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

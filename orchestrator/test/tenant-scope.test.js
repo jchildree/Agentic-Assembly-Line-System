@@ -55,3 +55,24 @@ describe('tenant context - namespaced paths', () => {
     expect(ctx.tenantId).toBe('tenant-123');
   });
 });
+
+const { isTenantContext } = require('../tenant-scope');
+
+describe('isTenantContext', () => {
+  test('accepts a context from createTenantContext', () => {
+    expect(isTenantContext(createTenantContext('acme'))).toBe(true);
+  });
+
+  test('rejects a bare tenant string', () => {
+    expect(isTenantContext('acme')).toBe(false);
+  });
+
+  test('rejects a forged object with the same shape', () => {
+    expect(isTenantContext({ tenantId: 'acme', scopedPath: () => '' })).toBe(false);
+  });
+
+  test('rejects null and undefined', () => {
+    expect(isTenantContext(null)).toBe(false);
+    expect(isTenantContext(undefined)).toBe(false);
+  });
+});

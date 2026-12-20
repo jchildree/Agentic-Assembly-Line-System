@@ -25,7 +25,7 @@ function generatePkce(randomBytes = crypto.randomBytes) {
   return { codeVerifier, codeChallenge };
 }
 
-function buildAuthUrl({ authEndpoint, clientId, redirectUri, codeChallenge, scope = 'openid email', state }) {
+function buildAuthUrl({ authEndpoint, clientId, redirectUri, codeChallenge, scope = 'openid email', state, audience }) {
   const u = new URL(authEndpoint);
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('client_id', clientId);
@@ -34,6 +34,7 @@ function buildAuthUrl({ authEndpoint, clientId, redirectUri, codeChallenge, scop
   u.searchParams.set('code_challenge', codeChallenge);
   u.searchParams.set('code_challenge_method', 'S256');
   if (state) u.searchParams.set('state', state);
+  if (audience) u.searchParams.set('audience', audience);
   return u.toString();
 }
 
@@ -72,7 +73,9 @@ function createOAuthFlow({ fetch, openBrowser, awaitRedirect, keychain, config, 
   function shape(tokens) {
     // id_token is a signed RS256 JWT with aud=CLIENT_ID; access_token without a
     // registered API audience is opaque and cannot be verified server-side.
-    const jwt = tokens.id_token || tokens.access_token;
+    const jwt = config.audience
+      ? tokens.access_token
+      : (tokens.id_token || tokens.access_token);
     return shapeRendererToken({ jwt, expiresAt: now() + (Number(tokens.expires_in) || 0) * 1000 });
   }
 
@@ -81,10 +84,12 @@ function createOAuthFlow({ fetch, openBrowser, awaitRedirect, keychain, config, 
     const state = genState();
     const url = buildAuthUrl({
       authEndpoint: config.authEndpoint, clientId: config.clientId, redirectUri: config.redirectUri,
-      scope: config.scope, codeChallenge, state,
+      scope: config.scope, codeChallenge, state, audience: config.audience,
     });
+    const redirectPromise = awaitRedirect(state);
+    redirectPromise.catch(() => {});
     await openBrowser(url);
-    const redirect = await awaitRedirect(state);
+    const redirect = await redirectPromise;
     if (!redirect || redirect.state !== state) {
       throw new Error('OAuth state mismatch (possible CSRF) -- redirect rejected');
     }

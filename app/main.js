@@ -1,38 +1,40 @@
-const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell, session } = require('electron');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
-const http = require('http');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const chokidar = require('chokidar');
 const { createOAuthFlow } = require('./electron/oauth');
 const { createKeychain } = require('./electron/keychain');
-const { CHANNEL: AUTH_TOKEN_CHANNEL } = require('./electron/tokenIpc');
+const { CHANNEL: AUTH_TOKEN_CHANNEL, toUserError } = require('./electron/tokenIpc');
+const { resolveAppConfig } = require('./electron/config');
+const { makeAwaitRedirect } = require('./electron/loopback');
+const { createFileKeytar, SecureStorageUnavailableError } = require('./electron/fileKeytar');
+const { buildCsp, installCspHeader, installWindowGuards } = require('./electron/security');
 
-const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN || 'aal.us.auth0.com';
-const AUTH0_CLIENT_ID = process.env.AUTH0_CLIENT_ID || 'MrXOnnkHOmbrpXLpj7VU2qPRAyo63VSR';
 const OAUTH_CALLBACK_PORT = 8085;
-
-function makeAwaitRedirect(port) {
-  return (_state) => new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const url = new URL(req.url, `http://localhost:${port}`);
-      if (url.pathname !== '/callback') { res.end(); return; }
-      res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end('<h2>Login complete. You may close this tab.</h2>');
-      server.close();
-      const error = url.searchParams.get('error');
-      if (error) { reject(new Error(url.searchParams.get('error_description') || error)); return; }
-      resolve({ code: url.searchParams.get('code'), state: url.searchParams.get('state') });
-    });
-    server.listen(port, '127.0.0.1');
-    server.on('error', reject);
-    setTimeout(() => { server.close(); reject(new Error('auth timeout after 120s')); }, 120_000);
-  });
-}
 
 const DEV_URL = 'http://localhost:5173';
 const isDev = process.env.NODE_ENV === 'development';
 const MIN_SPLASH_MS = 1000;
+
+let appConfig = null;
+
+function guardOptions() {
+  return {
+    shell,
+    devServerOrigin: isDev ? DEV_URL : null,
+    allowedFileUrls: [
+      pathToFileURL(path.join(__dirname, 'dist', 'index.html')).href,
+      pathToFileURL(path.join(__dirname, 'splash.html')).href,
+    ],
+    allowedExternalHosts: [
+      new URL(appConfig.apiBaseUrl).hostname,
+      appConfig.auth0Domain,
+      'checkout.stripe.com',
+    ],
+  };
+}
 
 let keyCache = {};
 
@@ -63,6 +65,7 @@ function createSplash() {
     webPreferences: { contextIsolation: true }
   });
   splash.loadFile(path.join(__dirname, 'splash.html'));
+  installWindowGuards(splash.webContents, guardOptions());
   splash.shownAt = Date.now();
   return splash;
 }
@@ -98,15 +101,31 @@ function createWindow(splash) {
   } else {
     win.loadFile(path.join(__dirname, 'dist', 'index.html'));
   }
+  installWindowGuards(win.webContents, guardOptions());
 
   return win;
 }
 
 app.whenReady().then(() => {
+  try {
+    appConfig = resolveAppConfig({ configPath: path.join(__dirname, 'build', 'config.json') });
+  } catch (err) {
+    dialog.showErrorBox(
+      'Ourobores cannot start',
+      `${err.message}\n\nInstall a build that includes build/config.json, or set AUTH0_DOMAIN, AUTH0_CLIENT_ID, and AUTH0_AUDIENCE.`
+    );
+    app.exit(1);
+    return;
+  }
+  installCspHeader(session.defaultSession, buildCsp({
+    apiOrigin: new URL(appConfig.apiBaseUrl).origin,
+    auth0Origin: `https://${appConfig.auth0Domain}`,
+    devServerOrigin: isDev ? DEV_URL : null,
+  }));
   const splash = createSplash();
   const win = createWindow(splash);
   const { initUpdater } = require('./electron/updater');
-  initUpdater();
+  initUpdater({ app, ipcMain, dialog, BrowserWindow, env: process.env });
   let runProcess = null;
   let activeWatcher = null;
   loadKeyCache();
@@ -114,42 +133,17 @@ app.whenReady().then(() => {
   let _realKeytar = null;
   try { _realKeytar = require('keytar'); } catch {}
 
-  const keytarShim = {
-    setPassword(service, account, password) {
-      if (_realKeytar) return _realKeytar.setPassword(service, account, password);
-      if (!safeStorage.isEncryptionAvailable()) return;
-      let stored = {};
-      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
-      stored[`${service}:${account}`] = safeStorage.encryptString(password).toString('base64');
-      fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
-    },
-    getPassword(service, account) {
-      if (_realKeytar) return _realKeytar.getPassword(service, account);
-      let stored = {};
-      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch { return null; }
-      const enc = stored[`${service}:${account}`];
-      if (!enc) return null;
-      try { return safeStorage.decryptString(Buffer.from(enc, 'base64')); } catch { return null; }
-    },
-    deletePassword(service, account) {
-      if (_realKeytar) return _realKeytar.deletePassword(service, account);
-      let stored = {};
-      try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
-      delete stored[`${service}:${account}`];
-      fs.writeFileSync(keysPath(), JSON.stringify(stored), 'utf8');
-    },
-  };
-
-  const keychain = createKeychain(keytarShim);
+  const keychain = createKeychain(_realKeytar || createFileKeytar({ safeStorage, filePath: keysPath(), fs }));
   const oauthFlow = createOAuthFlow({
     fetch,
     openBrowser: (url) => shell.openExternal(url),
     awaitRedirect: makeAwaitRedirect(OAUTH_CALLBACK_PORT),
     keychain,
     config: {
-      authEndpoint: `https://${AUTH0_DOMAIN}/authorize`,
-      tokenEndpoint: `https://${AUTH0_DOMAIN}/oauth/token`,
-      clientId: AUTH0_CLIENT_ID,
+      authEndpoint: `https://${appConfig.auth0Domain}/authorize`,
+      tokenEndpoint: `https://${appConfig.auth0Domain}/oauth/token`,
+      clientId: appConfig.auth0ClientId,
+      audience: appConfig.auth0Audience,
       redirectUri: `http://localhost:${OAUTH_CALLBACK_PORT}/callback`,
       scope: 'openid profile email offline_access',
     },
@@ -161,7 +155,7 @@ app.whenReady().then(() => {
       lastShapedToken = await oauthFlow.login('default');
       return { ok: true };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return toUserError(err);
     }
   });
 
@@ -183,6 +177,8 @@ app.whenReady().then(() => {
       return null;
     }
   });
+
+  ipcMain.handle('config:get', () => ({ apiBaseUrl: appConfig.apiBaseUrl }));
 
   ipcMain.on('run:start', (_event, { projectSlug, capUsd, resumeId, workDir, autoAcceptPermissions, aiSettings }) => {
     if (runProcess) return;
@@ -370,12 +366,10 @@ app.whenReady().then(() => {
     return { ok: true };
   });
 
-  const WALLET_SERVER_URL = process.env.WALLET_SERVER_URL || 'http://localhost:3000';
-
   ipcMain.handle('wallet:topup', async (_e, { amountUsd, jwt }) => {
     if (!jwt) return { ok: false, error: 'Not authenticated. Log in via Settings to top up.' };
     try {
-      const res = await fetch(WALLET_SERVER_URL + '/wallet/topup', {
+      const res = await fetch(appConfig.apiBaseUrl + '/wallet/topup', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -404,8 +398,8 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('settings:set-key', (_e, name, value) => {
+    if (!safeStorage.isEncryptionAvailable()) return toUserError(new SecureStorageUnavailableError());
     try {
-      if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Encryption not available' };
       let stored = {};
       try { stored = JSON.parse(fs.readFileSync(keysPath(), 'utf8')); } catch {}
       stored[name] = safeStorage.encryptString(value).toString('base64');
@@ -413,7 +407,7 @@ app.whenReady().then(() => {
       loadKeyCache();
       return { ok: true };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return toUserError(err);
     }
   });
 

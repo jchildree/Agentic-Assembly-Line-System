@@ -31,6 +31,7 @@ function createStripeAdapter(client, options = {}) {
 
   const webhookSecret = options.webhookSecret;
   const currency = options.currency || 'usd';
+  const allowOffSession = options.allowOffSession === true;
 
   function requirePositiveMoney(amount, name) {
     if (!isFiniteNumber(amount) || amount <= 0) {
@@ -44,6 +45,43 @@ function createStripeAdapter(client, options = {}) {
     }
   }
 
+  function createCustomer({ tenantId, idemKey } = {}) {
+    requireString(tenantId, 'tenantId');
+    requireString(idemKey, 'idemKey');
+    return client.customers.create(
+      { metadata: { tenant_id: tenantId } },
+      { idempotencyKey: idemKey }
+    );
+  }
+
+  function createTopUpCheckoutSession({ tenantId, customerId, cents, successUrl, cancelUrl, idemKey } = {}) {
+    requireString(tenantId, 'tenantId');
+    requireString(customerId, 'customerId');
+    requireString(successUrl, 'successUrl');
+    requireString(cancelUrl, 'cancelUrl');
+    requireString(idemKey, 'idemKey');
+    if (!Number.isSafeInteger(cents) || cents <= 0) {
+      throw new Error('cents must be a positive safe integer');
+    }
+    const metadata = { kind: 'topup', tenant_id: tenantId };
+    return client.checkout.sessions.create(
+      {
+        mode: 'payment',
+        customer: customerId,
+        client_reference_id: tenantId,
+        line_items: [{
+          quantity: 1,
+          price_data: { currency, unit_amount: cents, product_data: { name: 'AAL wallet top-up' } },
+        }],
+        payment_intent_data: { metadata: { ...metadata } },
+        metadata,
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+      },
+      { idempotencyKey: idemKey }
+    );
+  }
+
   function startSubscription({ customerId, priceId, idemKey } = {}) {
     requireString(customerId, 'customerId');
     requireString(priceId, 'priceId');
@@ -55,7 +93,11 @@ function createStripeAdapter(client, options = {}) {
     );
   }
 
+  // TEST-ONLY: off-session confirm with a saved payment method. Not wired in production.
   function createTopUp({ customerId, amountUsd, paymentMethodId, idemKey } = {}) {
+    if (!allowOffSession) {
+      throw new Error('off-session top-up is disabled (test-only; production uses Checkout Sessions)');
+    }
     requirePositiveMoney(amountUsd, 'amountUsd');
     requireString(customerId, 'customerId');
     requireString(paymentMethodId, 'paymentMethodId');
@@ -116,6 +158,8 @@ function createStripeAdapter(client, options = {}) {
 
   return {
     startSubscription,
+    createCustomer,
+    createTopUpCheckoutSession,
     createTopUp,
     authorizeRun,
     captureRun,

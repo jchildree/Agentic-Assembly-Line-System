@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('aal', {
   onDone:    (cb) => ipcRenderer.on('run:done',   (_e, data) => cb(data)),
   off:       (channel) => ipcRenderer.removeAllListeners(channel),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
+  config: {
+    get: () => ipcRenderer.invoke('config:get'),
+  },
   settings: {
     getKey:   (name)        => ipcRenderer.invoke('settings:get-key', name),
     setKey:   (name, value) => ipcRenderer.invoke('settings:set-key', name, value),
@@ -70,5 +73,17 @@ contextBridge.exposeInMainWorld('aal', {
       return ipcRenderer.invoke('wallet:topup', { amountUsd, jwt: shaped && shaped.jwt });
     },
     balance: () => ipcRenderer.invoke('ledger:read'),
+  },
+  updater: {
+    getState:    () => ipcRenderer.invoke('updater:get-state'),
+    checkNow:    () => ipcRenderer.invoke('updater:check'),
+    downloadNow: () => ipcRenderer.invoke('updater:download'),
+    installNow:  () => ipcRenderer.invoke('updater:install'),
+    onState: (cb) => {
+      const handler = (_e, state) => cb(state);
+      ipcRenderer.on('updater:state', handler);
+      return () => ipcRenderer.removeListener('updater:state', handler);
+    },
+    off: () => ipcRenderer.removeAllListeners('updater:state'),
   },
 });

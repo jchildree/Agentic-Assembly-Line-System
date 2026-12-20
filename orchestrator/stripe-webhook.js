@@ -10,7 +10,10 @@
 // tier-changing event whose customer maps to no tenant throws, so the endpoint
 // returns non-2xx and Stripe retries rather than silently dropping the event.
 
-function handleStripeEvent(event, deps = {}) {
+const { createTenantContext } = require('./tenant-scope');
+const { isMicros } = require('./money-math');
+
+async function handleStripeEvent(event, { store } = {}) {
   if (!event || typeof event.id !== 'string' || event.id.length === 0) {
     throw new Error('stripe event is missing a string id');
   }
@@ -18,7 +21,10 @@ function handleStripeEvent(event, deps = {}) {
     throw new Error('stripe event is missing a string type');
   }
 
-  const { baseRunsDir, resolveTenant, wallet, setTier } = deps;
+  if (!store || !store.ledger || !store.tenants) {
+    throw new Error('store with ledger and tenants is required');
+  }
+
   const object = (event.data && event.data.object) || {};
 
   if (event.type === 'payment_intent.succeeded') {
@@ -29,7 +35,7 @@ function handleStripeEvent(event, deps = {}) {
     }
 
     const customerId = pi.customer;
-    const tenant = resolveTenant(customerId);
+    const tenant = await store.tenants.resolveTenantByStripeCustomer(customerId);
     if (!tenant) {
       throw new Error(
         'no tenant resolved for topup payment_intent customer (fail closed): ' +
@@ -37,24 +43,53 @@ function handleStripeEvent(event, deps = {}) {
       );
     }
 
-    // Stripe guarantees one of amount_received / amount on a succeeded intent.
-    // If both were somehow absent, amountUsd is NaN and creditWallet rejects it
-    // (fail closed) -- a malformed event never produces a silent bad credit.
-    const cents = pi.amount_received != null ? pi.amount_received : pi.amount;
-    const amountUsd = cents / 100;
+    const metaTenantId = pi.metadata && pi.metadata.tenant_id;
+    if (typeof metaTenantId !== 'string' || metaTenantId.length === 0) {
+      throw new Error('topup payment_intent has no metadata.tenant_id (fail closed)');
+    }
+    let metaTenant;
+    try {
+      metaTenant = createTenantContext(metaTenantId);
+    } catch {
+      throw new Error('topup payment_intent metadata.tenant_id is invalid (fail closed)');
+    }
+    if (metaTenant.tenantId !== tenant.tenantId) {
+      throw new Error(
+        'topup tenant mismatch (fail closed): customer maps to ' + tenant.tenantId +
+          ' but metadata says ' + metaTenantId
+      );
+    }
 
-    wallet.creditWallet(baseRunsDir, tenant, {
-      amountUsd,
+    if (pi.currency !== 'usd') {
+      throw new Error('topup currency must be usd (fail closed): ' + JSON.stringify(pi.currency));
+    }
+    const cents = pi.amount_received != null ? pi.amount_received : pi.amount;
+    if (!Number.isSafeInteger(cents) || cents <= 0) {
+      throw new Error('topup amount must be a positive integer cents value (fail closed)');
+    }
+    const amountMicros = cents * 10000;
+    if (!isMicros(amountMicros)) {
+      throw new Error('topup amount out of range (fail closed)');
+    }
+
+    await store.ledger.creditWallet(tenant, {
+      amountMicros,
       stripeRef: pi.id,
       idemKey: event.id,
     });
 
-    return { action: 'credited', tenantId: tenant.tenantId, amountUsd };
+    return { action: 'credited', tenantId: tenant.tenantId, amountMicros };
+  }
+
+  if (event.type === 'checkout.session.completed') {
+    // The wallet is credited by payment_intent.succeeded alone. Crediting here too
+    // would double-credit the same payment (different event ids defeat the idemKey).
+    return { action: 'ignored', reason: 'credited via payment_intent.succeeded' };
   }
 
   if (event.type.indexOf('customer.subscription.') === 0) {
     const sub = object;
-    const tenant = resolveTenant(sub.customer);
+    const tenant = await store.tenants.resolveTenantByStripeCustomer(sub.customer);
     if (!tenant) {
       throw new Error(
         'no tenant resolved for subscription event customer (fail closed): ' +
@@ -62,7 +97,7 @@ function handleStripeEvent(event, deps = {}) {
       );
     }
 
-    setTier(tenant, { status: sub.status, subscription: sub });
+    await store.tenants.setTier(tenant, { status: sub.status, subscription: sub });
 
     return { action: 'tier_updated', tenantId: tenant.tenantId, status: sub.status };
   }

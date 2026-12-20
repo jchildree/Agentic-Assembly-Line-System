@@ -15,26 +15,27 @@
 
 const { handleStripeEvent } = require('./stripe-webhook');
 
-function createStripeWebhookHandler({ adapter, baseRunsDir, resolveTenant, wallet, setTier } = {}) {
+function createStripeWebhookHandler({ adapter, store } = {}) {
   if (!adapter || typeof adapter.verifyWebhook !== 'function') {
     throw new Error('adapter with verifyWebhook is required');
   }
-  if (typeof resolveTenant !== 'function') throw new Error('resolveTenant is required');
-  if (!wallet || typeof wallet.creditWallet !== 'function') throw new Error('wallet with creditWallet is required');
-  if (typeof setTier !== 'function') throw new Error('setTier is required');
+  if (!store || !store.ledger || !store.tenants) {
+    throw new Error('store with ledger and tenants is required');
+  }
 
   return async function handleWebhookRequest(rawBody, signatureHeader) {
     let event;
     try {
       event = adapter.verifyWebhook(rawBody, signatureHeader);
     } catch (err) {
-      return { status: 400, body: { error: 'invalid signature', detail: err.message } };
+      return { status: 400, body: { error: 'invalid signature' } };
     }
     try {
-      const result = handleStripeEvent(event, { baseRunsDir, resolveTenant, wallet, setTier });
+      const result = await handleStripeEvent(event, { store });
       return { status: 200, body: result };
     } catch (err) {
-      return { status: 500, body: { error: 'processing failed', detail: err.message } };
+      console.error('[AAL] webhook processing failed:', err);
+      return { status: 500, body: { error: 'processing failed' } };
     }
   };
 }

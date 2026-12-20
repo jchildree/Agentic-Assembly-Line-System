@@ -1,6 +1,7 @@
 const path = require('path');
 const { advance, STATES, TERMINAL, RUNNING_STATES } = require('./states');
 const { CostTracker }  = require('./cost-tracker');
+const { toMicros, fromMicros, applyMargin } = require('./money-math');
 const { saveFailure, saveCheckpoint, loadSnapshot, markFinalState } = require('./run-recovery');
 const { createTelemetry, EVENTS } = require('./telemetry');
 const { readAndValidateHandover } = require('./handover-producer');
@@ -9,7 +10,8 @@ const { cleanupVault } = require('./vault-cleanup');
 const { appendLedgerEntry } = require('./ledger');
 const { envelopeRoutesToQa } = require('./media-classify');
 const { evaluateCapBoundary } = require('./cap-guard');
-const { debitWallet } = require('./wallet');
+const { createStore } = require('./storage');
+const { buildDebitIdemKey, nextDebitOrdinal, lastDebitOrdinalIfPhase } = require('./debit-key');
 const { spentToday, evaluateDailyCeiling } = require('./daily-ceiling');
 const { synthesizeBuildIssueHandover } = require('./build-issue-handover');
 const { isAuthError } = require('./auth-error');
@@ -33,7 +35,8 @@ const ADAPTER_FOR_STATE = {
 async function executeRun({
   runId, capUsd, adapters, projectSlug = 'default', runsDir: baseRunsDir = 'runs', logsDir = 'logs', resumeFrom = null,
   workDir, autoAcceptPermissions = false, agentSettings = {},
-  tenantContext = null, walletConfig = null, now = () => new Date().toISOString()
+  tenantContext = null, walletConfig = null, now = () => new Date().toISOString(),
+  store: injectedStore = null
 }) {
   // Run artifacts (snapshots, run-ledger, telemetry, per-agent files) are scoped
   // by tenant here -- the single owner of run-artifact scoping. The wallet /
@@ -42,8 +45,14 @@ async function executeRun({
   const runsDir = tenantContext && tenantContext.tenantId
     ? path.join(baseRunsDir, tenantContext.tenantId)
     : baseRunsDir;
+  const store = injectedStore || await createStore({
+    env: { ...process.env, STORAGE_BACKEND: process.env.STORAGE_BACKEND || 'file' },
+    runsDir: baseRunsDir,
+    tenantStorePath: path.join(baseRunsDir, 'tenant-store.json')
+  });
+  let firstExecAfterResume = Boolean(resumeFrom);
   const cost = new CostTracker(capUsd);
-  if (resumeFrom && resumeFrom.totalCostUsd > 0) cost.addRaw('_preabort', resumeFrom.totalCostUsd);
+  if (resumeFrom && resumeFrom.totalCostUsd > 0) cost.addRaw('_preabort', toMicros(resumeFrom.totalCostUsd));
   const telemetry = createTelemetry({ runsDir, logsDir });
 
   let state        = resumeFrom ? resumeFrom.state : advance(STATES.INIT, 'start');
@@ -89,6 +98,8 @@ async function executeRun({
     if (RUNNING_STATES.has(state)) {
       const agentId = ADAPTER_FOR_STATE[state];
       const adapter = adapters[agentId];
+      const isFirstExecAfterResume = firstExecAfterResume;
+      firstExecAfterResume = false;
       console.log('[AAL] STATE ' + state);
 
       if (cost.overCap()) {
@@ -111,16 +122,16 @@ async function executeRun({
       const phaseEstimateUsd = Number(agentSettings[agentId] && agentSettings[agentId].costCap);
       if (Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0) {
         const decision = evaluateCapBoundary({
-          capUsd,
-          spentSoFarUsd: cost.report().total_usd,
-          nextPhaseEstimateUsd: phaseEstimateUsd
+          capMicros: toMicros(capUsd),
+          spentSoFarMicros: cost.totalMicros(),
+          nextPhaseEstimateMicros: toMicros(phaseEstimateUsd)
         });
         if (!decision.proceed) {
           const report = cost.report();
           saveFailure(runsDir, runId, { state, envelopePath, costReport: report, reason: 'cap_would_exceed' });
           appendLedgerEntry(runsDir, { runId, projectSlug, outcome: 'cap_would_exceed', totalUsd: report.total_usd, lanes: report.lanes, cacheSavingsUsd: report.cacheSavingsUsd });
           telemetry.emit(EVENTS.COST_BREACH, runId, { state });
-          notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${decision.projectedUsd} > cap $${decision.capUsd}). Resume with: node orchestrator/index.js --resume ${runId}`);
+          notifyOwner(runsDir, runId, `Predicted cost cap breach before ${agentId} (projected $${fromMicros(decision.projectedMicros)} > cap $${fromMicros(decision.capMicros)}). Resume with: node orchestrator/index.js --resume ${runId}`);
           console.log(`[AAL] PAUSED ${runId}`);
           state = advance(state, 'cap');
           break;
@@ -138,10 +149,13 @@ async function executeRun({
         Number.isFinite(walletConfig.dailyCeilingUsd) && walletConfig.dailyCeilingUsd > 0 &&
         Number.isFinite(phaseEstimateUsd) && phaseEstimateUsd > 0
       ) {
+        // Spent is marked-up spend, so the prospective phase is marked up with the
+        // same applyMargin the debit uses; comparing raw cost would under-count.
+        const marginForCeiling = walletConfig.marginMultiplier >= 1 ? walletConfig.marginMultiplier : 1;
         const daily = evaluateDailyCeiling({
-          dailyCeilingUsd: walletConfig.dailyCeilingUsd,
-          spentTodayUsd: spentToday(baseRunsDir, tenantContext, now()),
-          prospectiveUsd: phaseEstimateUsd
+          dailyCeilingMicros: toMicros(walletConfig.dailyCeilingUsd),
+          spentTodayMicros: spentToday(await store.ledger.readTenantRows(tenantContext), now()),
+          prospectiveMicros: applyMargin(toMicros(phaseEstimateUsd), marginForCeiling)
         });
         if (!daily.proceed) {
           const report = cost.report();
@@ -219,7 +233,8 @@ async function executeRun({
         break;
       }
 
-      const agentCostUsd = cost.add(agentId, result.costEstimate);
+      const priorCostMicros = cost.totalMicros();
+      const agentCostMicros = cost.add(agentId, result.costEstimate);
       if (result.costEstimate) {
         telemetry.emit(EVENTS.AGENT_INVOCATION, runId, {
           agentId,
@@ -227,7 +242,7 @@ async function executeRun({
           tier:       result.costEstimate.tier      || 'unknown',
           tokens_in:  result.costEstimate.tokens_in  || 0,
           tokens_out: result.costEstimate.tokens_out || 0,
-          cost_usd:   agentCostUsd,
+          cost_usd:   Number(fromMicros(agentCostMicros)),
           status:     'ok'
         });
       }
@@ -237,25 +252,31 @@ async function executeRun({
       // Fires only for an authenticated, wallet-configured run; legacy runs skip.
       // The guard matches debitWallet's own contract (marginMultiplier >= 1), so
       // a misconfigured margin cleanly skips debiting instead of throwing mid-run.
-      // KNOWN FOLLOW-UP: this debits on every phase execution, including a
-      // RETURNED/loopback re-run and a resumed phase. Per-phase-execution debit
-      // idempotency (so a resume does not re-charge a phase that already debited)
-      // is metered-resume design owed to the parent Phase 10 plan, not this task.
+      // Debit key = runId:phase:ordinal (orchestrator/debit-key.js). A replayed
+      // write of the same execution is a no-op. A phase re-executed after a
+      // loopback gets the next ordinal. The first phase after a resume reuses the
+      // key of the run's latest debit when it is for the same phase (the run
+      // paused after that phase's debit), so a resume never re-charges it.
       if (tenantContext && walletConfig && Number.isFinite(walletConfig.marginMultiplier) && walletConfig.marginMultiplier >= 1) {
         const ce = result.costEstimate || {};
-        debitWallet(
-          baseRunsDir,
-          tenantContext,
-          {
-            provider: ce.provider || 'unknown',
-            model: ce.model || null,
-            tokensIn: ce.tokens_in || 0,
-            tokensOut: ce.tokens_out || 0,
-            providerCostUsd: agentCostUsd,
-            runId
-          },
-          walletConfig.marginMultiplier
-        );
+        const debitRows = await store.ledger.listDebits(tenantContext, { runId });
+        const reused = isFirstExecAfterResume ? lastDebitOrdinalIfPhase(debitRows, runId, agentId) : null;
+        const idemKey = buildDebitIdemKey({
+          runId,
+          phase: agentId,
+          ordinal: reused || nextDebitOrdinal(debitRows, runId, agentId)
+        });
+        await store.ledger.debitWallet(tenantContext, {
+          idemKey,
+          provider: ce.provider || 'unknown',
+          model: ce.model || null,
+          tokensIn: ce.tokens_in || 0,
+          tokensOut: ce.tokens_out || 0,
+          providerCostMicros: agentCostMicros,
+          priorCumulativeMicros: priorCostMicros,
+          marginMultiplier: walletConfig.marginMultiplier,
+          runId
+        });
       }
 
       envelopePath = result.reportFilePath;
@@ -316,12 +337,12 @@ async function executeRun({
   return { state, envelopePath, costReport: report, ...report };
 }
 
-async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {}, tenantContext = null, walletConfig = null, now = () => new Date().toISOString() }) {
+async function resumeRun({ runId, newCapUsd, adapters, projectSlug = 'default', runsDir = 'runs', logsDir = 'logs', workDir, autoAcceptPermissions = false, agentSettings = {}, tenantContext = null, walletConfig = null, now = () => new Date().toISOString(), store = null }) {
   const snapDir = tenantContext && tenantContext.tenantId
     ? path.join(runsDir, tenantContext.tenantId)
     : runsDir;
   const cp = loadSnapshot(snapDir, runId);
-  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings, tenantContext, walletConfig, now });
+  return executeRun({ runId, capUsd: newCapUsd, adapters, projectSlug, runsDir, logsDir, resumeFrom: cp, workDir, autoAcceptPermissions, agentSettings, tenantContext, walletConfig, now, store });
 }
 
 async function handleOwnerUAT({ runId, projectSlug, runsDir, envelopePath, finalReport }) {

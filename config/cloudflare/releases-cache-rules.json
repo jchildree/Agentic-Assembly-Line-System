@@ -1,0 +1,30 @@
+{
+  "rules": [
+    {
+      "description": "greensidegaming api releases: feeds bypass edge cache",
+      "expression": "(http.host eq \"api.greensidegaming.org\" and starts_with(http.request.uri.path, \"/releases/\") and ends_with(http.request.uri.path, \".yml\"))",
+      "action": "set_cache_settings",
+      "action_parameters": {
+        "cache": false
+      },
+      "enabled": true
+    },
+    {
+      "description": "greensidegaming api releases: versioned binaries cache one year at edge and browser",
+      "expression": "(http.host eq \"api.greensidegaming.org\" and starts_with(http.request.uri.path, \"/releases/\") and (ends_with(http.request.uri.path, \".exe\") or ends_with(http.request.uri.path, \".dmg\") or ends_with(http.request.uri.path, \".zip\") or ends_with(http.request.uri.path, \".blockmap\")))",
+      "action": "set_cache_settings",
+      "action_parameters": {
+        "cache": true,
+        "edge_ttl": {
+          "mode": "override_origin",
+          "default": 31536000
+        },
+        "browser_ttl": {
+          "mode": "override_origin",
+          "default": 31536000
+        }
+      },
+      "enabled": true
+    }
+  ]
+}

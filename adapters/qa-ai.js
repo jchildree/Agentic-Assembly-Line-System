@@ -85,10 +85,10 @@ function createMediaChatInterface(client, modelName, { logRetry = null } = {}) {
 }
 
 const OPENAI_EFFORT_MODELS = {
-  Low:      'gpt-4o-mini',
-  Normal:   'gpt-4o-mini',
-  High:     'gpt-4o',
-  Thinking: 'o3-mini',
+  Low:      'gpt-6-luna',
+  Normal:   'gpt-6-luna',
+  High:     'gpt-6.1-terra',
+  Thinking: 'gpt-5.6-sol',
 };
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, skillContext = '' }) {
@@ -117,13 +117,14 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   }
 
   const effort = agentCfg.effort || 'Normal';
-  const modelName = process.env.OPENAI_MODEL || OPENAI_EFFORT_MODELS[effort] || 'gpt-4o-mini';
+  const modelName = process.env.OPENAI_MODEL || OPENAI_EFFORT_MODELS[effort] || 'gpt-6-luna';
   const client = new OpenAI({ apiKey });
 
   const MEDIA_TYPES = new Set(['image', 'gif']);
   if (MEDIA_TYPES.has(productType)) {
     const chat = createMediaChatInterface(client, modelName, { logRetry });
-    const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1';
+    chat.modelName = modelName;
+    const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.5-sunburst';
     return runQAMedia({
       chat,
       generateImages: (opts) => generateImages({ client, ...opts }),
@@ -134,6 +135,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   }
 
   const chat = createChatInterface(client, modelName, { logRetry, systemPromptExtra: skillContext });
+  chat.modelName = modelName;
   return runQAAI({ chat, projectSlug, vaultRoot, handoverProducer, runId, buildHandoverPath: handoverFilePath, workDir: workDir || null });
 }
 

@@ -41,7 +41,7 @@ const SKIP = !LITELLM_URL || !LITELLM_ADMIN_KEY;
     const { virtualKey } = await gw.mintVirtualKey(ctx, { budgetUsd: 1 });
 
     const res = await gw.chatCompletion(virtualKey, {
-      model: 'gpt-4o-mini',
+      model: 'gpt-6-luna',
       messages: [{ role: 'user', content: 'Reply with exactly the word: pong' }],
     });
 

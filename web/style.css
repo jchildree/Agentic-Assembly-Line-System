@@ -144,3 +144,13 @@ tr:hover td { background: var(--bg-input); }
 .alert-error { background: #3a1a1a; color: var(--danger); border: 1px solid #5a2a2a; }
 
 .hidden { display: none !important; }
+.status-INIT, .status-INPUT_COMPLETE, .status-BUILD_COMPLETE, .status-QA_COMPLETE, .status-UAT_PACKAGED, .status-OWNER_UAT { background: #2a2a1a; color: #e0c060; }
+.status-INPUT_RUNNING, .status-BUILD_RUNNING, .status-QA_RUNNING, .status-UAT_RUNNING { background: #1a2a3a; color: #6ab0ff; }
+.alert-warn { background: #3a331a; color: #e0c060; border: 1px solid #5a4e2a; }
+.alert a { color: inherit; text-decoration: underline; }
+.row { display: flex; gap: 10px; align-items: flex-end; }
+.row .form-group { margin-bottom: 0; flex: 1; }
+.kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+pre.raw { background: var(--bg-input); padding: 12px; border-radius: 8px; overflow: auto; font-size: 12px; max-height: 360px; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }

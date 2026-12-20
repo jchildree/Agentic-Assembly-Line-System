@@ -2,7 +2,7 @@ const { createMockBackend } = require('./mockBackend');
 const { createBackendClient } = require('./backendClient');
 
 function clientOver(backend) {
-  return createBackendClient({ fetch: backend.fetch, baseUrl: 'http://mock', getToken: () => 'mock-jwt' });
+  return createBackendClient({ fetch: backend.fetch, baseUrl: 'https://mock.test', getToken: () => 'mock-jwt' });
 }
 
 test('getWallet returns a balance and avg run cost', async () => {

@@ -1,0 +1,1 @@
+CREATE DATABASE aal_test;

@@ -87,7 +87,7 @@
         "runtime": "node",
         "branch": "main",
         "build_command": "npm install",
-        "start_command": "node server/index.js",
+        "start_command": "node orchestrator/server.js",
         "health_check_path": "/health"
       },
       "createdAt": "2026-06-30T02:20:06.035Z",

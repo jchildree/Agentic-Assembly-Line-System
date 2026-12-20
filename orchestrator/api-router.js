@@ -36,7 +36,7 @@ function createApiRouter({ authenticate, services } = {}) {
     // Authenticate first; a failed/missing token fails closed before any work.
     let tenantContext;
     try {
-      const result = authenticate(bearer(headers));
+      const result = await authenticate(bearer(headers));
       tenantContext = result.tenantContext;
     } catch (err) {
       return { status: 401, body: { error: 'unauthorized' } };
@@ -57,7 +57,11 @@ function createApiRouter({ authenticate, services } = {}) {
 
       return { status: 404, body: { error: 'not found', method, path } };
     } catch (err) {
-      return { status: 500, body: { error: 'internal', detail: err.message } };
+      if (err && err.expose === true && Number.isInteger(err.status)) {
+        return { status: err.status, body: { error: err.message } };
+      }
+      console.error('[AAL] route error:', err);
+      return { status: 500, body: { error: 'internal' } };
     }
   };
 }

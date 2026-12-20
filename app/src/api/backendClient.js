@@ -2,9 +2,11 @@
 // Attaches the JWT bearer on every call; has no concept of a provider key.
 // ESM export (browser-safe); babel down-compiles to CommonJS for the tests.
 
+import { assertApiBaseUrl } from './baseUrl';
+
 export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
   if (typeof fetch !== 'function') throw new Error('fetch is required (injected)');
-  if (typeof baseUrl !== 'string' || !baseUrl) throw new Error('baseUrl is required');
+  const base = assertApiBaseUrl(baseUrl);
   if (typeof getToken !== 'function') throw new Error('getToken is required');
 
   async function call(path, { method = 'GET', body } = {}) {
@@ -15,7 +17,7 @@ export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
     if (typeof token !== 'string' || token.length === 0) {
       throw new Error('getToken must return a non-empty JWT string');
     }
-    const res = await fetch(baseUrl + path, {
+    const res = await fetch(base + path, {
       method,
       headers: {
         Authorization: 'Bearer ' + token,
@@ -33,6 +35,15 @@ export function createBackendClient({ fetch, baseUrl, getToken } = {}) {
     getRun: (runId) => call('/runs/' + encodeURIComponent(runId)),
     resumeRun: (runId) => call('/runs/' + encodeURIComponent(runId) + '/resume', { method: 'POST' }),
     listHistory: () => call('/runs'),
-    createTopUp: ({ amountUsd }) => call('/wallet/topup', { method: 'POST', body: { amountUsd } }),
+    createTopUp: async ({ amountUsd, idempotencyKey }) => {
+      const out = await call('/wallet/topup', {
+        method: 'POST',
+        body: { amountUsd, idempotencyKey: idempotencyKey || globalThis.crypto.randomUUID().replace(/-/g, '') },
+      });
+      if (!out || typeof out.url !== 'string' || !/^https:\/\//.test(out.url)) {
+        throw new Error('backend /wallet/topup returned no checkout url');
+      }
+      return out;
+    },
   };
 }

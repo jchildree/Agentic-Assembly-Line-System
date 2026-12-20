@@ -1,8 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  plugins: [react()],
+const CSP_META = /<meta http-equiv="Content-Security-Policy"[\s\S]*?\/>/;
+
+export default defineConfig(({ command }) => ({
+  plugins: [
+    react(),
+    {
+      name: 'strip-csp-meta-in-dev',
+      transformIndexHtml(html) {
+        return command === 'serve' ? html.replace(CSP_META, '') : html;
+      },
+    },
+  ],
   base: './',
   publicDir: 'assets',
   build: {
@@ -12,4 +22,4 @@ export default defineConfig({
   server: {
     port: 5173
   }
-});
+}));

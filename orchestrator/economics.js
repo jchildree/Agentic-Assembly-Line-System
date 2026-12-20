@@ -1,50 +1,47 @@
 'use strict';
 
-// ADR-022 economic invariants -- Phase 10 (criterion C10-06).
-// Pure functions over INJECTED numbers; never read config or a clock. The real
-// tier prices / infra figures are unset (plan "Numbers To Set Before Launch"),
-// so these gate whatever values launch picks rather than hard-code them.
+// ADR-022 economic invariants in the integer micro-dollar domain. Pure functions
+// over injected integers; no config, no clock. activeUsers is a count and
+// targetMargin is a positive fraction.
 
-const { round2, isFiniteNumber } = require('./money-math');
+const { isMicros } = require('./money-math');
 
-// Below this monthly sub price every new user loses money: infra scales WITH
-// growth instead of being covered by it. targetMargin is a fraction in (0,1].
-function subPriceFloor({ monthlyInfraTotal, activeUsers, targetMargin } = {}) {
-  if (!isFiniteNumber(monthlyInfraTotal) || monthlyInfraTotal < 0) {
-    throw new Error('monthlyInfraTotal must be a finite number >= 0');
+const nonNegMicros = v => isMicros(v) && v >= 0;
+
+// Float noise in (infra / users) / margin must not push an exact boundary up a micro.
+function ceilMicros(x) {
+  return Math.ceil(Number(x.toFixed(6)));
+}
+
+function subPriceFloorMicros({ monthlyInfraTotalMicros, activeUsers, targetMargin } = {}) {
+  if (!nonNegMicros(monthlyInfraTotalMicros)) {
+    throw new Error('monthlyInfraTotalMicros must be a non-negative safe integer');
   }
-  if (!isFiniteNumber(activeUsers) || activeUsers <= 0) {
-    throw new Error('activeUsers must be a finite number > 0');
+  if (!Number.isSafeInteger(activeUsers) || activeUsers <= 0) {
+    throw new Error('activeUsers must be a positive safe integer');
   }
-  if (!isFiniteNumber(targetMargin) || targetMargin <= 0) {
+  if (typeof targetMargin !== 'number' || !Number.isFinite(targetMargin) || targetMargin <= 0) {
     throw new Error('targetMargin must be a finite number > 0');
   }
-  return round2((monthlyInfraTotal / activeUsers) / targetMargin);
+  return ceilMicros((monthlyInfraTotalMicros / activeUsers) / targetMargin);
 }
 
-function meetsSubPriceFloor(subPrice, floorArgs) {
-  if (!isFiniteNumber(subPrice) || subPrice < 0) {
-    throw new Error('subPrice must be a finite number >= 0');
+function meetsSubPriceFloor(subPriceMicros, floorArgs) {
+  if (!nonNegMicros(subPriceMicros)) {
+    throw new Error('subPriceMicros must be a non-negative safe integer');
   }
-  return round2(subPrice) >= subPriceFloor(floorArgs);
+  return subPriceMicros >= subPriceFloorMicros(floorArgs);
 }
 
-// Worst case: every included run hits the max cap. The sub price must still clear
-// that plus the user's infra share, or the included quota is sold at a loss.
-// Strict > 0: break-even is not a positive margin.
-function includedQuotaGuardHolds({ subPrice, includedRuns, maxRunCostUsd, infraPerUser } = {}) {
-  for (const [name, v] of [
-    ['subPrice', subPrice],
-    ['includedRuns', includedRuns],
-    ['maxRunCostUsd', maxRunCostUsd],
-    ['infraPerUser', infraPerUser],
-  ]) {
-    if (!isFiniteNumber(v) || v < 0) {
-      throw new Error(name + ' must be a finite number >= 0');
-    }
-  }
-  const residual = subPrice - includedRuns * maxRunCostUsd - infraPerUser;
-  return round2(residual) > 0;
+// Worst case: every included run hits the max cap. Strict > 0: break-even is not a positive margin.
+function includedQuotaGuardHolds({ subPriceMicros, includedRuns, maxRunCostMicros, infraPerUserMicros } = {}) {
+  if (!nonNegMicros(subPriceMicros)) throw new Error('subPriceMicros must be a non-negative safe integer');
+  if (!Number.isSafeInteger(includedRuns) || includedRuns < 0) throw new Error('includedRuns must be a non-negative safe integer');
+  if (!nonNegMicros(maxRunCostMicros)) throw new Error('maxRunCostMicros must be a non-negative safe integer');
+  if (!nonNegMicros(infraPerUserMicros)) throw new Error('infraPerUserMicros must be a non-negative safe integer');
+  const quota = includedRuns * maxRunCostMicros;
+  if (!Number.isSafeInteger(quota)) throw new Error('included quota overflows safe integer micros');
+  return subPriceMicros - quota - infraPerUserMicros > 0;
 }
 
-module.exports = { subPriceFloor, meetsSubPriceFloor, includedQuotaGuardHolds };
+module.exports = { subPriceFloorMicros, meetsSubPriceFloor, includedQuotaGuardHolds };

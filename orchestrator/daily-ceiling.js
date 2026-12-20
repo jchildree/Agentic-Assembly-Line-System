@@ -1,65 +1,60 @@
 'use strict';
 
-// ADR-022/ADR-023 Per-Tenant Daily Spend Ceiling -- Phase 10.
-// The THIRD independent spend ceiling (alongside the per-run cost cap in
-// cap-guard.js and the gateway key budget). spentToday() sums a tenant's debits
-// for the current UTC calendar day from the unified tenant ledger;
-// evaluateDailyCeiling() is a pure decision over those numbers. Time is injected
-// (nowIso) -- this module never reads the system clock, keeping it deterministic.
+// ADR-022/ADR-023 Per-Tenant Daily Spend Ceiling. The THIRD independent spend ceiling.
+// spentToday() sums a tenant's marked-up debits for the current UTC day in integer
+// micros; evaluateDailyCeiling() is a pure decision. Time is injected (nowIso).
+// Callers pass prospectiveMicros already marked up with applyMargin, because spent
+// is marked-up spend.
 
-const { readTenantLedger } = require('./tenant-ledger');
-const { round2, isFiniteNumber } = require('./money-math');
+const { isMicros } = require('./money-math');
+const { markedUpMicrosOf } = require('./ledger-micros');
 
-// Same UTC calendar day == matching YYYY-MM-DD prefix (first 10 chars).
+const nonNegMicros = v => isMicros(v) && v >= 0;
+
 function utcDay(iso) {
   return iso.slice(0, 10);
 }
 
-// Sum marked_up_price_usd over this tenant's DEBIT rows whose timestamp falls on
-// the same UTC day as nowIso. Credits, rows without a string timestamp, and
-// non-numeric prices are ignored / treated as 0.
-function spentToday(baseRunsDir, tenantContext, nowIso) {
+function spentToday(rows, nowIso) {
   if (typeof nowIso !== 'string' || nowIso.length === 0) {
     throw new Error('nowIso is required (non-empty ISO 8601 string)');
   }
+  if (!Array.isArray(rows)) {
+    throw new Error('rows must be an array of tenant ledger rows');
+  }
 
   const today = utcDay(nowIso);
-  const rows = readTenantLedger(baseRunsDir, tenantContext);
 
   let total = 0;
   for (const row of rows) {
     if (!row || row.kind !== 'debit') continue;
     if (typeof row.timestamp !== 'string') continue;
     if (utcDay(row.timestamp) !== today) continue;
-    total += Number(row.marked_up_price_usd) || 0;
+    total += markedUpMicrosOf(row);
   }
-
-  return round2(total);
+  return total;
 }
 
-// Pure decision: would a prospective spend push the tenant over its daily
-// ceiling? projected == ceiling proceeds; both sides are rounded to cents so a
-// float-drift boundary case does not spuriously block.
-function evaluateDailyCeiling({ dailyCeilingUsd, spentTodayUsd, prospectiveUsd } = {}) {
-  if (!isFiniteNumber(dailyCeilingUsd) || dailyCeilingUsd <= 0) {
-    throw new Error('dailyCeilingUsd must be a finite number > 0');
+function evaluateDailyCeiling({ dailyCeilingMicros, spentTodayMicros, prospectiveMicros } = {}) {
+  if (!isMicros(dailyCeilingMicros) || dailyCeilingMicros <= 0) {
+    throw new Error('dailyCeilingMicros must be a positive safe integer');
   }
-  if (!isFiniteNumber(spentTodayUsd) || spentTodayUsd < 0) {
-    throw new Error('spentTodayUsd must be a finite number >= 0');
+  if (!nonNegMicros(spentTodayMicros)) {
+    throw new Error('spentTodayMicros must be a non-negative safe integer');
   }
-  if (!isFiniteNumber(prospectiveUsd) || prospectiveUsd < 0) {
-    throw new Error('prospectiveUsd must be a finite number >= 0');
+  if (!nonNegMicros(prospectiveMicros)) {
+    throw new Error('prospectiveMicros must be a non-negative safe integer');
   }
 
-  const projected = spentTodayUsd + prospectiveUsd;
-  const proceed = round2(projected) <= round2(dailyCeilingUsd);
+  const projected = spentTodayMicros + prospectiveMicros;
+  const proceed = projected <= dailyCeilingMicros;
 
   return {
     proceed,
-    projectedUsd: round2(projected),
-    ceilingUsd: round2(dailyCeilingUsd),
-    remainingUsd: round2(dailyCeilingUsd - spentTodayUsd),
-    shortfallUsd: proceed ? 0 : round2(projected - dailyCeilingUsd),
+    projectedMicros: projected,
+    ceilingMicros: dailyCeilingMicros,
+    remainingMicros: dailyCeilingMicros - spentTodayMicros,
+    shortfallMicros: proceed ? 0 : projected - dailyCeilingMicros,
     reason: proceed ? 'within_daily_ceiling' : 'daily_ceiling_exceeded',
   };
 }

@@ -17,4 +17,11 @@ function shapeRendererToken({ jwt, expiresAt } = {}) {
   return { jwt, expiresAt };
 }
 
-module.exports = { shapeRendererToken, CHANNEL };
+const { SECURE_STORAGE_UNAVAILABLE } = require('./fileKeytar');
+
+function toUserError(err) {
+  const code = err && err.code === SECURE_STORAGE_UNAVAILABLE ? SECURE_STORAGE_UNAVAILABLE : 'ERROR';
+  return { ok: false, code, error: (err && err.message) || 'Unknown error' };
+}
+
+module.exports = { shapeRendererToken, toUserError, CHANNEL };

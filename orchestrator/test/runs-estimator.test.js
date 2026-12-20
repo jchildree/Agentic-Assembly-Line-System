@@ -7,7 +7,7 @@ const path = require('path');
 const wallet = require('../wallet');
 const { appendTenantLedgerEntry } = require('../tenant-ledger');
 const { createTenantContext } = require('../tenant-scope');
-const { avgRunCost, runsRemaining } = require('../runs-estimator');
+const { avgRunCost, runsRemaining, avgRunCostFromRows, runsRemainingFromMicros } = require('../runs-estimator');
 
 function makeTempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'runs-estimator-'));
@@ -36,13 +36,13 @@ describe('runs-estimator', () => {
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 4, runId: 'r1' },
+        { idemKey: 'k1', providerCostUsd: 4, runId: 'r1' },
         1
       );
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 6, runId: 'r2' },
+        { idemKey: 'k2', providerCostUsd: 6, runId: 'r2' },
         1
       );
       expect(avgRunCost(baseRunsDir, ctx, 99)).toBe(5);
@@ -53,13 +53,13 @@ describe('runs-estimator', () => {
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 1.5, runId: 'r1' },
+        { idemKey: 'k3', providerCostUsd: 1.5, runId: 'r1' },
         1
       );
       wallet.debitWallet(
         baseRunsDir,
         ctx,
-        { providerCostUsd: 1.5, runId: 'r1' },
+        { idemKey: 'k4', providerCostUsd: 1.5, runId: 'r1' },
         1
       );
       expect(avgRunCost(baseRunsDir, ctx, 99)).toBe(3);
@@ -96,8 +96,8 @@ describe('runs-estimator', () => {
 
     test('two completed runs avg 5.00, balance 25.00 -> 5 runs', () => {
       wallet.creditWallet(baseRunsDir, ctx, { amountUsd: 35, idemKey: 'c1' });
-      wallet.debitWallet(baseRunsDir, ctx, { providerCostUsd: 4, runId: 'r1' }, 1);
-      wallet.debitWallet(baseRunsDir, ctx, { providerCostUsd: 6, runId: 'r2' }, 1);
+      wallet.debitWallet(baseRunsDir, ctx, { idemKey: 'k5', providerCostUsd: 4, runId: 'r1' }, 1);
+      wallet.debitWallet(baseRunsDir, ctx, { idemKey: 'k6', providerCostUsd: 6, runId: 'r2' }, 1);
       // balance = 35 - 4 - 6 = 25, avg = 5 -> 5
       expect(runsRemaining(baseRunsDir, ctx, 99)).toBe(5);
     });
@@ -110,5 +110,37 @@ describe('runs-estimator', () => {
       wallet.creditWallet(baseRunsDir, ctx, { amountUsd: 100, idemKey: 'c1' });
       expect(runsRemaining(baseRunsDir, ctx, 0)).toBe(0);
     });
+  });
+});
+
+describe('pure estimator helpers (store-fed)', () => {
+  test('avgRunCostFromRows falls back to the fleet default with no attributable runs', () => {
+    expect(avgRunCostFromRows([], 0.5)).toBe(0.5);
+    expect(avgRunCostFromRows([{ kind: 'credit', amount_micros: 10000000 }], 0.5)).toBe(0.5);
+  });
+
+  test('avgRunCostFromRows averages per-run debit totals from micro rows', () => {
+    const rows = [
+      { kind: 'debit', run_id: 'r1', marked_up_price_micros: 1000000 },
+      { kind: 'debit', run_id: 'r1', marked_up_price_micros: 1000000 },
+      { kind: 'debit', run_id: 'r2', marked_up_price_micros: 4000000 },
+    ];
+    expect(avgRunCostFromRows(rows, 0.5)).toBe(3);
+  });
+
+  test('avgRunCostFromRows still reads the legacy marked_up_micros and USD fields', () => {
+    expect(avgRunCostFromRows([{ kind: 'debit', run_id: 'm1', marked_up_micros: 2000000 }], 0.5)).toBe(2);
+    expect(avgRunCostFromRows([{ kind: 'debit', run_id: 'u1', marked_up_price_usd: 3 }], 0.5)).toBe(3);
+  });
+
+  test('avgRunCostFromRows rejects a bad fleet default', () => {
+    expect(() => avgRunCostFromRows([], -1)).toThrow();
+  });
+
+  test('runsRemainingFromMicros floors balance over average and guards zero', () => {
+    expect(runsRemainingFromMicros(10000000, 3)).toBe(3);
+    expect(runsRemainingFromMicros(10000000, 0)).toBe(0);
+    expect(runsRemainingFromMicros(0, 3)).toBe(0);
+    expect(runsRemainingFromMicros(-1000000, 3)).toBe(0);
   });
 });

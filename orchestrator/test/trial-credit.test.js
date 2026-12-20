@@ -1,42 +1,46 @@
-const os = require('os');
-const path = require('path');
-const fs = require('fs');
 const { createTenantContext } = require('../tenant-scope');
-const { balanceOf } = require('../wallet');
 const { evaluateTrialEligibility, grantTrialCredit } = require('../trial-credit');
+const { makeFileStore } = require('./helpers/store-fixture');
 
-let tmpDir, runsDir;
-beforeEach(() => { tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aal-trial-')); runsDir = path.join(tmpDir, 'runs'); });
-afterEach(() => { fs.rmSync(tmpDir, { recursive: true, force: true }); });
+let store;
+beforeEach(async () => { ({ store } = await makeFileStore('aal-trial-')); });
 
-test('eligible only when google-verified AND card-validated AND no prior trial', () => {
+const OK = { googleVerified: true, cardValidated: true };
+
+test('eligible only when google-verified AND card-validated AND no prior trial', async () => {
   const ctx = createTenantContext('tenant-a');
-  expect(evaluateTrialEligibility(runsDir, ctx, { googleVerified: true, cardValidated: true }).eligible).toBe(true);
-  expect(evaluateTrialEligibility(runsDir, ctx, { googleVerified: false, cardValidated: true }).eligible).toBe(false);
-  expect(evaluateTrialEligibility(runsDir, ctx, { googleVerified: true, cardValidated: false }).eligible).toBe(false);
+  expect(await evaluateTrialEligibility(store, ctx, OK)).toEqual({ eligible: true, reason: 'eligible' });
+  expect((await evaluateTrialEligibility(store, ctx, { googleVerified: false, cardValidated: true })).reason).toBe('google_unverified');
+  expect((await evaluateTrialEligibility(store, ctx, { googleVerified: true, cardValidated: false })).reason).toBe('card_unvalidated');
 });
 
-test('a Sybil cannot farm trial credit: a second grant credits nothing', () => {
+test('a Sybil cannot farm trial credit: a second grant credits nothing', async () => {
   const ctx = createTenantContext('tenant-a');
-  grantTrialCredit(runsDir, ctx, { trialUsd: 5 });
-  const afterFirst = balanceOf(runsDir, ctx);
-  grantTrialCredit(runsDir, ctx, { trialUsd: 5 }); // replay
-  const afterSecond = balanceOf(runsDir, ctx);
-  expect(afterFirst).toBeCloseTo(5);
-  expect(afterSecond).toBeCloseTo(5); // idempotent -- not 10
-  expect(evaluateTrialEligibility(runsDir, ctx, { googleVerified: true, cardValidated: true }).eligible).toBe(false);
+  await grantTrialCredit(store, ctx, { trialUsd: 5 });
+  expect(await store.ledger.balanceOf(ctx)).toBe(5000000);
+  await grantTrialCredit(store, ctx, { trialUsd: 5 });
+  expect(await store.ledger.balanceOf(ctx)).toBe(5000000);
+  expect((await evaluateTrialEligibility(store, ctx, OK)).eligible).toBe(false);
 });
 
-test('after a grant, eligibility reports trial_already_granted directly', () => {
+test('the trial grant uses the deterministic per-tenant idem key', async () => {
+  const ctx = createTenantContext('tenant-a');
+  await grantTrialCredit(store, ctx, { trialUsd: 5 });
+  const rows = await store.ledger.readLedger(ctx);
+  expect(rows.some(r => r.idem_key === 'trial:tenant-a')).toBe(true);
+});
+
+test('after a grant, eligibility reports trial_already_granted directly', async () => {
   const ctx = createTenantContext('tenant-b');
-  grantTrialCredit(runsDir, ctx, { trialUsd: 5 });
-  const verdict = evaluateTrialEligibility(runsDir, ctx, { googleVerified: true, cardValidated: true });
+  await grantTrialCredit(store, ctx, { trialUsd: 5 });
+  const verdict = await evaluateTrialEligibility(store, ctx, OK);
   expect(verdict.eligible).toBe(false);
   expect(verdict.reason).toBe('trial_already_granted');
 });
 
-test('grantTrialCredit throws when trialUsd is missing or non-positive', () => {
+test('grantTrialCredit throws when trialUsd is missing or non-positive', async () => {
   const ctx = createTenantContext('tenant-c');
-  expect(() => grantTrialCredit(runsDir, ctx, {})).toThrow(/trialUsd/);
-  expect(() => grantTrialCredit(runsDir, ctx, { trialUsd: 0 })).toThrow(/trialUsd/);
+  await expect(grantTrialCredit(store, ctx, {})).rejects.toThrow(/trialUsd/);
+  await expect(grantTrialCredit(store, ctx, { trialUsd: 0 })).rejects.toThrow(/trialUsd/);
+  await expect(grantTrialCredit(store, ctx, { trialUsd: -1 })).rejects.toThrow(/trialUsd/);
 });

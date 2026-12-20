@@ -19,7 +19,7 @@ describe('createStripeAdapter factory', () => {
   test('defaults currency to usd', () => {
     const client = makeMockClient();
     client.paymentIntents.create.mockReturnValue({ id: 'pi_1' });
-    const adapter = createStripeAdapter(client, {});
+    const adapter = createStripeAdapter(client, { allowOffSession: true });
     adapter.createTopUp({
       customerId: 'cus_1',
       amountUsd: 5,
@@ -65,7 +65,7 @@ describe('createTopUp', () => {
     const client = makeMockClient();
     const result = { id: 'pi_topup' };
     client.paymentIntents.create.mockReturnValue(result);
-    const adapter = createStripeAdapter(client, { currency: 'usd' });
+    const adapter = createStripeAdapter(client, { currency: 'usd', allowOffSession: true });
 
     const out = adapter.createTopUp({
       customerId: 'cus_1',
@@ -91,7 +91,7 @@ describe('createTopUp', () => {
 
   test('throws on amountUsd <= 0 and on missing required fields', () => {
     const client = makeMockClient();
-    const adapter = createStripeAdapter(client, {});
+    const adapter = createStripeAdapter(client, { allowOffSession: true });
     const base = { customerId: 'c', paymentMethodId: 'pm', idemKey: 'k' };
     expect(() => adapter.createTopUp({ ...base, amountUsd: 0 })).toThrow();
     expect(() => adapter.createTopUp({ ...base, amountUsd: -5 })).toThrow();
@@ -107,7 +107,7 @@ describe('authorizeRun', () => {
     const client = makeMockClient();
     const result = { id: 'pi_hold' };
     client.paymentIntents.create.mockReturnValue(result);
-    const adapter = createStripeAdapter(client, { currency: 'usd' });
+    const adapter = createStripeAdapter(client, { currency: 'usd', allowOffSession: true });
 
     const out = adapter.authorizeRun({
       customerId: 'cus_1',
@@ -169,7 +169,7 @@ describe('toCents rounding (no float drift)', () => {
   test('19.99 -> 1999 and 0.1+0.2 style values round cleanly', () => {
     const client = makeMockClient();
     client.paymentIntents.create.mockReturnValue({ id: 'pi' });
-    const adapter = createStripeAdapter(client, {});
+    const adapter = createStripeAdapter(client, { allowOffSession: true });
 
     adapter.createTopUp({
       customerId: 'c',

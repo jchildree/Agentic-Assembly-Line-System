@@ -33,6 +33,12 @@ test('chat fails closed (no request sent) when getToken returns a non-string', a
 
 test('createGatewayClient validates its injected deps', () => {
   expect(() => createGatewayClient({ gatewayUrl: 'https://gw.test', getToken: () => 'x' })).toThrow(/fetch/i);
-  expect(() => createGatewayClient({ fetch: () => {}, getToken: () => 'x' })).toThrow(/gatewayUrl/i);
+  expect(() => createGatewayClient({ fetch: () => {}, getToken: () => 'x' })).toThrow(/apiBaseUrl/i);
   expect(() => createGatewayClient({ fetch: () => {}, gatewayUrl: 'https://gw.test' })).toThrow(/getToken/i);
+});
+
+test('createGatewayClient rejects a non-https remote gateway URL', () => {
+  const fetch = jest.fn();
+  expect(() => createGatewayClient({ fetch, gatewayUrl: 'http://example.com/api', getToken: () => 'jwt' }))
+    .toThrow(/https/);
 });

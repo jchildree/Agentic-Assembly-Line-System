@@ -107,3 +107,48 @@ test('C: within the daily ceiling, the run proceeds normally', async () => {
   });
   expect(result.state).toBe('OWNER_UAT');
 });
+
+describe('debit idempotency keys through executeRun', () => {
+  const { resumeRun } = require('../index');
+  const { readTenantLedger } = require('../tenant-ledger');
+  const debitsOf = (ctx, runId) =>
+    readTenantLedger(runsDir, ctx).filter(r => r.kind === 'debit' && r.run_id === runId);
+
+  test('each phase debits once with distinct run-prefixed keys', async () => {
+    const ctx = createTenantContext('idem-a');
+    creditWallet(runsDir, ctx, { amountUsd: 50, idemKey: 'seed' });
+    await executeRun({
+      runId: 'run-k1', capUsd: 100, adapters: okAdapters(), runsDir, logsDir,
+      tenantContext: ctx, walletConfig: { marginMultiplier: 1 }
+    });
+    const keys = debitsOf(ctx, 'run-k1').map(r => r.idem_key);
+    expect(keys).toEqual([
+      'run-k1:input-ai:1', 'run-k1:build-ai:1', 'run-k1:qa-ai:1', 'run-k1:uat-create:1'
+    ]);
+  });
+
+  test('a run paused by the cap after build-ai debits build-ai once even though resume re-executes it', async () => {
+    const ctx = createTenantContext('idem-b');
+    creditWallet(runsDir, ctx, { amountUsd: 50, idemKey: 'seed' });
+    const walletConfig = { marginMultiplier: 1 };
+    const first = await executeRun({
+      runId: 'run-k2', capUsd: 3, adapters: okAdapters(), runsDir, logsDir,
+      tenantContext: ctx, walletConfig
+    });
+    expect(first.state).toBe('ABORTED');
+    const snap = loadSnapshot(path.join(runsDir, ctx.tenantId), 'run-k2');
+    expect(snap.reason).toBe('cap_breach');
+    expect(debitsOf(ctx, 'run-k2').map(r => r.idem_key)).toEqual(['run-k2:input-ai:1', 'run-k2:build-ai:1']);
+    const balanceBefore = balanceOf(runsDir, ctx);
+
+    await resumeRun({
+      runId: 'run-k2', newCapUsd: 100, adapters: okAdapters(), runsDir, logsDir,
+      tenantContext: ctx, walletConfig
+    });
+    const keys = debitsOf(ctx, 'run-k2').map(r => r.idem_key);
+    expect(keys.filter(k => k.startsWith('run-k2:build-ai:'))).toEqual(['run-k2:build-ai:1']);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain('run-k2:qa-ai:1');
+    expect(balanceOf(runsDir, ctx)).toBeLessThan(balanceBefore);
+  });
+});

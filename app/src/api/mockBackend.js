@@ -66,7 +66,7 @@ export function createMockBackend(initial = {}) {
 
     if (path === '/wallet/topup' && method === 'POST') {
       state.balanceUsd = round2(state.balanceUsd + (Number(body.amountUsd) || 0));
-      return jsonResponse({ balanceUsd: round2(state.balanceUsd) });
+      return jsonResponse({ balanceUsd: round2(state.balanceUsd), url: 'https://checkout.stripe.com/mock' });
     }
 
     if (path === '/runs' && method === 'POST') {

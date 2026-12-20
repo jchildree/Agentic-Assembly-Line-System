@@ -18,7 +18,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
   let turnCount = 0;
-  let totalUsage = { tokens_in: 0, tokens_out: 0, tokens_cache_write: 0, tokens_cache_read: 0 };
+  let totalUsage = { model: chat.modelName, tokens_in: 0, tokens_out: 0, tokens_cache_write: 0, tokens_cache_read: 0 };
 
   let handoverContent = '';
   if (inputHandoverPath && fs.existsSync(inputHandoverPath)) {
@@ -109,7 +109,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     const reportPath = path.join(reportDir, 'build-completion-' + runId + '.html');
     const buildAgentId = process.env.AAL_AGENT_ID || 'build-ai';
     const buildRelPath = path.relative(vaultRoot, reportPath).replace(/\\/g, '/');
-    if (!buildRelPath.startsWith('..')) {
+    if (!buildRelPath.startsWith('..') && !path.isAbsolute(buildRelPath)) {
       const buildAclResult = checkWritePermitted(buildAgentId, buildRelPath);
       if (!buildAclResult.allowed) {
         recordViolation(buildAgentId, buildRelPath, buildAclResult.reason);
@@ -120,7 +120,7 @@ async function runBuildAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
     appendEntry(vaultRoot, projectSlug, 'build-completion-report: ' + reportPath);
 
     const reportSha = crypto.createHash('sha256').update(reportHtml).digest('hex');
-    if (!buildRelPath.startsWith('..')) recordWrite(buildAgentId, buildRelPath, reportSha);
+    if (!buildRelPath.startsWith('..') && !path.isAbsolute(buildRelPath)) recordWrite(buildAgentId, buildRelPath, reportSha);
 
     const sourceFiles = [
       ...artifacts,

@@ -1,0 +1,9 @@
+# /etc/cloudflared/config.yml on the Raspberry Pi.
+# Replace <TUNNEL_ID> with the id printed by: cloudflared tunnel create aal-api
+tunnel: <TUNNEL_ID>
+credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+
+ingress:
+  - hostname: api.greensidegaming.org
+    service: http://localhost:8080
+  - service: http_status:404

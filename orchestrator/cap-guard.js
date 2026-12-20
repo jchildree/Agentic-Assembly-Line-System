@@ -1,62 +1,48 @@
 'use strict';
 
-// ADR-022 Cost-Cap Guard -- Phase 10 Task 5a.
-// Pure decision logic for the per-run cost cap. A run executes phases in order
-// (Input -> Build -> QA -> UAT), each costing money. BEFORE starting each phase,
-// if spent_so_far + next_phase_estimate would exceed the run's cap, the run must
-// PAUSE at the phase boundary (never mid-phase) so it can checkpoint and resume
-// after a top-up. This module is pure: no orchestrator wiring, no file I/O, no
-// persistence -- those are a later integration step.
+// ADR-022 Cost-Cap Guard. Pure decision logic in integer micro-dollars. A run pauses
+// at a phase boundary (never mid-phase) when spent + next phase estimate would exceed
+// the cap. projected == cap proceeds. No wiring, no file I/O.
 
-const { round2, isFiniteNumber } = require('./money-math');
+const { isMicros } = require('./money-math');
 
-// Estimate the cost of the next phase from this phase's history across prior
-// runs. A finite number >= 0 is a valid sample; anything else is ignored. With
-// no valid samples (empty, null/undefined, or all invalid) we seed with the
-// fleet default.
-function phaseCostEstimate(samples, fleetDefaultUsd) {
-  if (!isFiniteNumber(fleetDefaultUsd) || fleetDefaultUsd < 0) {
-    throw new Error('fleetDefaultUsd must be a finite number >= 0');
+const nonNegMicros = v => isMicros(v) && v >= 0;
+
+// A non-negative integer is a valid sample; anything else is ignored. With no valid
+// samples the fleet default seeds the estimate.
+function phaseCostEstimate(samplesMicros, fleetDefaultMicros) {
+  if (!nonNegMicros(fleetDefaultMicros)) {
+    throw new Error('fleetDefaultMicros must be a non-negative safe integer');
   }
 
-  const valid = Array.isArray(samples)
-    ? samples.filter(s => isFiniteNumber(s) && s >= 0)
-    : [];
-
-  if (valid.length === 0) {
-    return round2(fleetDefaultUsd);
-  }
+  const valid = Array.isArray(samplesMicros) ? samplesMicros.filter(nonNegMicros) : [];
+  if (valid.length === 0) return fleetDefaultMicros;
 
   let total = 0;
-  for (const s of valid) {
-    total += s;
-  }
-  return round2(total / valid.length);
+  for (const s of valid) total += s;
+  return Math.round(total / valid.length);
 }
 
-// Decide, at a phase boundary, whether the run may proceed into the next phase
-// or must pause. projected == cap is allowed (proceeds); both sides are rounded
-// to cents so a float-drift boundary case does not spuriously pause the run.
-function evaluateCapBoundary({ capUsd, spentSoFarUsd, nextPhaseEstimateUsd } = {}) {
-  if (!isFiniteNumber(capUsd) || capUsd <= 0) {
-    throw new Error('capUsd must be a finite number > 0');
+function evaluateCapBoundary({ capMicros, spentSoFarMicros, nextPhaseEstimateMicros } = {}) {
+  if (!isMicros(capMicros) || capMicros <= 0) {
+    throw new Error('capMicros must be a positive safe integer');
   }
-  if (!isFiniteNumber(spentSoFarUsd) || spentSoFarUsd < 0) {
-    throw new Error('spentSoFarUsd must be a finite number >= 0');
+  if (!nonNegMicros(spentSoFarMicros)) {
+    throw new Error('spentSoFarMicros must be a non-negative safe integer');
   }
-  if (!isFiniteNumber(nextPhaseEstimateUsd) || nextPhaseEstimateUsd < 0) {
-    throw new Error('nextPhaseEstimateUsd must be a finite number >= 0');
+  if (!nonNegMicros(nextPhaseEstimateMicros)) {
+    throw new Error('nextPhaseEstimateMicros must be a non-negative safe integer');
   }
 
-  const projected = spentSoFarUsd + nextPhaseEstimateUsd;
-  const proceed = round2(projected) <= round2(capUsd);
+  const projected = spentSoFarMicros + nextPhaseEstimateMicros;
+  const proceed = projected <= capMicros;
 
   return {
     proceed,
-    projectedUsd: round2(projected),
-    capUsd: round2(capUsd),
-    remainingUsd: round2(capUsd - spentSoFarUsd),
-    shortfallUsd: proceed ? 0 : round2(projected - capUsd),
+    projectedMicros: projected,
+    capMicros,
+    remainingMicros: capMicros - spentSoFarMicros,
+    shortfallMicros: proceed ? 0 : projected - capMicros,
     reason: proceed ? 'within_cap' : 'cap_would_exceed',
   };
 }

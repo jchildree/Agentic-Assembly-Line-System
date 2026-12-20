@@ -21,7 +21,7 @@ test('an image envelope routes to QA and runQAMedia approves to uat-create', asy
     chat, generateImages, projectSlug: 'proj', vaultRoot, handoverProducer,
     runId: 'run-int-01', productType: 'image',
     acceptanceCriteria: envelope.acceptance_criteria, requestSummary: 'logo please',
-    workDir, imageModel: 'gpt-image-1'
+    workDir, imageModel: 'gpt-image-2.5-sunburst'
   });
 
   expect(result.status).toBe('OK');

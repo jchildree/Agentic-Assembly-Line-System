@@ -14,7 +14,7 @@ async function runInputAI({ chat, projectSlug, vaultRoot, handoverProducer, runI
   const ask = (q) => new Promise(resolve => rl.question(q, resolve));
 
   let turnCount = 0;
-  let totalUsage = { tokens_in: 0, tokens_out: 0 };
+  let totalUsage = { model: chat.modelName, tokens_in: 0, tokens_out: 0 };
   let allSources = [];
 
   try {

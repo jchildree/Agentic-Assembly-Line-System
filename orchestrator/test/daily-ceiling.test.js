@@ -5,174 +5,95 @@ const os = require('os');
 const path = require('path');
 
 const { createTenantContext } = require('../tenant-scope');
-const { appendTenantLedgerEntry } = require('../tenant-ledger');
+const { appendTenantLedgerEntry, readTenantLedger } = require('../tenant-ledger');
 const { spentToday, evaluateDailyCeiling } = require('../daily-ceiling');
 
-function makeTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'daily-ceiling-'));
-}
-
-function rmTmpDir(dir) {
-  fs.rmSync(dir, { recursive: true, force: true });
-}
+const NOW = '2026-06-18T14:03:11.000Z';
 
 describe('spentToday', () => {
   let baseRunsDir;
 
   beforeEach(() => {
-    baseRunsDir = makeTmpDir();
+    baseRunsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'daily-ceiling-'));
   });
 
   afterEach(() => {
-    rmTmpDir(baseRunsDir);
+    fs.rmSync(baseRunsDir, { recursive: true, force: true });
   });
 
-  test('sums only TODAY debits', () => {
+  test('sums only TODAY debits in micros', () => {
     const ctx = createTenantContext('acme');
-    appendTenantLedgerEntry(baseRunsDir, ctx, {
-      kind: 'debit',
-      marked_up_price_usd: 1.5,
-      timestamp: '2026-06-18T01:00:00.000Z',
-    });
-    appendTenantLedgerEntry(baseRunsDir, ctx, {
-      kind: 'debit',
-      marked_up_price_usd: 2.0,
-      timestamp: '2026-06-18T23:00:00.000Z',
-    });
-    appendTenantLedgerEntry(baseRunsDir, ctx, {
-      kind: 'debit',
-      marked_up_price_usd: 5.0,
-      timestamp: '2026-06-17T12:00:00.000Z',
-    });
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 1500000, timestamp: '2026-06-18T01:00:00.000Z' });
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 2000000, timestamp: '2026-06-18T23:00:00.000Z' });
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 5000000, timestamp: '2026-06-17T12:00:00.000Z' });
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(3500000);
+  });
 
-    expect(spentToday(baseRunsDir, ctx, '2026-06-18T14:03:11.000Z')).toBe(3.5);
+  test('legacy USD rows and the marked_up_micros field both count', () => {
+    const ctx = createTenantContext('acme');
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_usd: 0.5, timestamp: '2026-06-18T01:00:00.000Z' });
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_micros: 250000, timestamp: '2026-06-18T02:00:00.000Z' });
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(750000);
   });
 
   test('ignores credit rows', () => {
     const ctx = createTenantContext('acme');
-    appendTenantLedgerEntry(baseRunsDir, ctx, {
-      kind: 'credit',
-      amount_usd: 100,
-      marked_up_price_usd: 100,
-      timestamp: '2026-06-18T01:00:00.000Z',
-    });
-    appendTenantLedgerEntry(baseRunsDir, ctx, {
-      kind: 'debit',
-      marked_up_price_usd: 2.0,
-      timestamp: '2026-06-18T05:00:00.000Z',
-    });
-
-    expect(spentToday(baseRunsDir, ctx, '2026-06-18T14:03:11.000Z')).toBe(2.0);
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'credit', amount_micros: 100000000, marked_up_price_micros: 100000000, timestamp: '2026-06-18T01:00:00.000Z' });
+    appendTenantLedgerEntry(baseRunsDir, ctx, { kind: 'debit', marked_up_price_micros: 2000000, timestamp: '2026-06-18T05:00:00.000Z' });
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(2000000);
   });
 
   test('ignores rows with missing or non-string timestamp', () => {
     const ctx = createTenantContext('acme');
-    // appendTenantLedgerEntry auto-injects an ISO timestamp, so to seed a row
-    // with a missing/non-string timestamp we write the JSONL line directly.
     const dir = path.join(baseRunsDir, 'acme');
     fs.mkdirSync(dir, { recursive: true });
     const lines = [
-      // missing timestamp -- ignored
-      { kind: 'debit', marked_up_price_usd: 4.0, tenant_id: 'acme' },
-      // non-string timestamp -- ignored
-      { kind: 'debit', marked_up_price_usd: 7.0, timestamp: 12345, tenant_id: 'acme' },
-      // valid today debit -- counted
-      {
-        kind: 'debit',
-        marked_up_price_usd: 3.0,
-        timestamp: '2026-06-18T05:00:00.000Z',
-        tenant_id: 'acme',
-      },
-    ]
-      .map(JSON.stringify)
-      .join('\n');
+      { kind: 'debit', marked_up_price_micros: 4000000, tenant_id: 'acme' },
+      { kind: 'debit', marked_up_price_micros: 7000000, timestamp: 12345, tenant_id: 'acme' },
+      { kind: 'debit', marked_up_price_micros: 3000000, timestamp: '2026-06-18T05:00:00.000Z', tenant_id: 'acme' },
+    ].map(JSON.stringify).join('\n');
     fs.writeFileSync(path.join(dir, 'ledger.jsonl'), lines + '\n', 'utf8');
-
-    expect(spentToday(baseRunsDir, ctx, '2026-06-18T14:03:11.000Z')).toBe(3.0);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctx), NOW)).toBe(3000000);
   });
 
-  test('different tenant debits do not count', () => {
+  test('different tenant debits do not count; empty ledger is 0', () => {
     const ctxA = createTenantContext('alpha');
     const ctxB = createTenantContext('bravo');
-    appendTenantLedgerEntry(baseRunsDir, ctxB, {
-      kind: 'debit',
-      marked_up_price_usd: 9.0,
-      timestamp: '2026-06-18T05:00:00.000Z',
-    });
-
-    expect(spentToday(baseRunsDir, ctxA, '2026-06-18T14:03:11.000Z')).toBe(0);
-  });
-
-  test('empty ledger returns 0', () => {
-    const ctx = createTenantContext('acme');
-    expect(spentToday(baseRunsDir, ctx, '2026-06-18T14:03:11.000Z')).toBe(0);
+    expect(spentToday(readTenantLedger(baseRunsDir, ctxA), NOW)).toBe(0);
+    appendTenantLedgerEntry(baseRunsDir, ctxB, { kind: 'debit', marked_up_price_micros: 9000000, timestamp: '2026-06-18T05:00:00.000Z' });
+    expect(spentToday(readTenantLedger(baseRunsDir, ctxA), NOW)).toBe(0);
   });
 
   test('throws when nowIso is missing or empty', () => {
     const ctx = createTenantContext('acme');
-    expect(() => spentToday(baseRunsDir, ctx)).toThrow();
-    expect(() => spentToday(baseRunsDir, ctx, '')).toThrow();
+    expect(() => spentToday([])).toThrow();
+    expect(() => spentToday([], '')).toThrow();
   });
 });
 
 describe('evaluateDailyCeiling', () => {
   test('within ceiling', () => {
-    const r = evaluateDailyCeiling({
-      dailyCeilingUsd: 50,
-      spentTodayUsd: 30,
-      prospectiveUsd: 10,
-    });
-    expect(r).toEqual({
+    expect(evaluateDailyCeiling({ dailyCeilingMicros: 50000000, spentTodayMicros: 30000000, prospectiveMicros: 10000000 })).toEqual({
       proceed: true,
-      projectedUsd: 40,
-      ceilingUsd: 50,
-      remainingUsd: 20,
-      shortfallUsd: 0,
+      projectedMicros: 40000000,
+      ceilingMicros: 50000000,
+      remainingMicros: 20000000,
+      shortfallMicros: 0,
       reason: 'within_daily_ceiling',
     });
   });
 
-  test('exactly at ceiling proceeds', () => {
-    const r = evaluateDailyCeiling({
-      dailyCeilingUsd: 50,
-      spentTodayUsd: 20,
-      prospectiveUsd: 30,
-    });
-    expect(r.proceed).toBe(true);
-    expect(r.projectedUsd).toBe(50);
-  });
-
-  test('exceeds ceiling', () => {
-    const r = evaluateDailyCeiling({
-      dailyCeilingUsd: 50,
-      spentTodayUsd: 45,
-      prospectiveUsd: 10,
-    });
+  test('exactly at ceiling proceeds; one micro over blocks', () => {
+    expect(evaluateDailyCeiling({ dailyCeilingMicros: 50000000, spentTodayMicros: 20000000, prospectiveMicros: 30000000 }).proceed).toBe(true);
+    const r = evaluateDailyCeiling({ dailyCeilingMicros: 50000000, spentTodayMicros: 45000000, prospectiveMicros: 5000001 });
     expect(r.proceed).toBe(false);
-    expect(r.projectedUsd).toBe(55);
-    expect(r.shortfallUsd).toBe(5);
+    expect(r.shortfallMicros).toBe(1);
     expect(r.reason).toBe('daily_ceiling_exceeded');
   });
 
-  test('validation errors', () => {
-    expect(() =>
-      evaluateDailyCeiling({ dailyCeilingUsd: 0, spentTodayUsd: 0, prospectiveUsd: 0 })
-    ).toThrow();
-    expect(() =>
-      evaluateDailyCeiling({ dailyCeilingUsd: 50, spentTodayUsd: -1, prospectiveUsd: 0 })
-    ).toThrow();
-    expect(() =>
-      evaluateDailyCeiling({ dailyCeilingUsd: 50, spentTodayUsd: 0, prospectiveUsd: Infinity })
-    ).toThrow();
-  });
-
-  test('float safety -- no drift', () => {
-    const r = evaluateDailyCeiling({
-      dailyCeilingUsd: 0.3,
-      spentTodayUsd: 0.1,
-      prospectiveUsd: 0.2,
-    });
-    expect(r.proceed).toBe(true);
-    expect(r.projectedUsd).toBe(0.3);
+  test('throws on invalid inputs', () => {
+    expect(() => evaluateDailyCeiling({ dailyCeilingMicros: 0, spentTodayMicros: 0, prospectiveMicros: 0 })).toThrow();
+    expect(() => evaluateDailyCeiling({ dailyCeilingMicros: 1, spentTodayMicros: -1, prospectiveMicros: 0 })).toThrow();
+    expect(() => evaluateDailyCeiling({ dailyCeilingMicros: 1, spentTodayMicros: 0, prospectiveMicros: 0.5 })).toThrow();
   });
 });

@@ -105,10 +105,10 @@ function createGeminiChatInterface(model, { logRetry = null, retryOptions = {}, 
 }
 
 const GEMINI_EFFORT_MODELS = {
-  Low:      'gemini-2.0-flash',
-  Normal:   'gemini-2.5-flash',
-  High:     'gemini-2.5-pro',
-  Thinking: 'gemini-2.5-flash',
+  Low:      'gemini-3.1-flash-lite',
+  Normal:   'gemini-3.1-flash-lite',
+  High:     'gemini-3.8-flash',
+  Thinking: 'gemini-3.8-flash',
 };
 
 async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'default', vaultRoot = 'vault', logsDir, workDir, agentCfg = {}, runsDir = 'runs', skillContext = '' }) {
@@ -119,7 +119,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const logRetry = makeRetryLogger(resolvedLogsDir, runId, agentId || 'input-ai', 'gemini', 'lite');
 
   const effort = agentCfg.effort || 'Normal';
-  const modelName = process.env.GEMINI_MODEL || GEMINI_EFFORT_MODELS[effort] || 'gemini-2.5-flash';
+  const modelName = process.env.GEMINI_MODEL || GEMINI_EFFORT_MODELS[effort] || 'gemini-3.1-flash-lite';
   const stallMs = agentCfg.timeoutSec ? agentCfg.timeoutSec * 1000 : undefined;
 
   const genAI = new GoogleGenerativeAI(apiKey);
@@ -133,6 +133,7 @@ async function runAgent({ handoverFilePath, runId, agentId, projectSlug = 'defau
   const initialHistory = loadHistory(runsDir, runId);
   const chatOpts = stallMs ? { logRetry, stallMs, initialHistory } : { logRetry, initialHistory };
   const chat = createGeminiChatInterface(model, chatOpts);
+  chat.modelName = modelName;
 
   try {
     return await runInputAI({

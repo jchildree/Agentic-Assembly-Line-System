@@ -11,9 +11,9 @@ const { costUsd } = require('../config/pricing');
 // no build handover, and a deterministic generate-then-approve flow.
 async function runQAMedia({
   chat, generateImages, projectSlug, vaultRoot, handoverProducer, runId,
-  productType, acceptanceCriteria = [], requestSummary = '', workDir, imageModel = 'gpt-image-1'
+  productType, acceptanceCriteria = [], requestSummary = '', workDir, imageModel = 'gpt-image-2.5-sunburst'
 }) {
-  const totalUsage = { tokens_in: 0, tokens_out: 0 };
+  const totalUsage = { model: chat.modelName, tokens_in: 0, tokens_out: 0 };
 
   if (!workDir) {
     return returned({

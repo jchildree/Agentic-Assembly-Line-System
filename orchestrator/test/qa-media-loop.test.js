@@ -55,7 +55,7 @@ const baseArgs = (over) => ({
   acceptanceCriteria: [{ id: 'AC-03-01', description: 'A blue company logo on a white background.' }],
   requestSummary: 'Make a blue logo.',
   workDir: tmpDir('qa-media-work-'),
-  imageModel: 'gpt-image-1',
+  imageModel: 'gpt-image-2.5-sunburst',
   ...over
 });
 

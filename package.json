@@ -7,6 +7,11 @@
   },
   "scripts": {
     "test": "jest",
+    "release:upload": "node scripts/upload-release.js",
+    "cf:release-rules": "node scripts/apply-cloudflare-release-rules.js",
+    "db:migrate": "node scripts/migrate.js up",
+    "migrate:flat-files": "node scripts/migrate-flat-files-to-pg.js",
+    "db:status": "node scripts/migrate.js status",
     "test:wire": "jest --testPathPattern=wire-proof",
     "check:pins": "node scripts/check-pins.js",
     "validate:handover": "jest --testPathPattern=handover-producer --no-coverage",
@@ -15,7 +20,8 @@
     "app:dev": "npm --prefix app run dev",
     "server": "node orchestrator/server.js",
     "mint:jwt": "node scripts/mint-dev-jwt.js",
-    "build:web": "vite build --config vite.web.config.js"
+    "build:web": "node scripts/check-web.js",
+    "check:web": "node scripts/check-web.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.100.0",
@@ -29,6 +35,7 @@
     "minimatch": "^10.0.1",
     "openai": "4.77.0",
     "openid-client": "^6.8.7",
+    "pg": "^8.23.1",
     "stripe": "^22.2.2"
   },
   "devDependencies": {

@@ -8,7 +8,7 @@ const SKIP = !process.env.GEMINI_API_KEY;
   test('sendAndExtract returns text + non-zero token counts from live Gemini API', async () => {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
       systemInstruction: 'You are a test assistant. Respond briefly.'
     });
     const chat = model.startChat({ history: [] });
@@ -25,7 +25,7 @@ const SKIP = !process.env.GEMINI_API_KEY;
 
   test('costUsd is positive for a real API call', async () => {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite' });
     const chat = model.startChat({ history: [] });
 
     const { usage } = await sendAndExtract(chat, 'Say: yes');
